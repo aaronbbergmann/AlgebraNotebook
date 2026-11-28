@@ -1,7 +1,7 @@
 // Bank question 3.1C-real-life-desmos: Real Life Desmos (Algebra 2, 3.1 Example 19).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1C-real-life-desmos"] = {
   id: "3.1C-real-life-desmos",
-  title: "Real Life Desmos",
+  ref: "3.1.6", title: "Real Life Desmos",
   section: "3.1",
   example: 19,
   skills: ["quadratic models", "x-intercepts", "Desmos graphing"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "QWA",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     function c3M19(tier) {
       for (var t = 0; t < 500; t++) {   // the revenue: R(x) = (S − d·x)(P + x), x = the price increase in dollars

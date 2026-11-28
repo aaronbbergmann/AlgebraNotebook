@@ -1,7 +1,7 @@
 // Bank question 2.1B-real-life: Real Life (Algebra 2, 2.1 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["2.1B-real-life"] = {
   id: "2.1B-real-life",
-  title: "Real Life",
+  ref: "2.1.4", title: "Real Life",
   section: "2.1",
   example: 4,
   skills: ["transformations", "modeling"],
@@ -11,7 +11,7 @@
   writeRounds: 3,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     // ---- 2.1, fourth exercise: Using a Transformed Quadratic.  A path h(x) = ax² + bx + c lands at x = R; it must land D feet farther (or closer), so the whole path moves
     // up (or down) by -h(R + D): g(x) = h(x) + k.  The textbook's Example 4 and its What If (closer).

@@ -1,7 +1,7 @@
 // Bank question 2.2A-vertex-form: Graphing Vertex Form (Algebra 2, 2.2 Example 1).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2A-vertex-form"] = {
   id: "2.2A-vertex-form",
-  title: "Graphing Vertex Form",
+  ref: "2.2.1", title: "Graphing Vertex Form",
   section: "2.2",
   example: 1,
   skills: ["vertex form", "graphing parabolas", "axis of symmetry"],
@@ -11,7 +11,7 @@
   writeRounds: 3,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     // Example 1: Using Symmetry to Graph (vertex form)
     function c2M221(tier) {

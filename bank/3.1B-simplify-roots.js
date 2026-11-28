@@ -1,7 +1,7 @@
 // Bank question 3.1B-simplify-roots: Simplifying Square Roots (Algebra 2, 3.1 Example 16).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1B-simplify-roots"] = {
   id: "3.1B-simplify-roots",
-  title: "Simplifying Square Roots",
+  ref: "3.1.2", title: "Simplifying Square Roots",
   section: "3.1",
   example: 16,
   skills: ["square roots", "product property"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "QWA",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     function c3M16(tier) {
       var q = C3PSF[rnd(C3PSF.length)], a = q[0], b = q[1], c = a / b, d = Math.round(Math.sqrt(b)), pb = { kind: 20 };

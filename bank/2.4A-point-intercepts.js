@@ -3,7 +3,7 @@
 // graphs the parabola in Desmos and reads the vertex (h or k).
 (window.AN_BANK || (window.AN_BANK = {}))["2.4A-point-intercepts"] = {
   id: "2.4A-point-intercepts",
-  title: "Point and x-Intercepts",
+  ref: "2.4.2", title: "Point and x-Intercepts",
   section: "2.4",
   example: 2,
   skills: ["intercept form", "substitution", "solve for a", "vertex from a graph", "Desmos graphing"],
@@ -13,7 +13,7 @@
   writeRounds: 1,
   showWork: "GUESS",
   patterns: {"sequence": "Try Another", "calculate": "Try Another", "solo": "Submit"},
-  version: 4,   // 4: supplemental text (rounding) in its one place, the smaller line just below the step
+  version: 5,   // 4: supplemental text (rounding) in its one place, the smaller line just below the step
   build: function () {
     var C2S242 = [
       { pic: "temp", up: true, u: "°C", xu: "hours", s: "A meteorologist models tomorrow's temperature with a parabola. Here " + c2X + " is the number of hours after midnight and " + c2Y + " is the temperature in degrees Celsius.",

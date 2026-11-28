@@ -1,7 +1,7 @@
 // Bank question 2.2A-standard-form: Graphing Standard Form (Algebra 2, 2.2 Example 2).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2A-standard-form"] = {
   id: "2.2A-standard-form",
-  title: "Graphing Standard Form",
+  ref: "2.2.2", title: "Graphing Standard Form",
   section: "2.2",
   example: 2,
   skills: ["standard form", "graphing parabolas", "axis of symmetry"],
@@ -11,7 +11,7 @@
   writeRounds: 3,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     // Example 2: Graphing a Quadratic Function in Standard Form
     function c2M222(tier) {

@@ -1,7 +1,7 @@
 // Bank question 2.2C-memorize: Memorizing the Forms (Algebra 2, 2.2 Example 11).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-memorize"] = {
   id: "2.2C-memorize",
-  title: "Memorizing the Forms",
+  ref: "2.2.5", title: "Memorizing the Forms",
   section: "2.2",
   example: 11,
   skills: ["standard form", "vertex form", "intercept form"],
@@ -11,7 +11,7 @@
   writeRounds: 0,
   showWork: "steps",
   patterns: {},
-  version: 1,
+  version: 2,
   build: function () {
     function c2M2211() {
       var ids = Object.keys(CS_CARDS); for (var i = ids.length - 1; i > 0; i--) { var j = rnd(i + 1), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }

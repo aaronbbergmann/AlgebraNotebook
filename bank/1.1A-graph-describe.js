@@ -2,7 +2,7 @@
 // Used by 1.1A Graph & Describe, Play Graph and RevT1 Q3. generate(fam) returns the shift { h, k } for the family fam.
 (window.AN_BANK || (window.AN_BANK = {}))["1.1A-graph-describe"] = {
   id: "1.1A-graph-describe",
-  title: "Graphing and Describing Translations",
+  ref: "1.1.2", title: "Graphing and Describing Translations",
   section: "1.1",
   example: 2,
   skills: ["parent functions", "translations", "graphing"],
@@ -12,7 +12,7 @@
   writeRounds: 3,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     function gdMake(fam) {
       function nz(m) { var v = 0; while (!v) v = rnd(2 * m + 1) - m; return v; }

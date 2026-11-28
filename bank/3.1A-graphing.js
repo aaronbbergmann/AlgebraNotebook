@@ -1,7 +1,7 @@
 // Bank question 3.1A-graphing: Solving by Graphing (Algebra 2, 3.1 Example 1).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1A-graphing"] = {
   id: "3.1A-graphing",
-  title: "Solving by Graphing",
+  ref: "3.1.1", title: "Solving by Graphing",
   section: "3.1",
   example: 1,
   skills: ["solving by graphing", "x-intercepts", "Desmos graphing"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "QWA",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     function c3M1(tier) {
       for (var t = 0; t < 800; t++) {

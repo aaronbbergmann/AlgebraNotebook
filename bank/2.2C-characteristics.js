@@ -1,7 +1,7 @@
 // Bank question 2.2C-characteristics: Characteristics of a Parabola (Algebra 2, 2.2 Example 12).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-characteristics"] = {
   id: "2.2C-characteristics",
-  title: "Characteristics of a Parabola",
+  ref: "2.2.3", title: "Characteristics of a Parabola",
   section: "2.2",
   example: 12,
   skills: ["vertex", "axis of symmetry", "intercepts", "domain and range"],
@@ -11,7 +11,7 @@
   writeRounds: 2,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     // 2.2C Characteristics of a Parabola: the equation and its graph, vertex labelled, are given; report the axis of symmetry, domain, range, increasing and
     // decreasing.  Demo, Sequence: Circle Back, multiple-choice buttons.  Calculate: a list of boxes, "Try Another" questioning (interval keys below them).

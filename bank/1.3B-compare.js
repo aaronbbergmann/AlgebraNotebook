@@ -1,7 +1,7 @@
 // Bank question 1.3B-compare: Comparing Linear Equations (Algebra 2, 1.3 Example 2).
 (window.AN_BANK || (window.AN_BANK = {}))["1.3B-compare"] = {
   id: "1.3B-compare",
-  title: "Comparing Linear Equations",
+  ref: "1.3.2", title: "Comparing Linear Equations",
   section: "1.3",
   example: 2,
   skills: ["slope", "linear equations", "comparing rates"],
@@ -11,7 +11,7 @@
   writeRounds: 3,
   showWork: "GUESS",
   patterns: {"solo": "Submit"},
-  version: 3,   // 3: Show work shortened (math in place of sentences)
+  version: 4,   // 3: Show work shortened (math in place of sentences)
   build: function () {
     function m3Make2(tier) {
       for (var t = 0; t < 800; t++) {

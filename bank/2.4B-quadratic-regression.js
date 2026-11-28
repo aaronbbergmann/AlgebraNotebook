@@ -3,7 +3,7 @@
 // and answers questions from the curve.
 (window.AN_BANK || (window.AN_BANK = {}))["2.4B-quadratic-regression"] = {
   id: "2.4B-quadratic-regression",
-  title: "Quadratic Regression",
+  ref: "2.4.4", title: "Quadratic Regression",
   section: "2.4",
   example: 4,
   skills: ["quadratic regression", "data tables", "Desmos regression"],
@@ -13,7 +13,7 @@
   writeRounds: 2,
   showWork: "QWA",
   patterns: {"sequence": "Try Another", "solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     var C2S244 = [
       { pic: "car", s: "The table shows the fuel efficiency " + c2Y + " (in miles per gallon) of a car at different speeds " + c2X + " (in miles per hour).", xn: "Speed (mi/h)", yn: "Fuel efficiency (mi/gal)", xs: [20, 24, 30, 36, 40, 45, 50, 56, 60, 70], up: false, vx: [46, 52], vy: [24, 32], wide: 0.012, ask: "max", what: "best gas mileage", u: "miles per gallon", xw: "speed", xu: "miles per hour", yw: "fuel efficiency", q: ["vx", "vy"] },

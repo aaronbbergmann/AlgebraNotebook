@@ -1,7 +1,7 @@
 // Bank question 3.4B-discriminant: The Discriminant (Algebra 2, 3.4 Example 13).
 (window.AN_BANK || (window.AN_BANK = {}))["3.4B-discriminant"] = {
   id: "3.4B-discriminant",
-  title: "The Discriminant",
+  ref: "3.4.4", title: "The Discriminant",
   section: "3.4",
   example: 13,
   skills: ["discriminant", "number of solutions"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "QWA",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     // 3.4B The Discriminant: a, b and c, then b² − 4ac, then how many real solutions (positive: 2, zero: 1, negative: 0)
     function c3M13(tier) {

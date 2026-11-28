@@ -1,7 +1,7 @@
 // Bank question 1.3B-best-fit: Line of Best Fit (Algebra 2, 1.3 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["1.3B-best-fit"] = {
   id: "1.3B-best-fit",
-  title: "Line of Best Fit",
+  ref: "1.3.4", title: "Line of Best Fit",
   section: "1.3",
   example: 4,
   skills: ["linear regression", "line of best fit", "Desmos"],
@@ -11,7 +11,7 @@
   writeRounds: 3,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     function m3Make4(tier) {
       var D, a, b, r, sc, xs, ys;

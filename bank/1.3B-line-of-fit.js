@@ -1,7 +1,7 @@
 // Bank question 1.3B-line-of-fit: Line of Fit (Algebra 2, 1.3 Example 3).
 (window.AN_BANK || (window.AN_BANK = {}))["1.3B-line-of-fit"] = {
   id: "1.3B-line-of-fit",
-  title: "Line of Fit",
+  ref: "1.3.3", title: "Line of Fit",
   section: "1.3",
   example: 3,
   skills: ["line of fit", "slope", "predictions"],
@@ -11,7 +11,7 @@
   writeRounds: 3,
   showWork: "GUESS",
   patterns: {"solo": "Submit"},
-  version: 2,   // 2: Show work shortened (math in place of sentences)
+  version: 3,   // 2: Show work shortened (math in place of sentences)
   build: function () {
     function m3Make3(tier) {
       var D = m3Data(tier), sc = D.sc, m = D.m, b = D.b, X = m3Pick([9, 10]), dots = [1, 3, 5, 7, 9].map(function (x, i) { return { x: x, y: b + m * x, i: i }; });

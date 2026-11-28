@@ -1,7 +1,7 @@
 // Bank question 2.2B-range: Range (Algebra 2, 2.2 Example 8).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2B-range"] = {
   id: "2.2B-range",
-  title: "Range",
+  ref: "2.2.3", title: "Range",
   section: "2.2",
   example: 8,
   skills: ["range", "interval notation"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     function c2M228(tier) {
       for (var t = 0; t < 4000; t++) {

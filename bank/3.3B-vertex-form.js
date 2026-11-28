@@ -1,7 +1,7 @@
 // Bank question 3.3B-vertex-form: Vertex Form by Completing the Square (Algebra 2, 3.3 Example 11).
 (window.AN_BANK || (window.AN_BANK = {}))["3.3B-vertex-form"] = {
   id: "3.3B-vertex-form",
-  title: "Vertex Form by Completing the Square",
+  ref: "3.3.4", title: "Vertex Form by Completing the Square",
   section: "3.3",
   example: 11,
   skills: ["completing the square", "vertex form"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "QWA",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     // 3.3B Vertex form by completing the square: y = x² + bx + c → y = (x − h)² + k (and with a in front: divide by a first)
     function c3M11(tier) {

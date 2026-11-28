@@ -1,7 +1,7 @@
 // Bank question 2.2C-intercept-form: Graphing Intercept Form (Algebra 2, 2.2 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-intercept-form"] = {
   id: "2.2C-intercept-form",
-  title: "Graphing Intercept Form",
+  ref: "2.2.4", title: "Graphing Intercept Form",
   section: "2.2",
   example: 4,
   skills: ["intercept form", "x-intercepts", "graphing parabolas"],
@@ -11,7 +11,7 @@
   writeRounds: 2,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     // Example 4: Graphing a Quadratic Function in Intercept Form
     function c2M224(tier) {   // 2.2C Graphing Intercept Form: f(x) = a(x − p)(x − q) on the 2.2A Standard Form engine (table rows ts apart, p and q on rows 2 and 4)

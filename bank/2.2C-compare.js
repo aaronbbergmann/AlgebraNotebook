@@ -1,7 +1,7 @@
 // Bank question 2.2C-compare: Comparing Different Forms (Algebra 2, 2.2 Example 5).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-compare"] = {
   id: "2.2C-compare",
-  title: "Comparing Different Forms",
+  ref: "2.2.5", title: "Comparing Different Forms",
   section: "2.2",
   example: 5,
   skills: ["vertex form", "standard form", "intercept form"],
@@ -11,7 +11,7 @@
   writeRounds: 2,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 2,   // 2: step commands name the step only (no mechanics instructions)
+  version: 3,   // 2: step commands name the step only (no mechanics instructions)
   build: function () {
     // Example 5: Comparing Functions in Different Forms (two paths: one graphed, one in intercept form)
     var C2S225 = [

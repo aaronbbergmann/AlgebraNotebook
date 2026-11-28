@@ -2,7 +2,7 @@
 // Used by 1.2A Translations and Stretches, 1.2B Reflections, 1.2C Combining and Profit (each kind chosen by the exercise) and RevT1 Q4. generate(n) returns n different problems.
 (window.AN_BANK || (window.AN_BANK = {}))["1.2-write-transformations"] = {
   id: "1.2-write-transformations",
-  title: "Writing Transformations",
+  ref: "1.2.1", title: "Writing Transformations",
   section: "1.2",
   example: 1,
   skills: ["translations", "reflections", "stretches", "writing functions"],
@@ -12,7 +12,7 @@
   writeRounds: 3,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
   build: function () {
     // tier 0: the plain line f(x) = x + b moved one way only; tier 1: a line with a slope or an absolute value, still one way only;
     // tier 2: moved sideways and up or down (like the last problems of the textbook's practice, which grow harder)
