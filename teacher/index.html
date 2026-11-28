@@ -18,8 +18,8 @@
   button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; }
   button:hover { border-color: #bbb; }
   button.ic { padding: 5px 8px; line-height: 0; } button.ic svg { width: 18px; height: 18px; }
-  .wrap { overflow: auto; margin: 0 16px 24px; border: 1px solid var(--line); border-radius: 10px; max-height: calc(100vh - 110px); }
-  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  .wrap { overflow: auto; margin: 0 16px 24px; border: 1px solid var(--line); border-radius: 10px; max-height: calc(100vh - 110px); width: fit-content; max-width: calc(100% - 32px); }
+  table { border-collapse: separate; border-spacing: 0; }
   th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
   thead th { position: sticky; top: 0; background: var(--head); z-index: 2; font-weight: 600; cursor: pointer; user-select: none; }
   th:first-child, td:first-child { position: sticky; left: 0; background: var(--bg); z-index: 1; }
@@ -57,7 +57,7 @@
 <div class="topbar" data-an-chip></div>
 <header>
   <h1>Class Progress</h1>
-  <div class="tools"><input type="search" id="q" placeholder="Find a student" aria-label="Find a student"><input type="search" id="qa" placeholder="Find an assignment" aria-label="Find an assignment"><span class="chk"><label title="Only what was due or worked on in the last 7 days"><input type="checkbox" data-f="recent"> Recent</label></span><button id="gc" class="ic" title="Sync with Google Classroom" aria-label="Sync with Google Classroom"><img src="https://ssl.gstatic.com/classroom/favicon.png" alt="" width="18" height="18" style="display:block" onerror="this.outerHTML=this.dataset.f" data-f="<svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;><rect x=&quot;2&quot; y=&quot;4&quot; width=&quot;20&quot; height=&quot;15&quot; rx=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;4&quot; y=&quot;6&quot; width=&quot;16&quot; height=&quot;11&quot; rx=&quot;1&quot; fill=&quot;#fff&quot;/><circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><path d=&quot;M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;9&quot; y=&quot;19&quot; width=&quot;6&quot; height=&quot;2&quot; fill=&quot;#1e8e3e&quot;/></svg>"></button><button id="csv" class="ic" title="Download CSV" aria-label="Download CSV"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button><button id="gsend" hidden title="Send every student's stars to Google Classroom, for your assignments past their due date">Send grades to Classroom</button><button id="tch" title="Admin only: the teachers who use Algebra Notebook, each with their own Progress Sheet">Teachers</button><button id="mig" title="Step 7 of the Question Bank migration: compare the dated snapshot with the preset assignments">Migration check</button><button id="ref" class="ic" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
+  <div class="tools"><input type="search" id="q" placeholder="Find a student" aria-label="Find a student"><input type="search" id="qa" placeholder="Find an assignment" aria-label="Find an assignment"><span class="chk"><label title="Only assignments with a due date, due or worked on in the last 7 days"><input type="checkbox" data-f="recent"> Recent</label><label title="Show when each student last saved"><input type="checkbox" data-f="saved"> Last Saved</label></span><button id="gc" class="ic" title="Sync with Google Classroom" aria-label="Sync with Google Classroom"><img src="https://ssl.gstatic.com/classroom/favicon.png" alt="" width="18" height="18" style="display:block" onerror="this.outerHTML=this.dataset.f" data-f="<svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;><rect x=&quot;2&quot; y=&quot;4&quot; width=&quot;20&quot; height=&quot;15&quot; rx=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;4&quot; y=&quot;6&quot; width=&quot;16&quot; height=&quot;11&quot; rx=&quot;1&quot; fill=&quot;#fff&quot;/><circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><path d=&quot;M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;9&quot; y=&quot;19&quot; width=&quot;6&quot; height=&quot;2&quot; fill=&quot;#1e8e3e&quot;/></svg>"></button><button id="csv" class="ic" title="Download CSV" aria-label="Download CSV"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button><button id="gsend" hidden title="Send every student's stars to Google Classroom, for your assignments past their due date">Send grades to Classroom</button><button id="tch" title="Admin only: the teachers who use Algebra Notebook, each with their own Progress Sheet">Teachers</button><button id="mig" title="Step 7 of the Question Bank migration: compare the dated snapshot with the preset assignments">Migration check</button><button id="ref" class="ic" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
 </header>
 <div class="note" id="note" hidden role="status"></div>
 <div class="wrap" id="wrap"><div class="msg">Loading…</div></div>
@@ -152,6 +152,7 @@
   function changed(a) {   // when the class last changed this activity (saved with each student's progress; older saves: the student's last save, if they have progress in it)
     var t = 0; rows.forEach(function (r) { var d = r.detail || {}, v = +d["_t:" + a] || 0; if (!v && stars(d[a]) > 0) v = Date.parse(r.saved) || 0; if (v > t) t = v; }); return t;
   }
+  function savedOn() { var c = document.querySelector(".chk input[data-f=saved]"); return !!(c && c.checked); }
   function shown() {   // Find an assignment (its abbreviation or title); Recent: only assignments with a due date that was due, or worked on, in the last 7 days
     var c = document.querySelector(".chk input[data-f=recent]"), f = $("qa").value.trim().toLowerCase(), L = acts;
     if (f) L = L.filter(function (a) { return (aName(a) + " " + (ASG[a] ? ASG[a].title : "")).toLowerCase().indexOf(f) >= 0; });
@@ -174,7 +175,7 @@
     h += "<table><thead><tr><th>Student</th><th>Overall</th>" + qs.map(function (n) { return "<th class=\"ac\" title=\"" + esc(n) + "\">" + esc(n.length > 28 ? n.slice(0, 27) + "…" : n) + "</th>"; }).join("") + "</tr></thead><tbody>";
     list.forEach(function (r) {
       var ex = (r.detail || {})[a] || {}, p = stars(ex), L = late(r, a);
-      h += "<tr><td><div>" + esc(r.name || r.email) + "</div><div class=\"email\">" + esc(r.email) + "</div></td><td class=\"p" + (L ? " late" : p === 50 ? " full" : "") + "\"><span class=\"pc\">" + (p == null && !L ? "–" : st1(L ? grade(r, a) : p) + (L ? "L" : "")) + "</span></td>" +
+      h += "<tr><td title=\"" + esc(r.email) + "\">" + esc(r.name || r.email) + "</td><td class=\"p" + (L ? " late" : p === 50 ? " full" : "") + "\"><span class=\"pc\">" + (p == null && !L ? "–" : st1(L ? grade(r, a) : p) + (L ? "L" : "")) + "</span></td>" +
         qs.map(function (n) { var v = ex[n]; return v == null || !(+v > 0) ? "<td class=\"p none\">–</td>" : "<td class=\"p" + (+v >= 100 ? " full" : "") + "\"><span class=\"pc\">" + st1(Math.floor(+v / 2)) + "</span></td>"; }).join("") + "</tr>";
     });
     $("wrap").innerHTML = h + "</tbody></table>";
@@ -186,12 +187,13 @@
       .sort(function (a, b) { var x = val(a, sortBy), y = val(b, sortBy); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
     if (!rows.length) return msg("No students have signed in yet.");
     var arrow = function (k) { return sortBy === k ? (dir > 0 ? " ▲" : " ▼") : ""; };
-    var h = "<table><thead><tr><th data-k=\"name\">" + rows.length + " Student" + (rows.length === 1 ? "" : "s") + " " + (sortBy === "name" ? (dir > 0 ? "▲" : "▼") : "↕") + "</th><th data-k=\"saved\">Last saved" + arrow("saved") + "</th>";
+    var ls = savedOn();
+    var h = "<table><thead><tr><th data-k=\"name\">" + rows.length + " Student" + (rows.length === 1 ? "" : "s") + " " + (sortBy === "name" ? (dir > 0 ? "▲" : "▼") : "↕") + "</th>" + (ls ? "<th data-k=\"saved\">Last saved" + arrow("saved") + "</th>" : "");
     acts.forEach(function (a) { var on = sortBy === a, isA = a.indexOf("A:") === 0; h += "<th class=\"ac\">" + (isA ? "<a class=\"act asg\" href=\"#\" data-asg=\"" + esc(a) + "\" title=\"" + esc(ASG[a] ? ASG[a].title + ": open its questions" : "Open its questions") + "\">" + esc(aName(a)) + "</a>" : "<a class=\"act\" href=\"../" + esc(slug(a)) + "/\" title=\"Open " + esc(a) + "\">" + esc(a) + "</a>") + "<button type=\"button\" class=\"sort" + (on ? " on" : "") + "\" data-k=\"" + esc(a) + "\" aria-label=\"Sort by " + esc(a) + " progress\">" + (on ? (dir > 0 ? "▲" : "▼") : "↕") + "</button>" + (isA ? "<span class=\"dueL\" style=\"text-decoration:none;cursor:default\" title=\"Set in the builder\">" + (due[a] ? esc(dueDay(due[a])) : "(Due)") + "</span>" : "<button type=\"button\" class=\"dueL" + (due[a] ? " set" : "") + "\" data-due=\"" + esc(a) + "\" aria-haspopup=\"listbox\" title=\"" + (due[a] ? "Due " + esc(dueText(due[a], true)) + ": without 5 stars by then, progress shows L" : "Choose a due date: without 5 stars by then, progress shows L") + "\">" + (due[a] ? esc(dueDay(due[a])) : "(Due)") + "</button>") + "</th>"; });
     h += "</tr></thead><tbody>";
     list.forEach(function (r) {
       var isOpen = openRow === r.email;
-      h += "<tr data-e=\"" + esc(r.email) + "\"" + (isOpen ? " class=\"open\"" : "") + " style=\"cursor:pointer\"><td><div>" + esc(r.name || r.email) + "</div><div class=\"email\">" + esc(r.email) + "</div></td><td>" + esc(when(r.saved)) + "</td>";
+      h += "<tr data-e=\"" + esc(r.email) + "\"" + (isOpen ? " class=\"open\"" : "") + " style=\"cursor:pointer\"><td title=\"" + esc(r.email) + "\">" + esc(r.name || r.email) + "</td>" + (ls ? "<td>" + esc(when(r.saved)) + "</td>" : "");
       acts.forEach(function (a) {
         var ex = (r.detail || {})[a], p = stars(ex), es = exStars(ex);
         var tip = ex ? Object.keys(es).map(function (n) { return n + ": " + st1(es[n][0]) + " of " + st1(es[n][1]) + " stars"; }).join("\n") : "";
@@ -202,7 +204,7 @@
       });
       h += "</tr>";
       if (isOpen) {
-        h += "<tr class=\"det\"><td colspan=\"" + (acts.length + 2) + "\"><div class=\"grid\">";
+        h += "<tr class=\"det\"><td colspan=\"" + (acts.length + (ls ? 2 : 1)) + "\"><div class=\"grid\">";
         acts.forEach(function (a) { var ex = (r.detail || {})[a] || {}; h += "<div><b>" + esc(a) + "</b>" + (function (es) { return Object.keys(es).map(function (n) { return esc(n) + ": " + st1(es[n][0]) + " of " + st1(es[n][1]) + " ★"; }).join("<br>"); })(exStars(ex)) + "</div>"; });
         h += "</div></td></tr>";
       }

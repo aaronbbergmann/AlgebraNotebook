@@ -128,7 +128,7 @@
     "#anChip.anIn{position:static;display:block;text-align:right;background:none;border:0;border-radius:0;padding:6px 12px 0}" +
     "#anChip a{color:#111;cursor:pointer;margin-left:.9em;text-decoration:underline}#anChip #anOut{font-weight:600}@media print{#anChip{display:none}}" +
     "#anOutDlg{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111}" +
-    "#anOutDlg .anD{background:#fff;border-radius:12px;padding:18px 20px;width:min(340px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)}#anOutDlg .anDT{font-weight:700;font-size:1.05rem}#anOutDlg .anDE{color:#555;font-size:.9em}" +
+    "#anOutDlg .anD{background:#fff;border-radius:12px;padding:18px 20px;width:min(340px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}#anOutDlg .anD.anDW{width:min(720px,100%)}#anOutDlg .anSet{margin-top:12px;padding-top:4px;border-top:1px solid #e3e3ea}#anOutDlg .anSet>a{display:block;padding:8px 0;color:#2d70b3}#anOutDlg .anDT{font-weight:700;font-size:1.05rem}#anOutDlg .anDE{color:#555;font-size:.9em}" +
     "#anOutDlg p{margin:12px 0 16px}#anOutDlg .anDB{display:flex;justify-content:flex-end;gap:8px}#anOutDlg button{font:inherit;padding:6px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}#anOutDlg .anDP{background:#8e1f4f;border-color:#8e1f4f;color:#fff}";
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
@@ -170,12 +170,16 @@
   function askOut(a) {   // the name was clicked: sign out?
     if (document.getElementById("anOutDlg")) return;
     var d = document.createElement("div"); d.id = "anOutDlg";
-    d.innerHTML = "<div class=\"anD\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anOutT\"><div id=\"anOutT\" class=\"anDT\"></div><div class=\"anDE\"></div><p>Do you want to sign out?</p><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">Cancel</button><button type=\"button\" id=\"anOutGo\" class=\"anDP\">Sign out</button></div></div>";
+    // a teacher's Setup (class meeting times, Classroom topics, co-teachers) sits above Sign out: drawn here by the Assignment Builder, a link to it elsewhere
+    var set = a.teacher ? (window.AN_setup ? "<div class=\"anSet\"></div>" : "<div class=\"anSet\"><a href=\"" + BASE + "teacher/build/#setup\">Setup: class meeting times, Google Classroom topics, co-teachers</a></div>") : "";
+    d.innerHTML = "<div class=\"anD" + (a.teacher ? " anDW" : "") + "\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anOutT\"><div id=\"anOutT\" class=\"anDT\"></div><div class=\"anDE\"></div>" + set + "<p>Do you want to sign out?</p><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">" + (a.teacher ? "Close" : "Cancel") + "</button><button type=\"button\" id=\"anOutGo\" class=\"anDP\">Sign out</button></div></div>";
     d.querySelector(".anDT").textContent = a.name || a.email; d.querySelector(".anDE").textContent = a.name ? a.email : "";
-    var close = function () { d.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") close(); };
+    var close = function () { d.remove(); document.removeEventListener("keydown", esc); if (window.AN_setupClose) try { AN_setupClose(); } catch (er) { } }, esc = function (e) { if (e.key === "Escape") close(); };
     d.addEventListener("click", function (e) { if (e.target === d || e.target.id === "anOutNo") close(); });
     d.querySelector("#anOutGo").onclick = function () { this.disabled = true; this.textContent = "Signing out…"; signOut(); };
-    document.addEventListener("keydown", esc); document.body.appendChild(d); d.querySelector("#anOutGo").focus();
+    document.addEventListener("keydown", esc); document.body.appendChild(d);
+    if (a.teacher && window.AN_setup) try { AN_setup(d.querySelector(".anSet")); } catch (er) { }
+    if (!a.teacher) d.querySelector("#anOutGo").focus();
   }
   // the teacher's page links and the name sit at the top right: above the activity links in the side panel, or where a page asks for them ([data-an-chip])
   function place(c) {
@@ -201,7 +205,7 @@
 
   // ---- start ----
   var a = auth();
-  window.AN = { enabled: true, user: a, api: api, signOut: signOut, base: BASE };
+  window.AN = { enabled: true, user: a, account: function () { askOut(a); }, api: api, signOut: signOut, base: BASE };
   if (!a) { if (isPlay) signInLink(); else showGate(); return; }
   chip(a);
   if (seg === "" || seg === "algebranotebook" || seg === "index.html") fetchDue();

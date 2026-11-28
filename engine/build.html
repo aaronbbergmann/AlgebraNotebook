@@ -21,11 +21,11 @@
   button.pri { background: var(--plum); color: #fff; border-color: var(--plum); }
   button.ic { padding: 5px 8px; line-height: 0; } button.ic svg { width: 18px; height: 18px; }
   input, select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-  .wrap { max-width: 980px; padding: 8px 16px 32px; }
+  .wrap { max-width: 1360px; padding: 8px 16px 32px; }
   .bar { display: flex; gap: 10px; align-items: center; margin: 4px 0 10px; }
   .list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .row { border-bottom: 1px solid var(--line); } .row:last-child { border-bottom: 0; }
-  .rh, .thd { display: grid; grid-template-columns: 6.5rem minmax(9rem, 1fr) 13rem 5.5rem 5.5rem 8.5rem; gap: 4px 12px; padding: 10px 14px; cursor: pointer; align-items: center; }
+  .rh, .thd { display: grid; grid-template-columns: 6.5rem minmax(18rem, 1fr) 21rem 5.5rem 5.5rem 8.5rem; gap: 4px 12px; padding: 10px 14px; cursor: pointer; align-items: center; }
   .thd { cursor: default; padding-top: 8px; padding-bottom: 6px; color: var(--muted); font-size: .85em; font-weight: 600; border-bottom: 1px solid var(--line); }
   .rh .c { color: var(--muted); font-size: .9em; } .rh .ab { font-weight: 700; } .rh input { width: 100%; box-sizing: border-box; }
   .rh input.ab { font-weight: 700; } .acts { justify-content: flex-end; }
@@ -55,6 +55,11 @@
   .q .t { font-weight: 600; } .q .t .ref { color: var(--muted); font-weight: 600; margin-right: .4em; } .q .m { color: var(--muted); font-size: .9em; } .q .b { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .dlg .foot { padding: 10px 16px 14px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); }
   .topbar { min-height: 22px; }
+  .dueC { display: flex; gap: 6px; align-items: center; } .dueC select, .dueC input { flex: 1; min-width: 0; } .dueC button { white-space: nowrap; padding: 6px 8px; }
+  .gcPost { position: relative; display: inline-flex; cursor: pointer; vertical-align: middle; } .gcPost input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .gcPost span { display: inline-flex; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; line-height: 0; }
+  .gcPost input:not(:checked) + span { filter: grayscale(1); opacity: .4; } .gcPost input:focus-visible + span { outline: 2px solid var(--plum); outline-offset: 2px; }
+  .lab .gcPost { margin-left: 8px; } .gcPost svg, .gcPost img, button.ic img { width: 18px; height: 18px; display: block; }
   .st { padding: 10px 0; border-bottom: 1px solid var(--line); } .st h3 { margin: 0 0 6px; font-size: 1rem; }
   .crow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .crow .cn { font-weight: 600; } .crow .cn a { color: var(--blue); }
@@ -65,8 +70,6 @@
 <div class="topbar" data-an-chip></div>
 <header>
   <h1>Assignment Builder</h1>
-  <span class="sub">Choose questions from the bank, then save: you get the link for your students.</span>
-  <a href="#" id="setupLink">Setup</a>
 </header>
 <div class="wrap">
   <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span></div>
@@ -81,13 +84,6 @@
     </div>
     <div class="bank" id="bank"></div>
     <div class="foot"><span class="h" id="bankN"></span><button class="pri" id="bankDone">Done</button></div>
-  </div>
-</div>
-<div class="ov" id="setupOv" hidden>
-  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="setupH">
-    <div class="top"><h2 id="setupH" style="margin:0">Setup</h2><button id="setupX" aria-label="Close">✕</button></div>
-    <div class="bank" id="setupBody" style="padding-bottom:12px"></div>
-    <div class="foot"><span class="h">You can come back to Setup any time.</span><button class="pri" id="setupDone">Done</button></div>
   </div>
 </div>
 <div class="ov" id="clsOv" hidden>
@@ -165,19 +161,19 @@
     $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span></span></div>" + L.map(function (a) {
       var key = a ? a.id : "new", on = SEL === key, c = on ? cur : a ? fromRec(a) : blank(), d = dueOf(c), cells;
       if (on) cells = "<input class=\"ab\" id=\"abbr\" value=\"" + esc(c.abbr) + "\" placeholder=\"2.4A\" aria-label=\"Abbreviation\"><input id=\"title\" value=\"" + esc(c.title) + "\" placeholder=\"Modeling with Quadratic Functions\" aria-label=\"Name\">" +
-        "<input id=\"dueRow\" type=\"datetime-local\" value=\"" + esc(d) + "\" aria-label=\"Due date (every class)\" title=\"Due date for every class (each class can have its own below)\">" +
+        "<span class=\"dueC\" id=\"dueCell\"></span>" +
         "<span class=\"c\" id=\"nQ\">" + c.items.length + "</span><input id=\"pts\" type=\"number\" min=\"1\" max=\"1000\" value=\"" + esc(c.points) + "\" aria-label=\"Points\" title=\"Its full stars are worth this many points in Google Classroom\">";
       else cells = "<span class=\"ab\">" + esc(c.abbr || "New") + "</span><span>" + esc(c.title || "") + "</span><span class=\"c\">" + (d ? esc(fmtT(d)) : "–") + "</span><span class=\"c\">" + c.items.length + "</span><span class=\"c\">" + c.points + "</span>";
       var acts = on && a ? "<button data-ln title=\"Copy the students' link\">Copy link</button>" + ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GC + "</button>" : "") +
         "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button>" : "";
       return "<div class=\"row" + (on ? " on" : "") + "\" data-key=\"" + esc(key) + "\"><div class=\"rh\">" + cells + "<div class=\"acts\">" + acts + "</div></div>" + (on ? editorHTML() : "") + "</div>";
     }).join("");
-    if (cur) { drawItems(); drawCls(); }
+    if (cur) { drawItems(); drawCls(); drawDue(); }
     if (SEL === "new" && $("abbr") && !cur.abbr) setTimeout(function () { $("abbr").focus(); }, 0);
   }
   function editorHTML() {
     return "<div class=\"ed\">" +
-      "<div class=\"field\"><span class=\"lab\"><a href=\"#\" data-pick=\"\" title=\"Choose its classes, or send a copy\">Classes</a></span><div id=\"cls\"></div><label style=\"font-weight:400;display:flex;gap:6px;align-items:center;margin-top:4px\"><input type=\"checkbox\" id=\"post\"" + (cur.post ? " checked" : "") + "> Post it in Google Classroom (with the link and each class's due date)</label></div>" +
+      "<div class=\"field\"><span class=\"lab\"><a href=\"#\" data-pick=\"\" title=\"Choose its classes, or send a copy\">Classes</a><label class=\"gcPost\" title=\"Post it in Google Classroom (with the link and each class's due date)\"><input type=\"checkbox\" id=\"post\" aria-label=\"Post it in Google Classroom (with the link and each class's due date)\"" + (cur.post ? " checked" : "") + "><span>" + IC_GC + "</span></label></span><div id=\"cls\"></div></div>" +
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ul class=\"items\" id=\"items\"></ul></div>" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button class=\"pri\" id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\">Close</button><span class=\"note\" id=\"edMsg\"></span></div></div>";
   }
@@ -211,12 +207,9 @@
       drawItems();
     }
   });
-  $("mine").addEventListener("change", function (e) {   // the row's due date: every class's date (each can still be changed below)
-    if (e.target.id !== "dueRow" || !cur) return; var v = e.target.value; cur.dueAll = v; cur.man = cur.man || {};
-    Object.keys(cur.cls).forEach(function (k) { if (!cur.cls[k]) return; cur.due[k] = v; cur.man[k] = future(clsOf(k)).indexOf(v) < 0; }); drawCls();
-  });
+
   $("mine").addEventListener("input", function () { edMsg(""); });
-  function updRow() { if (!cur) return; if ($("nQ")) $("nQ").textContent = cur.items.length; var d = $("dueRow"); if (d && document.activeElement !== d) d.value = dueOf(cur); }   // (the open row follows the details)
+  function updRow() { if (!cur) return; if ($("nQ")) $("nQ").textContent = cur.items.length; var d = $("dueCell"); if (d && !d.contains(document.activeElement)) drawDue(); }   // (the open row follows the details)
   function drawItems() {
     if (!cur || !$("items")) return; var L = cur.items; setTimeout(updRow, 0);
     $("items").innerHTML = L.length ? L.map(function (it, i) {
@@ -231,36 +224,63 @@
   function dueMode() { try { return localStorage.getItem("an.dueMode") || "imported"; } catch (e) { return "imported"; } }   // (the mode last used; Imported Dates the first time)
   function setDueMode(m) { try { localStorage.setItem("an.dueMode", m); } catch (e) { } }
   function clsOf(id) { return CLS.filter(function (c) { return c.id === id; })[0] || { id: id, name: id, meetings: [] }; }
-  function autoDue(id) { var c = clsOf(id), f = future(c); if (!cur.due[id] && (cur.mode0 || dueMode()) === "imported" && f.length) cur.due[id] = f[0]; }   // (Imported Dates: the next class meeting)
+  // ---- the due date: one control in the top row for every class. Imported Dates: a menu of the classes' coming meetings (the n-th one: each class its
+  // own n-th meeting), with Manual entry after the first and Import more dates at the end; Manual entry: the date picker, with Imported dates to go back
+  function onCls() { return cur ? Object.keys(cur.cls).filter(function (k) { return cur.cls[k]; }) : []; }
+  function rowMan() { if (cur.rowMan != null) return cur.rowMan; return (cur.mode0 || dueMode()) === "manual"; }
+  function impIdx() {   // which meeting the classes' dates are (-1: none of them)
+    var on = onCls(); if (!on.length) return -1; var F = on.map(function (k) { return future(clsOf(k)); }), n = Math.max.apply(null, F.map(function (f) { return f.length; }));
+    for (var i = 0; i < n; i++) if (on.every(function (k, j) { return !F[j].length || cur.due[k] === (F[j][i] || F[j][F[j].length - 1]); })) return i;
+    return -1;
+  }
+  function setIdx(i) { onCls().forEach(function (k) { var f = future(clsOf(k)); if (f.length) cur.due[k] = f[Math.min(i, f.length - 1)]; }); cur.dueAll = ""; }
+  function autoDue(id) {   // a class joins: its own meeting matching the others (Imported Dates), or the date already chosen (Manual entry)
+    if (cur.due[id]) return; var f = future(clsOf(id)), d = dueOf(cur);
+    if (rowMan() || !f.length) { if (d) cur.due[id] = d; return; }
+    var others = onCls().filter(function (k) { return k !== id; }), i = 0;
+    if (others.length) { cur.cls[id] = false; i = Math.max(0, impIdx()); cur.cls[id] = true; }
+    cur.due[id] = f[Math.min(i, f.length - 1)];
+  }
+  function shortT(t) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(t || ""); if (!m) return t; var d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }   // (several classes: no weekday, to fit)
+  function drawDue() {
+    var el = $("dueCell"); if (!el || !cur) return;
+    var on = onCls(), F = on.map(function (k) { return future(clsOf(k)); }), n = F.length ? Math.max.apply(null, F.map(function (f) { return f.length; })) : 0;
+    if (!rowMan() && n) {
+      var i0 = impIdx(), d = dueOf(cur), opts = "";
+      if (i0 < 0) { if (!d) { setIdx(0); i0 = 0; } else opts += "<option value=\"#keep\" selected>" + esc(fmtT(d)) + "</option>"; }
+      for (var i = 0; i < n; i++) {
+        var lab = on.length > 1 ? on.map(function (k, j) { var t = F[j][Math.min(i, F[j].length - 1)]; return t ? shortT(t) : ""; }).filter(Boolean).filter(function (x, j, A) { return A.indexOf(x) === j; }).join(" · ") : fmtT(F[0][i]);
+        opts += "<option value=\"" + i + "\"" + (i === i0 ? " selected" : "") + ">" + esc(lab) + "</option>" + (i === 0 ? "<option value=\"#manual\">Manual entry…</option>" : "");
+      }
+      el.innerHTML = "<select id=\"dueSel\" aria-label=\"Due date\" title=\"Each class: its own class meeting\">" + opts + "<option value=\"#import\">Import more dates…</option></select>";
+    } else {
+      el.innerHTML = "<input id=\"dueRow\" type=\"datetime-local\" value=\"" + esc(dueOf(cur)) + "\" aria-label=\"Due date\"><button type=\"button\" id=\"dueImp\" title=\"Choose from the classes' meeting times\">" + (n ? "Imported dates" : "Import dates") + "</button>";
+    }
+  }
   function drawCls() {
     if (!cur || !$("cls")) return; setTimeout(updRow, 0);
-    var on = Object.keys(cur.cls).filter(function (k) { return cur.cls[k]; });
-    if (!CLS.length) { $("cls").innerHTML = "<div class=\"empty\">No classes yet: on Class progress, click Sync and choose your Google Classroom classes.</div>"; return; }
+    var on = onCls();
+    if (!CLS.length) { $("cls").innerHTML = "<div class=\"empty\">No classes yet: on Class Progress, click Sync and choose your Google Classroom classes.</div>"; return; }
     if (!on.length) { $("cls").innerHTML = "<div class=\"h\">No classes yet: click Classes.</div>"; return; }
     $("cls").innerHTML = on.map(function (id) {
-      var c = clsOf(id), f = future(c), d = cur.due[id] || "", man = cur.man && cur.man[id] !== undefined ? cur.man[id] : (cur.mode0 || dueMode()) === "manual" || !f.length, tp = TOP[id] || [], h;
-      if (!man) {
-        var opts = f.map(function (t, i) { return "<option value=\"" + t + "\"" + (t === d ? " selected" : "") + ">" + esc(fmtT(t)) + "</option>" + (i === 0 ? "<option value=\"#manual\">Manual entry…</option>" : ""); }).join("");
-        if (d && f.indexOf(d) < 0) opts = "<option value=\"" + esc(d) + "\" selected>" + esc(fmtT(d)) + "</option>" + opts;
-        h = "<select data-due=\"" + esc(id) + "\" aria-label=\"Due date for " + esc(c.name) + "\">" + opts + "<option value=\"#import\">Import more dates…</option></select>";
-      } else h = "<input type=\"datetime-local\" data-due=\"" + esc(id) + "\" value=\"" + esc(d) + "\" aria-label=\"Due date for " + esc(c.name) + "\"><button data-imported=\"" + esc(id) + "\">" + (f.length ? "Use imported dates" : "Import dates") + "</button>";
+      var c = clsOf(id), tp = TOP[id] || [];
       var tsel = "<select data-topic=\"" + esc(id) + "\" aria-label=\"Topic in " + esc(c.name) + "\"><option value=\"\">No topic</option>" + tp.map(function (t) { return "<option value=\"" + esc(t.id) + "\"" + ((cur.topics || {})[id] === t.id ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join("") + "<option value=\"#again\">Import again…</option></select>";
-      return "<div class=\"crow\"><span class=\"cn\"><a href=\"#\" data-pick=\"" + esc(id) + "\">" + esc(c.name) + "</a></span><span>Due " + h + "</span><span>Topic " + tsel + "</span></div>";
+      return "<div class=\"crow\"><span class=\"cn\">" + esc(c.name) + "</span><span>Topic " + tsel + "</span></div>";
     }).join("") + (cur.copies && cur.copies.length ? "<div class=\"h\" style=\"margin-top:6px\">On saving, a copy goes to " + cur.copies.map(esc).join(", ") + ".</div>" : "");
   }
   $("mine").addEventListener("change", function (e) {
     var t = e.target; if (!cur) return;
-    if (t.dataset.due) {
-      var id = t.dataset.due; cur.man = cur.man || {};
-      if (t.value === "#manual") { cur.man[id] = true; setDueMode("manual"); drawCls(); return; }
-      if (t.value === "#import") { drawCls(); openSetup(id); return; }
-      cur.due[id] = t.value; updRow();
+    if (t.id === "dueSel") {
+      if (t.value === "#manual") { cur.rowMan = true; setDueMode("manual"); drawDue(); var p = $("dueRow"); if (p) { p.focus(); try { p.showPicker(); } catch (er) { } } return; }
+      if (t.value === "#import") { drawDue(); openSetup(onCls().filter(function (k) { return !future(clsOf(k)).length; })[0] || onCls()[0]); return; }
+      if (t.value !== "#keep") setIdx(+t.value); updRow(); return;
     }
+    if (t.id === "dueRow") { var v = t.value; cur.dueAll = v; onCls().forEach(function (k) { cur.due[k] = v; }); return; }
     if (t.dataset.topic) { if (t.value === "#again") { t.value = (cur.topics || {})[t.dataset.topic] || ""; importTopics(true); return; } cur.topics = cur.topics || {}; cur.topics[t.dataset.topic] = t.value; }
   });
   $("mine").addEventListener("click", function (e) {
     var p = e.target.closest("[data-pick]"); if (p && cur) { e.preventDefault(); e.stopPropagation(); openCls(p.getAttribute("data-pick")); return; }
-    var u = e.target.closest("[data-imported]"); if (u && cur) { e.stopPropagation(); var id = u.getAttribute("data-imported"); if (!future(clsOf(id)).length) { openSetup(id); return; } cur.man = cur.man || {}; cur.man[id] = false; setDueMode("imported"); if (!cur.due[id] || future(clsOf(id)).indexOf(cur.due[id]) < 0) { cur.due[id] = ""; autoDue(id); } drawCls(); }
+    if (e.target.id === "dueImp" && cur) { e.stopPropagation(); var on = onCls(); if (!on.some(function (k) { return future(clsOf(k)).length; })) { openSetup(on[0]); return; } cur.rowMan = false; setDueMode("imported"); if (impIdx() < 0) setIdx(0); drawDue(); }
   }, true);
   // the class pop-up: change the class, or send a copy to your other classes and your co-teachers
   var CP = null;
@@ -293,25 +313,25 @@
   }
   // ---- Setup (onboarding, once): classes, their calendar codes and meeting times, topics, co-teachers
   var SFOCUS = null;
-  function openSetup(focus) { SFOCUS = focus || null; $("setupOv").hidden = false; drawSetup(); if (focus) setTimeout(function () { var i = $("setupBody").querySelector("[data-code=\"" + focus + "\"]"); if (i) i.focus(); }, 0); }
+  var SETUP_EL = null;   // (the box in the name's pop-up)
+  function openSetup(focus) { SFOCUS = focus || null; if (window.AN && AN.account) AN.account(); }
+  window.AN_setup = function (el) { SETUP_EL = el; drawSetup(); if (SFOCUS) { var f = SFOCUS; SFOCUS = null; setTimeout(function () { var i = el.querySelector("[data-code=\"" + f + "\"]"); if (i) i.focus(); }, 0); } };
+  window.AN_setupClose = function () { if (!SETUP_EL) return; SETUP_EL = null; AN.api("setupDone", {}).catch(function () { }); drawCls(); drawDue(); };
   function drawSetup() {
-    if ($("setupOv").hidden) return;
-    $("setupBody").innerHTML =
-      "<div class=\"st\"><h3>1. Your classes</h3>" + (CLS.length ? CLS.map(function (c) { return "<div>" + esc(c.name) + "</div>"; }).join("") : "<div class=\"h\">None yet: on <a href=\"../\">Class progress</a>, click Sync and choose your Google Classroom classes.</div>") + "</div>" +
+    if (!SETUP_EL || !document.body.contains(SETUP_EL)) return;
+    SETUP_EL.innerHTML = "<div class=\"h\" style=\"margin-bottom:4px\">Setup: you can come back here any time, from your name.</div>" +
+      "<div class=\"st\"><h3>1. Your classes</h3>" + (CLS.length ? CLS.map(function (c) { return "<div>" + esc(c.name) + "</div>"; }).join("") : "<div class=\"h\">None yet: on <a href=\"../\">Class Progress</a>, click Sync and choose your Google Classroom classes.</div>") + "</div>" +
       "<div class=\"st\"><h3>2. Class meeting times</h3><div class=\"h\">Type each class's calendar course code exactly as it appears in your class calendar events (like HAlg2-D2), then click Find class times. Its meetings become the due dates you choose from.</div>" +
         CLS.map(function (c) { var n = (c.meetings || []).length; return "<div class=\"crow\"><span class=\"cn\">" + esc(c.name) + "</span><input data-code=\"" + esc(c.id) + "\" value=\"" + esc(c.code || "") + "\" placeholder=\"Calendar code\" style=\"width:9rem\"><button data-find=\"" + esc(c.id) + "\">Find class times</button><span class=\"h\">" + (n ? n + " class meetings found" : c.code ? "No meetings found for " + esc(c.code) : "") + "</span></div>"; }).join("") + "</div>" +
       "<div class=\"st\"><h3>3. Google Classroom topics</h3><button id=\"topImp\">" + (Object.keys(TOP).length ? "Import again" : "Import topics") + "</button> <span class=\"h\">" + CLS.map(function (c) { return esc(c.name) + ": " + ((TOP[c.id] || []).length) + " topics"; }).join(" · ") + "</span></div>" +
       "<div class=\"st\"><h3>4. Co-teachers</h3><div class=\"h\">Teachers you share assignments with: a copy can go to their Assignment Builder.</div>" + COT.map(function (m) { return "<div class=\"crow\">" + esc(m) + " <button data-cotrm=\"" + esc(m) + "\" aria-label=\"Remove " + esc(m) + "\">✕</button></div>"; }).join("") +
         "<div class=\"opt\"><input id=\"setCot\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button id=\"setCotAdd\">Add</button></div></div>";
   }
-  $("setupLink").addEventListener("click", function (e) { e.preventDefault(); openSetup(); });
-  $("setupX").addEventListener("click", function () { $("setupOv").hidden = true; });
-  $("setupDone").addEventListener("click", function () { $("setupOv").hidden = true; AN.api("setupDone", {}).catch(function () { }); drawCls(); });
-  $("setupBody").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
+  document.addEventListener("click", function (e) {
+    if (!SETUP_EL || !SETUP_EL.contains(e.target)) return; var b = e.target.closest("button"); if (!b) return;
     if (b.hasAttribute("data-find")) {
-      var id = b.getAttribute("data-find"), code = $("setupBody").querySelector("[data-code=\"" + id + "\"]").value.trim(); b.disabled = true; b.textContent = "Looking…";
-      gcFirst().then(function () { return AN.api("setCode", { id: id, code: code }); }).then(function (j) { return OWNER ? j : GC.meetings(code).then(function (m) { return { meetings: m }; }); }).then(function (j) { CLS.forEach(function (c) { if (c.id === id) { c.code = code; c.meetings = j.meetings || []; } }); drawSetup(); drawCls(); }).catch(function (er) { b.disabled = false; b.textContent = "Find class times"; alert(er.message || "Could not read the calendar."); });
+      var id = b.getAttribute("data-find"), code = SETUP_EL.querySelector("[data-code=\"" + id + "\"]").value.trim(); b.disabled = true; b.textContent = "Looking…";
+      gcFirst().then(function () { return AN.api("setCode", { id: id, code: code }); }).then(function (j) { return OWNER ? j : GC.meetings(code).then(function (m) { return { meetings: m }; }); }).then(function (j) { CLS.forEach(function (c) { if (c.id === id) { c.code = code; c.meetings = j.meetings || []; } }); drawSetup(); drawCls(); drawDue(); }).catch(function (er) { b.disabled = false; b.textContent = "Find class times"; alert(er.message || "Could not read the calendar."); });
     } else if (b.id === "topImp") { b.disabled = true; b.textContent = "Importing…"; importTopics(true).catch(function (er) { alert(er.message || "Could not read Google Classroom."); drawSetup(); }); }
     else if (b.id === "setCotAdd" || b.hasAttribute("data-cotrm")) {
       var L = COT.slice(); if (b.id === "setCotAdd") { var v = $("setCot").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+$/.test(v)) return; L.push(v); } else L = L.filter(function (m) { return m !== b.getAttribute("data-cotrm"); });
@@ -320,7 +340,7 @@
   });
   function loadClasses() {
     if (!canSave()) return;
-    AN.api("classes").then(function (j) { CLS = j.classes || []; drawCls(); return AN.api("setupState", {}); }).then(function (s) { COT = (s && s.coteachers) || []; if (s && s.ok && !s.done) openSetup(); return importTopics(false); }).catch(function () { });
+    AN.api("classes").then(function (j) { CLS = j.classes || []; drawCls(); return AN.api("setupState", {}); }).then(function (s) { COT = (s && s.coteachers) || []; if (s && s.ok && (!s.done || /setup/.test(location.hash))) openSetup(); return importTopics(false); }).catch(function () { });
   }
 
   // ---- saving (Build): the details close; the assignment is in the list, with its link
