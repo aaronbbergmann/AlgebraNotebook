@@ -3471,7 +3471,7 @@
   }
   // the instructions a problem can carry (after ";" in its string): they steer Demo and Hint. Create offers them in a menu, set to the question's own
   var DE_INS = [["", "Solve"], ["factor", "Factor"], ["complete the square", "Complete the square"], ["quadratic formula", "Quadratic formula"], ["square root", "Square root"], ["divide first", "Divide first"], ["standard form", "Standard form"], ["simplify", "Simplify"]];
-  var CR_INS = null, DE_LASTG = "";   // (the instructions chosen for a typed problem; the last question's own)
+  var CR_INS = null, CR_NOW = false, DE_LASTG = "";   // (the instructions chosen for a typed problem; the last question's own)
   function crInsShow() {
     var on = !!(BUILT[act] && BUILT[act].solver && lesson === 1 && deOn()); $("crInsRow").hidden = !on; if (!on) return;
     $("crIns").innerHTML = DE_INS.map(function (o) { return "<option value=\"" + o[0] + "\">" + o[1] + "</option>"; }).join("");
@@ -3480,9 +3480,9 @@
   function deQuad() { return EXP.L.concat(EXP.R).some(function (t) { return (t.k === "x" && /\^2/.test(t.v || "")) || (t.k === "g" && (t.pw || t.b)); }); }   // (decision 8: a quadratic on the screen offers every tool, the Quadratic Formula too)
   function deRules() {   // a problem starts: every rule from its content (Create's readers), then the goal steers Demo and Hint
     if (!EXP || !EXP.orig || (EXP.eq && (EXP.orig.qf || EXP.orig.cmp))) return;
-    if (EXP.src && CR_INS !== null) EXP.goal = CR_INS;   // (a typed problem: the instructions chosen in Create)
+    var typed = EXP.typed || CR_NOW; if (typed && CR_INS !== null) EXP.goal = CR_INS;   // (a problem typed in Create: the instructions chosen there)
     if (EXP.goal == null) EXP.goal = deGoalOf(EXP);
-    if (!EXP.src) DE_LASTG = EXP.goal || "";
+    if (!typed) DE_LASTG = EXP.goal || "";
     var r = deParse(deText(EXP), { main: true }); if (!r.exp || !!r.exp.eq !== !!EXP.eq) return;   // (main: a plain linear equation is read into the main solver too)
     (EXP.eq ? DE_EQF : DE_EXF).forEach(function (f) { EXP[f] = !!r.exp[f]; });
     if (EXP.eq) EXP.dvq = false;   // (decision 12: Demo distributes first, never divides every term first)
@@ -6423,7 +6423,11 @@
     $("crIn").value = ""; $("crErr").textContent = ""; crInsShow(); $("crIn").focus();
   }
   function crAdd() {
-    if (!DE_DRY) CR_INS = $("crInsRow").hidden ? null : $("crIns").value;
+    if (DE_DRY) return crAdd1();
+    CR_INS = $("crInsRow").hidden ? null : $("crIns").value; CR_NOW = true; var e0 = EXP;
+    try { crAdd1(); } finally { CR_NOW = false; if (EXP && EXP !== e0) EXP.typed = true; }
+  }
+  function crAdd1() {
     if (BUILT[act].solver && lesson === 1 && !hasRelCh(crSrc())) { exCreate(); return; }
     if (BUILT[act].solver && lesson === 1 && eqWanted(crSrc())) { eqCreate(); return; }
     var r = parseAny(crSrc()), err = crErrEl();
@@ -15610,7 +15614,7 @@ var ESPIC = {
     clearTimeout(lockTip.t); lockTip.t = setTimeout(function () { T.hidden = true; }, 2800);
   }
   function modeLocksUI() { var S = $("modeSel"); if (!S) return; [].forEach.call(S.options, function (o) { var lk = modeLock(o.value); o.style.color = lk ? "#A3A8B0" : ""; o.classList.toggle("locked", !!lk); o.title = lk ? "Finish " + MODES[lk] + " first" : ""; }); }
-  function setMode(m) { m = lockFix(m); DG.go = false; dgArrow(false); setMode0(m); modeLocksUI(); urlSync(); easyUpd(); }
+  function setMode(m) { m = lockFix(m); DG.go = false; dgArrow(false); var g0 = DE_LASTG; setMode0(m); if (mode === "create") { DE_LASTG = g0; crInsShow(); } modeLocksUI(); urlSync(); easyUpd(); }   // (Create: the menu starts at the instructions of the question just left)
 
   // ==== Demo mode: the first click must be the demo button.  Until it is pressed, a click anywhere else does nothing and a big red arrow grows in, pointing at it
   // (the small activity / exercise / mode links at the top of the right panel still work) ====
