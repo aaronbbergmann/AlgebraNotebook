@@ -1,7 +1,7 @@
 // Bank question 1.4A-graphing: Solving Systems by Graphing (word problem) (Algebra 2, 1.4 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["1.4A-graphing"] = {
   id: "1.4A-graphing",
-  ref: "1.3.2", title: "Solving Systems by Graphing (word problem)",
+  ref: "1.4.S1", title: "Solving Systems by Graphing (word problem)",
   section: "1.4",
   example: 4,
   skills: ["systems of equations", "graphing", "word problems"],
@@ -11,7 +11,7 @@
   writeRounds: 3,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 2,
+  version: 3,
   build: function () {
     function m3MakeG(tier) {
       for (var t = 0; t < 1500; t++) {

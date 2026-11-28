@@ -1,7 +1,7 @@
 // Bank question 2.2B-interval-notation: Interval Notation (Algebra 2, 2.2 Example 6).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2B-interval-notation"] = {
   id: "2.2B-interval-notation",
-  ref: "2.2.3", title: "Interval Notation",
+  ref: "2.2.S1", title: "Interval Notation",
   section: "2.2",
   example: 6,
   skills: ["interval notation"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 2,
+  version: 3,
   build: function () {
     // the problems: a round gets harder (a ray; two boundaries, or a ray written backwards; mixed dots, or "or")
     function c2M226(tier) {
