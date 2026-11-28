@@ -126,7 +126,10 @@
     "#anGate .anPg{display:block!important;margin-top:2.2em;padding-top:1.2em;border-top:1px solid #e3e3ea;font-size:.92em;color:#444}#anGate .anPg a{color:#111;margin:0 .45em;white-space:nowrap}" +
     "#anChip{position:fixed;right:8px;top:6px;z-index:2147483000;font:12px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;background:rgba(255,255,255,.85);border:1px solid #e3e3ea;border-radius:10px;padding:2px 8px}" +
     "#anChip.anIn{position:static;display:block;text-align:right;background:none;border:0;border-radius:0;padding:6px 12px 0}" +
-    "#anChip a{color:#111;cursor:pointer;margin-left:.6em;text-decoration:underline}@media print{#anChip{display:none}}";
+    "#anChip a{color:#111;cursor:pointer;margin-left:.9em;text-decoration:underline}#anChip #anOut{font-weight:600}@media print{#anChip{display:none}}" +
+    "#anOutDlg{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111}" +
+    "#anOutDlg .anD{background:#fff;border-radius:12px;padding:18px 20px;width:min(340px,100%);box-shadow:0 10px 40px rgba(0,0,0,.25)}#anOutDlg .anDT{font-weight:700;font-size:1.05rem}#anOutDlg .anDE{color:#555;font-size:.9em}" +
+    "#anOutDlg p{margin:12px 0 16px}#anOutDlg .anDB{display:flex;justify-content:flex-end;gap:8px}#anOutDlg button{font:inherit;padding:6px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}#anOutDlg .anDP{background:#8e1f4f;border-color:#8e1f4f;color:#fff}";
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   function setMsg(t, err) { var m = document.getElementById("anMsg"); if (m) { m.textContent = t || ""; m.className = "anM" + (err ? " anE" : ""); } }
@@ -156,13 +159,25 @@
   function chip(a) {
     whenBody(function () {
       var c = document.createElement("div"); c.id = "anChip";
-      c.innerHTML = "<span></span>" + (a.teacher ? "<a href=\"" + BASE + "teacher/\">Class progress</a>" : "") + "<a id=\"anOut\">Sign out</a>";
-      c.firstChild.textContent = a.name || a.email;
-      c.querySelector("#anOut").onclick = signOut;
+      // a teacher's pages first (on Class Progress: the Assignment Builder, and the other way round), then the name at the far right: it asks to sign out
+      var pth = location.pathname.replace(/index\.html$/i, ""), onB = /\/teacher\/build\/?$/i.test(pth), onP = !onB && /\/teacher\/?$/i.test(pth);
+      c.innerHTML = (a.teacher ? (onB ? "" : "<a href=\"" + BASE + "teacher/build/\">Assignment Builder</a>") + (onP ? "" : "<a href=\"" + BASE + "teacher/\">Class Progress</a>") : "") + "<a id=\"anOut\" href=\"#\" title=\"Sign out\"></a>";
+      var me = c.querySelector("#anOut"); me.textContent = a.name || a.email;
+      me.onclick = function (e) { e.preventDefault(); askOut(a); };
       place(c);
     });
   }
-  // the name, Class progress and Sign out sit at the top right: above the activity links in the side panel, or where a page asks for them ([data-an-chip])
+  function askOut(a) {   // the name was clicked: sign out?
+    if (document.getElementById("anOutDlg")) return;
+    var d = document.createElement("div"); d.id = "anOutDlg";
+    d.innerHTML = "<div class=\"anD\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anOutT\"><div id=\"anOutT\" class=\"anDT\"></div><div class=\"anDE\"></div><p>Do you want to sign out?</p><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">Cancel</button><button type=\"button\" id=\"anOutGo\" class=\"anDP\">Sign out</button></div></div>";
+    d.querySelector(".anDT").textContent = a.name || a.email; d.querySelector(".anDE").textContent = a.name ? a.email : "";
+    var close = function () { d.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") close(); };
+    d.addEventListener("click", function (e) { if (e.target === d || e.target.id === "anOutNo") close(); });
+    d.querySelector("#anOutGo").onclick = function () { this.disabled = true; this.textContent = "Signing out…"; signOut(); };
+    document.addEventListener("keydown", esc); document.body.appendChild(d); d.querySelector("#anOutGo").focus();
+  }
+  // the teacher's page links and the name sit at the top right: above the activity links in the side panel, or where a page asks for them ([data-an-chip])
   function place(c) {
     var go = function () { var t = document.querySelector("[data-an-chip]") || document.querySelector("aside.chat"); if (t) { c.className = "anIn"; t.insertBefore(c, t.firstChild); } else document.body.appendChild(c); };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();   // (the page may still be arriving)

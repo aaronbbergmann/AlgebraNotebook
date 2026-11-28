@@ -66,7 +66,7 @@
 <header>
   <h1>Assignment Builder</h1>
   <span class="sub">Choose questions from the bank, then save: you get the link for your students.</span>
-  <a href="../">Class progress</a> <a href="#" id="setupLink">Setup</a>
+  <a href="#" id="setupLink">Setup</a>
 </header>
 <div class="wrap">
   <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span></div>
@@ -106,7 +106,7 @@
   function gcFirst() { return OWNER || !window.GC ? Promise.resolve() : GC.ready(); }
   var B = window.AN_BANK || {}, P = window.AN_QPLACE || {}, MINE = [], CLS = [], SEL = null, cur = null, editName = false;
   var SITE = location.href.replace(/teacher\/build\/.*$/, "");
-  var IC_GC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="15" rx="2" fill="#1e8e3e"/><rect x="4" y="6" width="16" height="11" rx="1" fill="#fff"/><circle cx="12" cy="10" r="2" fill="#1e8e3e"/><path d="M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3" fill="#1e8e3e"/><rect x="9" y="19" width="6" height="2" fill="#1e8e3e"/></svg>';
+  var IC_GC = '<img src="https://ssl.gstatic.com/classroom/favicon.png" alt="" width="18" height="18" style="display:block" onerror="this.outerHTML=this.dataset.f" data-f="<svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;><rect x=&quot;2&quot; y=&quot;4&quot; width=&quot;20&quot; height=&quot;15&quot; rx=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;4&quot; y=&quot;6&quot; width=&quot;16&quot; height=&quot;11&quot; rx=&quot;1&quot; fill=&quot;#fff&quot;/><circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><path d=&quot;M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;9&quot; y=&quot;19&quot; width=&quot;6&quot; height=&quot;2&quot; fill=&quot;#1e8e3e&quot;/></svg>">';   // (Google Classroom's own icon; the drawn one if it cannot load)
   var IC_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function sec(id) { return id.split("-")[0]; }

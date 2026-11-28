@@ -57,8 +57,7 @@
 <div class="topbar" data-an-chip></div>
 <header>
   <h1>Class Progress</h1>
-  <a href="build/" style="color:#2d70b3">Build an assignment</a>
-  <div class="tools"><input type="search" id="q" placeholder="Find a student" aria-label="Find a student"><span class="chk"><label title="Only what was due or worked on in the last 7 days"><input type="checkbox" data-f="recent"> Recent</label></span><button id="gc" class="ic" title="Sync with Google Classroom" aria-label="Sync with Google Classroom"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="15" rx="2" fill="#1e8e3e"/><rect x="4" y="6" width="16" height="11" rx="1" fill="#fff"/><circle cx="12" cy="10" r="2" fill="#1e8e3e"/><path d="M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3" fill="#1e8e3e"/><rect x="9" y="19" width="6" height="2" fill="#1e8e3e"/></svg></button><button id="csv" class="ic" title="Download CSV" aria-label="Download CSV"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button><button id="gsend" hidden title="Send every student's stars to Google Classroom, for your assignments past their due date">Send grades to Classroom</button><button id="tch" title="Admin only: the teachers who use Algebra Notebook, each with their own Progress Sheet">Teachers</button><button id="mig" title="Step 7 of the Question Bank migration: compare the dated snapshot with the preset assignments">Migration check</button><button id="ref" class="ic" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
+  <div class="tools"><input type="search" id="q" placeholder="Find a student" aria-label="Find a student"><input type="search" id="qa" placeholder="Find an assignment" aria-label="Find an assignment"><span class="chk"><label title="Only what was due or worked on in the last 7 days"><input type="checkbox" data-f="recent"> Recent</label></span><button id="gc" class="ic" title="Sync with Google Classroom" aria-label="Sync with Google Classroom"><img src="https://ssl.gstatic.com/classroom/favicon.png" alt="" width="18" height="18" style="display:block" onerror="this.outerHTML=this.dataset.f" data-f="<svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;><rect x=&quot;2&quot; y=&quot;4&quot; width=&quot;20&quot; height=&quot;15&quot; rx=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;4&quot; y=&quot;6&quot; width=&quot;16&quot; height=&quot;11&quot; rx=&quot;1&quot; fill=&quot;#fff&quot;/><circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><path d=&quot;M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;9&quot; y=&quot;19&quot; width=&quot;6&quot; height=&quot;2&quot; fill=&quot;#1e8e3e&quot;/></svg>"></button><button id="csv" class="ic" title="Download CSV" aria-label="Download CSV"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button><button id="gsend" hidden title="Send every student's stars to Google Classroom, for your assignments past their due date">Send grades to Classroom</button><button id="tch" title="Admin only: the teachers who use Algebra Notebook, each with their own Progress Sheet">Teachers</button><button id="mig" title="Step 7 of the Question Bank migration: compare the dated snapshot with the preset assignments">Migration check</button><button id="ref" class="ic" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
 </header>
 <div class="note" id="note" hidden role="status"></div>
 <div class="wrap" id="wrap"><div class="msg">Loading…</div></div>
@@ -153,10 +152,16 @@
   function changed(a) {   // when the class last changed this activity (saved with each student's progress; older saves: the student's last save, if they have progress in it)
     var t = 0; rows.forEach(function (r) { var d = r.detail || {}, v = +d["_t:" + a] || 0; if (!v && stars(d[a]) > 0) v = Date.parse(r.saved) || 0; if (v > t) t = v; }); return t;
   }
-  function shown() {   // Recent: only what was due, or what the class worked on, in the last 7 days
-    var c = document.querySelector(".chk input[data-f=recent]"); if (!c || !c.checked) return acts;
+  function shown() {   // Find an assignment (its abbreviation or title); Recent: only assignments with a due date that was due, or worked on, in the last 7 days
+    var c = document.querySelector(".chk input[data-f=recent]"), f = $("qa").value.trim().toLowerCase(), L = acts;
+    if (f) L = L.filter(function (a) { return (aName(a) + " " + (ASG[a] ? ASG[a].title : "")).toLowerCase().indexOf(f) >= 0; });
+    if (!c || !c.checked) return L;
     var now = Date.now(), wk = now - 7 * 864e5;
-    return acts.filter(function (a) { var d = dueEnd(a); if (a.indexOf("A:") === 0 && ASG[a] && ASG[a].due) Object.keys(ASG[a].due).forEach(function (k) { var m = dueMs(ASG[a].due[k]); if (m >= wk && m <= now) d = m; }); return (d >= wk && d <= now) || changed(a) >= wk; });
+    return L.filter(function (a) {
+      var ds = [dueEnd(a)]; if (a.indexOf("A:") === 0 && ASG[a] && ASG[a].due) Object.keys(ASG[a].due).forEach(function (k) { if (k !== "mine") ds.push(dueMs(ASG[a].due[k])); });
+      ds = ds.filter(function (m) { return m > 0; }); if (!ds.length) return false;   // (no due date: never Recent)
+      return ds.some(function (m) { return m >= wk && m <= now; }) || changed(a) >= wk;
+    });
   }
   function slug(a) { return String(a).toLowerCase().replace(/\./g, "-").replace(/\s+/g, ""); }
   function qNames(a) { var o = {}; rows.forEach(function (r) { Object.keys((r.detail || {})[a] || {}).forEach(function (n) { o[n] = 1; }); }); return Object.keys(o).sort(function (x, y) { return parseInt(x, 10) - parseInt(y, 10); }); }
@@ -213,7 +218,7 @@
     if (e.target.closest("th")) return;
     var tr = e.target.closest("tr[data-e]"); if (tr) { openRow = openRow === tr.dataset.e ? null : tr.dataset.e; draw(); }
   });
-  $("q").addEventListener("input", draw);
+  $("q").addEventListener("input", draw); $("qa").addEventListener("input", draw);
   // a due date and time: "Due" opens a list of the class dates and starting times; the choice is saved for the class at once ("None" removes it)
   var menu = null;
   function closeDue() { if (menu) { menu.remove(); menu = null; } }
