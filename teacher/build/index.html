@@ -110,7 +110,8 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function sec(id) { return id.split("-")[0]; }
   // a question's number: chapter.section.example (1.2.3), or .P5 for problem 5 of the problem set; until a bank file gives its own (ref), its section
-  function refOf(id) { var d = B[id] || {}; return d.ref || sec(id); }
+  function refOf(id) { var d = B[id] || {}; return d.ref || sec(id); }   // (the textbook number: 1.2.3 = chapter 1, section 2, example 3; 1.4.P5 = problem 5)
+  function bookSec(id) { var r = (B[id] || {}).ref; return r ? r.split(".").slice(0, 2).join(".") : sec(id); }
   function variants(id) { return (P[id] || []).map(function (p, i) { return { i: i, name: p[3] || "", copy: !!p[4] }; }).filter(function (v) { return !v.copy; }); }
   function label(it) { var d = B[it.q] || {}, v = (P[it.q] || [])[it.v || 0] || []; return (d.title || it.q) + (v[3] ? ": " + v[3] : ""); }
   function sorted() { return Object.keys(P).filter(function (id) { return B[id]; }).sort(function (a, b) { return refOf(a).localeCompare(refOf(b), undefined, { numeric: true }) || a.localeCompare(b); }); }
@@ -121,14 +122,14 @@
   function dueSum(d) { d = d || {}; var v = d.all || Object.keys(d).filter(function (k) { return k !== "mine"; }).map(function (k) { return d[k]; }).sort()[0]; return v ? "due " + fmtT(v) : "no due date"; }
 
   // ---- the question bank: a pop-up, opened by Add next to Questions; a question can be added more than once
-  var secs = {}; sorted().forEach(function (id) { secs[sec(id)] = 1; });
+  var secs = {}; sorted().forEach(function (id) { secs[bookSec(id)] = 1; });
   Object.keys(secs).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); }).forEach(function (s) { $("sec").insertAdjacentHTML("beforeend", "<option>" + esc(s) + "</option>"); });
   var added = 0;
   function drawBank() {
     var f = $("find").value.trim().toLowerCase(), s = $("sec").value, h = "";
     sorted().forEach(function (id) {
       var d = B[id], hay = (refOf(id) + " " + id + " " + d.title + " " + (d.skills || []).join(" ")).toLowerCase();
-      if (s && sec(id) !== s) return; if (f && hay.indexOf(f) < 0) return;
+      if (s && bookSec(id) !== s) return; if (f && hay.indexOf(f) < 0) return;
       var vs = variants(id), pick = vs.length > 1 ? "<select data-v=\"" + esc(id) + "\" aria-label=\"Which exercise\">" + vs.map(function (v) { return "<option value=\"" + v.i + "\">" + esc(v.name) + "</option>"; }).join("") + "</select>" : "";
       h += "<div class=\"q\"><div><div class=\"t\"><span class=\"ref\">" + esc(refOf(id)) + "</span>" + esc(d.title) + "</div><div class=\"m\">" + esc((d.skills || []).join(", ")) + "</div></div>" +
         "<div class=\"b\">" + pick + "<a href=\"" + SITE + "q/?id=" + encodeURIComponent(id) + "\" target=\"_blank\" rel=\"noopener\">Preview</a><button data-add=\"" + esc(id) + "\">Add</button></div></div>";
