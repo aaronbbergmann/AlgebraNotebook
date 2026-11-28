@@ -1,7 +1,9 @@
 // Bank question 3.1B-square-roots-simplify: Square Roots: Simplify (Algebra 2, 3.1B, exercise 17).
 // x^2 = 32 -> x = +-4 sqrt(2). Its own generator (below); the engine builds the equation from what it returns.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1B-square-roots-simplify"] = {
-  id: "3.1B-square-roots-simplify", version: 1, title: "Square Roots: Simplify", section: "3.1", example: 17,
+  id: "3.1B-square-roots-simplify", version: 2, title: "Square Roots: Simplify", section: "3.1", example: 17,
+  // pattern (the Drag Equation; makes the same kinds of problems as generate() below), e.g. x^2 = 32, 3x^2 = 96, x^2 - 5 = 27, (x - 3)^2 = 32 ; square root
+  pattern: "{r=2..6}{m=2,3,5,6,7}{a=2..4}{b=±1..12}{h=±1..6}{? r*r*m<=300}[x^2 = {r*r*m}|x^2 = {r*r*m}|{a}x^2 = {a*r*r*m}|{a}x^2 = {a*r*r*m}|x^2 + {b} = {r*r*m+b}|{b} + x^2 = {r*r*m+b}|(x - {h})^2 = {r*r*m}|(x - {h})^2 = {r*r*m}] ; square root",
   skills: ["square roots", "simplifying radicals"], tiers: [0], modes: ["demo", "sequence", "calculate", "solo"], engine: "equation", writeRounds: 2, showWork: "steps",
   patterns: { sequence: "Try Another", calculate: "Try Another", solo: "Submit" },
   solve: { sqh: 1 },

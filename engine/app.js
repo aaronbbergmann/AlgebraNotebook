@@ -196,11 +196,13 @@
   var lastDeg = false;
   function degOK() { return !lastDeg && (prog[LK() + ":" + mode + ":one"] || 0) >= 1; }
   function makeProblem() {
-    if (SUB()) { var ps = dePat("1.4B-substitution", true); if (ps) return ps; return bankQ("1.4B-substitution").generate(mode === "demo" ? 1 : 0); }
+    if (SUB()) { var ps = dePat("1.4B-substitution", true); for (var dg2 = 0; ps && dg2 < 40 && classify(ps) !== "one" && (mode === "demo" || !degOK()); dg2++) ps = dePat("1.4B-substitution", true); if (ps) { lastDeg = classify(ps) !== "one"; return ps; } return bankQ("1.4B-substitution").generate(mode === "demo" ? 1 : 0); }
     if (lesson === 1 && BUILT[act].solver) { SOL.fresh = false; var st0 = LADDER[SOL.lvl] || {}; if (st0.one) return solverOne(); return st0.e === "pane" && st0.lv != null ? (st0.ineq ? paneIneq(st0.lv, mode === "demo") : solverEq(st0.lv, mode === "demo")) : solverEq(0, mode === "demo"); }
     if (lesson === 1) return bankQ("1.4B-one-variable").generate();
     var dm = mode === "demo" ? curDm : 0;
-    var pS = mode !== "create" ? dePat(lesson === 3 ? "1.4D-3x3-systems" : "1.4C-2x2-systems", true) : null; if (pS) { lastDeg = classify(pS) !== "one"; return pS; }   // (the Drag Equation: the system's pattern string, with its no-solution and infinitely-many cases)
+    var pS = mode !== "create" ? dePat(lesson === 3 ? "1.4D-3x3-systems" : "1.4C-2x2-systems", true) : null;
+    for (var dg = 0; pS && dg < 40 && classify(pS) !== "one" && (dm || !degOK()); dg++) pS = dePat(lesson === 3 ? "1.4D-3x3-systems" : "1.4C-2x2-systems", true);   // (no solution / infinitely many: never twice in a row, only after a regular system is solved, never in the Demo)
+    if (pS) { lastDeg = classify(pS) !== "one"; return pS; }   // (the Drag Equation: the system's pattern string, with its no-solution and infinitely-many cases)
     if (!dm && mode !== "create" && degOK() && RNG() < 0.2) { lastDeg = true; return generateDeg(RNG() < 0.5 ? "inf" : "none"); }
     lastDeg = false;
     return lesson === 3 ? bankQ("1.4D-3x3-systems").generate(dm) : bankQ("1.4C-2x2-systems").generate(0, dm);

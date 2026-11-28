@@ -1,6 +1,7 @@
 // Drag Equation, step 7b: each exercise's pattern string (its bank file's `pattern`) makes the same kinds of problems as its old generator.
-// 80 problems from each, written as strings with every number blanked (#): the two spreads of shapes must match (no shape the generator never
-// makes; total variation distance at most 0.3), and every pattern problem must be readable by the Drag Equation.
+// 1500 problems from each (in the question's own lesson, Sequence mode), written as strings with every number blanked (#): the two spreads of
+// shapes must match (shapes the generator never makes under 2%; total variation distance at most 0.15), and every pattern problem must be
+// readable. Systems are compared by what they are (one solution, no solution, infinitely many), since their shapes are too many to sample.
 //   node tools/de_bankpatterns.js [id] [-v]
 const { chromium } = require('playwright'); const path = require('path');
 const ROOT = 'file://' + path.join(__dirname, '..') + '/', A = process.argv.slice(2).filter(a => a[0] !== '-'), V = process.argv.includes('-v');
@@ -10,7 +11,9 @@ const IDS = ['1.4B-one-variable', '2.4A-3step-equations', '3.1A-4step-equations'
   await pg.route(/^https?:/, r => r.abort()); await pg.route(/auth\.js$/, r => r.fulfill({ body: '', contentType: 'text/javascript' }));
   await pg.goto(ROOT + 'a/index.html?id=P-1.4C'); await pg.waitForTimeout(900);
   const res = await pg.evaluate(([IDS, V]) => {
-    const N = 80, out = []; let bad = 0;
+    const N = 1500, out = []; let bad = 0;
+    const CTX = { '1.4B-one-variable': [1, false], '1.4C-2x2-systems': [2, false], '1.4D-3x3-systems': [3, false], '1.4B-substitution': [2, true] };
+    const SYS = { '1.4C-2x2-systems': 1, '1.4D-3x3-systems': 1, '1.4B-substitution': 1 };
     const X = q => ({ k: 'x', v: 'x', n: mk(q) }), C = q => ({ k: 'c', n: mk(q) });
     const asText = (id, g) => {
       if (Array.isArray(g) && g.length && g[0].ks) return deText(null, g);                       // rows (one variable, systems)
@@ -22,17 +25,19 @@ const IDS = ['1.4B-one-variable', '2.4A-3step-equations', '3.1A-4step-equations'
     for (const id of IDS) {
       const d = AN_BANK[id]; if (!d) { out.push(id + '  missing'); continue; }
       if (!d.pattern) { out.push(id.padEnd(28) + ' (no pattern yet)'); bad++; continue; }
-      const G = {}, P = {}, gs = [], ps = []; let unread = 0;
+      const G = {}, P = {}, gs = [], ps = []; let unread = 0; const c0 = CTX[id]; if (c0) { lesson = c0[0]; subx = c0[1]; } mode = 'sequence';
+      const sg = (t, rows) => SYS[id] ? (rows ? classify(rows) : 'unreadable') : sig(t);
       for (let k = 0; k < N; k++) {
         let t; try { const sv = mode; t = asText(id, id === '1.4C-2x2-systems' ? bankQ(id).generate(0, 0) : bankQ(id).generate(0)); } catch (e) { t = 'ERR ' + e.message; }
-        G[sig(t)] = (G[sig(t)] || 0) + 1; if (k < 3) gs.push(t);
+        let gr = null; try { gr = SYS[id] ? (id === '1.4C-2x2-systems' ? bankQ(id).generate(0, 0) : bankQ(id).generate(0)) : null; if (gr && id !== '1.4B-substitution' && k % 5 === 0) gr = generateDeg(k % 10 === 0 ? 'inf' : 'none'); } catch (e) { }   // (the lesson adds its no-solution and infinitely-many systems 1 time in 5: makeProblem, and Substitution's generator when degOK)
+        const gk = id === '1.4B-substitution' && k % 5 === 0 ? (k % 10 === 0 ? 'inf' : 'none') : sg(t, gr); G[gk] = (G[gk] || 0) + 1; if (k < 3) gs.push(t);
         let u; try { u = dePattern(d.pattern); } catch (e) { u = 'ERR ' + e.message; }
         const r = /^ERR/.test(u) ? { error: u } : deParse(u, /,/.test(u) ? null : { main: true }); if (r.error) unread++;
-        P[sig(u)] = (P[sig(u)] || 0) + 1; if (k < 3) ps.push(u + (r.error ? ' !! ' + r.error : ''));
+        const pk = sg(u, r.rows); P[pk] = (P[pk] || 0) + 1; if (k < 3) ps.push(u + (r.error ? ' !! ' + r.error : ''));
       }
       const ks = [...new Set(Object.keys(G).concat(Object.keys(P)))], tv = ks.reduce((z, k) => z + Math.abs((G[k] || 0) - (P[k] || 0)), 0) / (2 * N);
-      const novel = Object.keys(P).filter(k => !G[k]), ok = !novel.length && tv <= 0.3 && !unread; if (!ok) bad++;
-      out.push(id.padEnd(28) + (ok ? ' OK ' : ' BAD') + ' distance ' + tv.toFixed(2) + (novel.length ? ' new shapes: ' + novel.slice(0, 3).join('  ') : '') + (unread ? ' unreadable ' + unread : '') +
+      const novel = Object.keys(P).filter(k => !G[k]), nshare = novel.reduce((z, k) => z + P[k], 0) / N, ok = nshare < 0.02 && tv <= 0.15 && !unread; if (!ok) bad++;
+      out.push(id.padEnd(28) + (ok ? ' OK ' : ' BAD') + ' distance ' + tv.toFixed(2) + (novel.length ? ' new shapes ' + (100 * nshare).toFixed(1) + '%: ' + novel.slice(0, 3).join('  ') : '') + (unread ? ' unreadable ' + unread : '') +
         (V || !ok ? '\n     pattern: ' + ps.join(' | ') + '\n     old    : ' + gs.join(' | ') + '\n     old shapes: ' + Object.keys(G).slice(0, 8).join('  ') : ''));
     }
     out.push('\n' + bad + ' patterns not matching'); return out.join('\n');

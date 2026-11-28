@@ -11,7 +11,9 @@
   writeRounds: 1,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
+  // pattern (the Drag Equation; makes the same kinds of problems as generate() below), e.g. 2x + 5 = 13, 5 - 3x = 20, 2x + (-6) = 4 (k after or before the x, or written + (-k))
+  pattern: "{s=1,-1}{m=2,2,3,4,5}{x=±1..9}{k=±1..9}[{s*m}x + {k} = {s*m*x+k}|{k} + {s*m}x = {s*m*x+k}|{s*m}x + (-{abs(k)}) = {s*m*x-abs(k)}]",
   build: function () {
     // one variable, two steps: a x + k = c, k before or after the x, sometimes written + (−k)
     function generate1() {

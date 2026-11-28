@@ -24,7 +24,7 @@ A change to the engine reaches every instance. The rules depend only on what is 
 | 4 | Remove the per-level switches, one rule at a time, compared with the record after each | Done 2026-11-28 (main solver; 1–4 in step 5) |
 | 5 | Row equations onto the engine: Play Solve's first 14 rungs, 1.4 One Variable, then Substitution, 2×2, 3×3 | Done 2026-11-28 |
 | 6 | The word problems' built-in solvers (2.4A Vertex & Point and Intercepts, 3.1C Real Life, 3.1A) become instances | Done 2026-11-28 |
-| 7 | Delete the old code and generators; CLAUDE.md and the copies log; the whole record again | In progress (7a done) |
+| 7 | Delete the old code and generators; CLAUDE.md and the copies log; the whole record again | In progress (7a, 7b done; 7c needs the teacher) |
 
 The site keeps working after every step; new behaviour stays behind a switch until it matches the record.
 
@@ -69,8 +69,13 @@ carries the goal words: divide first, factor, square root, complete the square, 
 Chapter 3 exercises that draw on Play Solve's rungs and expression levels use the same strings. Checked: all 300 Play Solve runs and every
 Chapter 3 exercise finish their Demo with no errors; the goals steer the Demo (rung 76 completes the square although its trinomial factors).
 
-7b (next): the exercises' own generators (1.4B One Variable, 2.4A 3-Step, 3.1A 4-Step, 3.1B Square Roots: Simplify, the box, distributing and
-square-root expressions, the systems) become pattern strings in their bank files.
+7b (done 2026-11-28, behind the switch): the exercises' own generators are pattern strings in their bank files (`pattern`): 1.4B One Variable,
+2.4A 3-Step, 3.1A 4-Step, 3.1B Square Roots: Simplify, the box, distributing and square-root expressions, 2×2 (with its no-solution and
+infinitely-many systems), 3×3 (likewise) and Substitution (its equation already solved for y written `y = …`). `node tools/de_bankpatterns.js`
+compares each with its old generator (1500 problems each, in the question's own lesson): all 10 match. The old rule for no-solution systems
+stays in the engine (never in the Demo, never before a regular system is solved, never twice in a row). With the switch on, all 134 instances
+(402 runs) finish their Demo with no errors.
+Not reproduced exactly: about 6% of 3×3 problems (degenerate ones whose third equation has a zero coefficient) are left out.
 7c: with the teacher's go-ahead, the switch on for students. 7d: delete the old code, CLAUDE.md, the final record.
 
 ## Step 6: progress

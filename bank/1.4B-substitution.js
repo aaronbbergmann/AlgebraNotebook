@@ -11,7 +11,9 @@
   writeRounds: 0,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 2,   // 2: its random draws go through RNG (seeded problems repeat exactly)
+  version: 3,   // 2: its random draws go through RNG (seeded problems repeat exactly); 3: its pattern
+  // pattern (the Drag Equation; makes the same kinds of problems as generate() below), e.g. 3x + 2y = 7, y = -2x + 5 (either order; 1 in 10 each infinitely many / no solution)
+  pattern: "{m=±1..4}{x=±1..5}{y=±1..6}{a=±1..5}{b=±1..5}{k=±1..4}{w=±1..5}{j=±1..6}{t=2,3,-1,-2,4}{d=±1..5}{? y-m*x!=0 && abs(y-m*x)<=12 && a+b*m!=0 && !(abs(b)=1 && a=-m) && j-k*w!=0 && abs(j-k*w)<=12}[{a}x + {b}y = {a*x+b*y}, y = {m}x + {y-m*x}|y = {m}x + {y-m*x}, {a}x + {b}y = {a*x+b*y}|{a}x + {b}y = {a*x+b*y}, y = {m}x + {y-m*x}|y = {m}x + {y-m*x}, {a}x + {b}y = {a*x+b*y}|{a}x + {b}y = {a*x+b*y}, y = {m}x + {y-m*x}|y = {m}x + {y-m*x}, {a}x + {b}y = {a*x+b*y}|{a}x + {b}y = {a*x+b*y}, y = {m}x + {y-m*x}|y = {m}x + {y-m*x}, {a}x + {b}y = {a*x+b*y}|{a}x + {b}y = {a*x+b*y}, y = {m}x + {y-m*x}|y = {m}x + {y-m*x}, {a}x + {b}y = {a*x+b*y}|{a}x + {b}y = {a*x+b*y}, y = {m}x + {y-m*x}|y = {m}x + {y-m*x}, {a}x + {b}y = {a*x+b*y}|{a}x + {b}y = {a*x+b*y}, y = {m}x + {y-m*x}|y = {m}x + {y-m*x}, {a}x + {b}y = {a*x+b*y}|{a}x + {b}y = {a*x+b*y}, y = {m}x + {y-m*x}|y = {m}x + {y-m*x}, {a}x + {b}y = {a*x+b*y}|{-k*t}x + {t}y = {(j-k*w)*t}, y = {k}x + {j-k*w}|y = {k}x + {j-k*w}, {-k*t}x + {t}y = {(j-k*w)*t}|{-k*t}x + {t}y = {(j-k*w)*t+d}, y = {k}x + {j-k*w}|y = {k}x + {j-k*w}, {-k*t}x + {t}y = {(j-k*w)*t+d}]",
   build: function () {
     // a system for substitution: one equation already solved for y (y = mx + n), the other in standard form
     function generateSub(demo) {

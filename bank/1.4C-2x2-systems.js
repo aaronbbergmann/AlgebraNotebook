@@ -11,7 +11,9 @@
   writeRounds: 1,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 1,
+  version: 2,
+  // pattern (the Drag Equation; makes the same kinds of problems as generate() below), e.g. 2x - 3y = -4, x + 4y = 9 (1 in 10 infinitely many: 2x + y = 3, 4x + 2y = 6; 1 in 10 no solution: ... = 6 + d)
+  pattern: "{x=±1..5}{y=±1..5}{a=±1..4}{b=±1..4}{e=±1..4}{f=±1..4}{g=±1..4}{h=±1..4}{c=±1..9}{k=2,3,-1,-2}{d=±1..5}{? a*f-e*b!=0}[{a}x + {b}y = {a*x+b*y}, {e}x + {f}y = {e*x+f*y}|{a}x + {b}y = {a*x+b*y}, {e}x + {f}y = {e*x+f*y}|{a}x + {b}y = {a*x+b*y}, {e}x + {f}y = {e*x+f*y}|{a}x + {b}y = {a*x+b*y}, {e}x + {f}y = {e*x+f*y}|{a}x + {b}y = {a*x+b*y}, {e}x + {f}y = {e*x+f*y}|{a}x + {b}y = {a*x+b*y}, {e}x + {f}y = {e*x+f*y}|{a}x + {b}y = {a*x+b*y}, {e}x + {f}y = {e*x+f*y}|{a}x + {b}y = {a*x+b*y}, {e}x + {f}y = {e*x+f*y}|{g}x + {h}y = {c}, {g*k}x + {h*k}y = {c*k}|{g}x + {h}y = {c}, {g*k}x + {h*k}y = {c*k+d}]",
   build: function () {
     function generate2(level, demo) {
       var m = level ? 7 : 4, sm = level ? 9 : 5, x, y, a1, b1, a2, b2;
