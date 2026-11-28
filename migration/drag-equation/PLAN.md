@@ -28,6 +28,13 @@ A change to the engine reaches every instance. The rules depend only on what is 
 
 The site keeps working after every step; new behaviour stays behind a switch until it matches the record.
 
+## Instructions (2026-11-28)
+
+What used to be called the instance's "goal" (the words after `;`) is now called **Instructions**: Solve, Factor, Complete the square, Quadratic formula,
+Square root, Divide first, Standard form, Simplify (`DE_INS` in engine/app.js). Create shows them as a menu set to the question's own; a typed problem
+carries the choice to Demo and Hint. **To do when the question maker is built** (adding questions to the bank from teacher/build/): the maker offers
+the same Instructions menu, and the choice is written after `;` in the question's pattern string.
+
 ## What exists today (the starting point)
 
 | Code | Used by |

@@ -931,3 +931,5 @@
   .pgTools:empty,.svTools:empty{display:none}
   .svTools{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:.6rem auto}
   body.ctrOn .ctrSteps .eqKeys{margin:.4rem auto}
+
+  .crIns{gap:.5rem;align-items:center;margin:.4rem 0}.crIns label{font-weight:600}.crIns select{font:inherit;padding:.3em .5em;border-radius:8px}

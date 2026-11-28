@@ -3469,10 +3469,20 @@
     if (E.eq) return E.quq ? "quadratic formula" : E.qd && !E.sf && !E.grq ? "complete the square" : E.grq || E.sf ? "factor" : E.sq ? "square root" : E.dvq && !E.src ? "divide first" : "";   // (divide first: Play Solve's 1.2 rung; a typed problem follows decision 12)
     return E.fac || E.grp ? "factor" : E.rad ? "" : "simplify";
   }
+  // the instructions a problem can carry (after ";" in its string): they steer Demo and Hint. Create offers them in a menu, set to the question's own
+  var DE_INS = [["", "Solve"], ["factor", "Factor"], ["complete the square", "Complete the square"], ["quadratic formula", "Quadratic formula"], ["square root", "Square root"], ["divide first", "Divide first"], ["standard form", "Standard form"], ["simplify", "Simplify"]];
+  var CR_INS = null, DE_LASTG = "";   // (the instructions chosen for a typed problem; the last question's own)
+  function crInsShow() {
+    var on = !!(BUILT[act] && BUILT[act].solver && lesson === 1 && deOn()); $("crInsRow").hidden = !on; if (!on) return;
+    $("crIns").innerHTML = DE_INS.map(function (o) { return "<option value=\"" + o[0] + "\">" + o[1] + "</option>"; }).join("");
+    $("crIns").value = DE_INS.some(function (o) { return o[0] === DE_LASTG; }) ? DE_LASTG : "";
+  }
   function deQuad() { return EXP.L.concat(EXP.R).some(function (t) { return (t.k === "x" && /\^2/.test(t.v || "")) || (t.k === "g" && (t.pw || t.b)); }); }   // (decision 8: a quadratic on the screen offers every tool, the Quadratic Formula too)
   function deRules() {   // a problem starts: every rule from its content (Create's readers), then the goal steers Demo and Hint
     if (!EXP || !EXP.orig || (EXP.eq && (EXP.orig.qf || EXP.orig.cmp))) return;
+    if (EXP.src && CR_INS !== null) EXP.goal = CR_INS;   // (a typed problem: the instructions chosen in Create)
     if (EXP.goal == null) EXP.goal = deGoalOf(EXP);
+    if (!EXP.src) DE_LASTG = EXP.goal || "";
     var r = deParse(deText(EXP), { main: true }); if (!r.exp || !!r.exp.eq !== !!EXP.eq) return;   // (main: a plain linear equation is read into the main solver too)
     (EXP.eq ? DE_EQF : DE_EXF).forEach(function (f) { EXP[f] = !!r.exp[f]; });
     if (EXP.eq) EXP.dvq = false;   // (decision 12: Demo distributes first, never divides every term first)
@@ -6410,9 +6420,10 @@
   function crPrompt() {
     $("crT").textContent = lesson === 1 ? (BUILT[act].solver ? "Type your equation, inequality or expression" : "Type your equation") : "Type the " + eqName(orig.length, allV().length) + ": type it the way it's written, like " + (lesson === 3 ? "2x+3y-z=12" : "2x+3y=12");
     $("crIn").placeholder = lesson === 1 ? "3x-2=10" : "";
-    $("crIn").value = ""; $("crErr").textContent = ""; $("crIn").focus();
+    $("crIn").value = ""; $("crErr").textContent = ""; crInsShow(); $("crIn").focus();
   }
   function crAdd() {
+    if (!DE_DRY) CR_INS = $("crInsRow").hidden ? null : $("crIns").value;
     if (BUILT[act].solver && lesson === 1 && !hasRelCh(crSrc())) { exCreate(); return; }
     if (BUILT[act].solver && lesson === 1 && eqWanted(crSrc())) { eqCreate(); return; }
     var r = parseAny(crSrc()), err = crErrEl();
