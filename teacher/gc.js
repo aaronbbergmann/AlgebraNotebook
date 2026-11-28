@@ -7,7 +7,7 @@
   var CLIENT_ID = "160859714217-010cnbk9qdbjo75h6k7uskud60s8cu30.apps.googleusercontent.com";   // (the same sign-in client as auth.js)
   var SCOPES = ["https://www.googleapis.com/auth/classroom.courses.readonly", "https://www.googleapis.com/auth/classroom.rosters.readonly",
     "https://www.googleapis.com/auth/classroom.profile.emails", "https://www.googleapis.com/auth/classroom.coursework.students",
-    "https://www.googleapis.com/auth/calendar.readonly"].join(" ");
+    "https://www.googleapis.com/auth/classroom.topics.readonly", "https://www.googleapis.com/auth/calendar.readonly"].join(" ");
   var C = "https://classroom.googleapis.com/v1/", CAL = "https://www.googleapis.com/calendar/v3/", TZ = "America/New_York";
   var tok = null, exp = 0, client = null, waiting = [];
   function gsi(cb) {

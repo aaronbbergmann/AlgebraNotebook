@@ -467,11 +467,12 @@ function classes() {
 }
 // ---- Setup (the teacher's one-time onboarding) and the builder's topics, co-teachers and copies
 function topics(again) {   // each synced class's Google Classroom topics (kept in Settings; again: read Classroom afresh)
-  var ids = []; try { ids = JSON.parse(getSetting("courses") || "[]"); } catch (e) { } var out = {};
+  var ids = []; try { ids = JSON.parse(getSetting("courses") || "[]"); } catch (e) { } var out = {}, errs = [];
   ids.forEach(function (id) { var k = "topics:" + id, t = null; if (!again) { try { t = JSON.parse(getSetting(k) || "null"); } catch (e) { } }
-    if (!t && !BOOK) { t = []; try { var tok; do { var L = Classroom.Courses.Topics.list(id, { pageSize: 100, pageToken: tok }); (L.topic || []).forEach(function (x) { t.push({ id: String(x.topicId), name: String(x.name) }); }); tok = L.nextPageToken; } while (tok); putSetting(k, JSON.stringify(t)); } catch (e) { t = []; } }
+    if (!t && !BOOK) { try { var L0 = [], tok; do { var L = Classroom.Courses.Topics.list(id, { pageSize: 100, pageToken: tok }); (L.topic || []).forEach(function (x) { L0.push({ id: String(x.topicId), name: String(x.name) }); }); tok = L.nextPageToken; } while (tok); t = L0; putSetting(k, JSON.stringify(t)); } catch (e) { errs.push(String(e && e.message || e)); } }
     out[id] = t || []; });
-  return { ok: true, topics: out };
+  if (errs.length && again) return { error: "classroom", message: "Google Classroom did not give the topics: " + errs[0] + (/permission|scope|insufficient/i.test(errs[0]) ? " (Paste server/appsscript.json into the Apps Script project, run setup once to allow the new permission, then deploy a new version.)" : "") };
+  return { ok: true, topics: out, courses: ids.length };
 }
 function setTopics(list) { Object.keys(list || {}).forEach(function (id) { putSetting("topics:" + id, JSON.stringify((list[id] || []).map(function (x) { return { id: String(x.id), name: String(x.name) }; }))); }); return { ok: true }; }   // (another teacher's browser read them from Classroom)
 function coteachers() { var L = []; try { L = JSON.parse(getSetting("coteachers") || "[]"); } catch (e) { } return L; }
