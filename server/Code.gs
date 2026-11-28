@@ -22,7 +22,7 @@ var DOMAIN = "sch.org";                   // only this Google Workspace domain m
 var TEACHERS = ["abergmann@sch.org"];     // may open the class progress page
 var SESSION_DAYS = 90;
 var CHUNK = 45000;
-var TACTS = ["roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor"];                        // a cell holds at most 50,000 characters
+var TACTS = ["topics", "setTopics", "coteachers", "setCoteachers", "setupState", "setupDone", "copyTo", "roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor"];                        // a cell holds at most 50,000 characters
 
 function doPost(e) {
   var req;
@@ -64,6 +64,13 @@ function teacherAction(req, who) {
     if (req.action === "syncRoster") return (syncClassroom((req.classes || []).map(function (c) { return String(c.id); }), who, req.classes || []));   // (another teacher: the classes their browser read from Classroom)
     if (req.action === "setPosts") return (setPosts(req.id, req.posts || {}));
     if (req.action === "gradesFor") return (gradesFor(req.id));
+    if (req.action === "topics") return topics(!!req.again);   // (Setup and the builder: Classroom topics)
+    if (req.action === "setTopics") return setTopics(req.topics || {});
+    if (req.action === "coteachers") return { ok: true, coteachers: coteachers() };
+    if (req.action === "setCoteachers") return setCoteachers(req.coteachers || []);
+    if (req.action === "setupState") return setupState();
+    if (req.action === "setupDone") return setupDone();
+    if (req.action === "copyTo") return copyTo(who, req.email, req.assignment || {});
   return { error: "bad", message: "Unknown action." };
 }
 function doGet() { return out({ ok: true, service: "Algebra Notebook" }); }
@@ -314,7 +321,7 @@ function syncClassroom(ids, who, given) {
 
 /** Run once from the editor (select "setup", click Run) to create the sheets and approve permissions. */
 // ---- Assignments and Attempts (Question Bank migration, step 5).  Step 6 sends each assignment's attempts to its owner's own Sheet.
-function assignmentsSheet() { var sh = sheet("Assignments", ["Id", "Title", "Abbreviation", "Owner", "Classes", "Due (JSON)", "Items (JSON)", "Created", "Classroom (JSON)"]); if (sh.getRange(1, 9).getValue() !== "Classroom (JSON)") sh.getRange(1, 9).setValue("Classroom (JSON)").setFontWeight("bold"); return sh; }
+function assignmentsSheet() { var sh = sheet("Assignments", ["Id", "Title", "Abbreviation", "Owner", "Classes", "Due (JSON)", "Items (JSON)", "Created", "Classroom (JSON)", "Extra (JSON)"]); if (sh.getRange(1, 10).getValue() !== "Extra (JSON)") sh.getRange(1, 10).setValue("Extra (JSON)").setFontWeight("bold"); if (sh.getRange(1, 9).getValue() !== "Classroom (JSON)") sh.getRange(1, 9).setValue("Classroom (JSON)").setFontWeight("bold"); return sh; }
 function attemptsSheet() { return sheet("Attempts", ["Time", "Student", "Class", "Assignment", "Question", "Version", "Seed", "Mode", "Tier", "Correct", "Tries"]); }
 function getAssignment(id, who) { var o = ""; try { o = ownerOf(id); } catch (e) { } return o ? asTeacher(o, function () { return getAssignment0(id, who); }) : getAssignment0(id, who); }
 function getAssignment0(id, who) {
@@ -348,10 +355,12 @@ function logAttempts0(who, rows) {
   return { ok: true, n: rows.length };
 }
 // ---- The builder (step 6): a teacher saves an assignment; its id makes the student link /a/?id=<id>
-function asgRows() { var sh = assignmentsSheet(), n = sh.getLastRow(); return { sh: sh, rows: n < 2 ? [] : sh.getRange(2, 1, n - 1, 9).getValues() }; }
+function asgRows() { var sh = assignmentsSheet(), n = sh.getLastRow(); return { sh: sh, rows: n < 2 ? [] : sh.getRange(2, 1, n - 1, 10).getValues() }; }
+function asgExtra(r) { var x = {}; try { x = JSON.parse(r[9] || "{}") || {}; } catch (e) { } return x; }
+function asgPoints(r) { var p = +asgExtra(r).points; return p > 0 ? p : 5; }   // (an assignment's points in Google Classroom: 5 unless the teacher chose another number)
 function asgRec(r) { var items = [], due = {}; try { items = JSON.parse(r[6] || "[]"); } catch (e) { } try { due = JSON.parse(r[5] || "{}"); } catch (e) { }
   var posts = {}; try { posts = JSON.parse(r[8] || "{}"); } catch (e) { }
-  return { id: String(r[0]), title: String(r[1]), abbr: String(r[2]), owner: String(r[3]), classes: String(r[4]).split(/\s*,\s*/).filter(String), due: due, items: items, created: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ""), posted: Object.keys(posts), posts: posts }; }
+  return { id: String(r[0]), title: String(r[1]), abbr: String(r[2]), owner: String(r[3]), classes: String(r[4]).split(/\s*,\s*/).filter(String), due: due, items: items, created: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ""), posted: Object.keys(posts), posts: posts, points: asgPoints(r), topics: asgExtra(r).topics || {} }; }
 function listAssignments(who) {
   var me = String(who.email).toLowerCase();
   return { assignments: asgRows().rows.filter(function (r) { return String(r[3]).toLowerCase() === me; }).map(asgRec) };
@@ -377,18 +386,19 @@ function saveAssignment(who, a) {
     }
     var due = a.due && typeof a.due === "object" ? a.due : (a.due ? { all: String(a.due) } : {}), cls = (a.classes || []).map(String).filter(String);
     var posts = {}; if (at >= 0) { try { posts = JSON.parse(rows[at][8] || "{}"); } catch (e) { } }
-    var row = [id, title, abbr, me, cls.join(", "), JSON.stringify(due), JSON.stringify(items), at >= 0 ? rows[at][7] : new Date(), JSON.stringify(posts)];
-    if (at >= 0) A.sh.getRange(at + 2, 1, 1, 9).setValues([row]); else { A.sh.getRange(A.sh.getLastRow() + 1, 1, 1, 9).setValues([row]); at = A.sh.getLastRow() - 2; }
+    var pts = Math.max(1, Math.min(1000, Math.round(+a.points || 5))), tps = {}; Object.keys(a.topics || {}).forEach(function (c) { if (cls.indexOf(c) >= 0 && a.topics[c]) tps[c] = String(a.topics[c]); });
+    var row = [id, title, abbr, me, cls.join(", "), JSON.stringify(due), JSON.stringify(items), at >= 0 ? rows[at][7] : new Date(), JSON.stringify(posts), JSON.stringify({ points: pts, topics: tps })];
+    if (at >= 0) A.sh.getRange(at + 2, 1, 1, 10).setValues([row]); else { A.sh.getRange(A.sh.getLastRow() + 1, 1, 1, 10).setValues([row]); at = A.sh.getLastRow() - 2; }
   } finally { lock.releaseLock(); }
   // Google Classroom: a post in each chosen class (an assignment out of 5 points, the link, that class's due date); an edit updates the post
   var warn = [];
   if (a.post !== false && cls.length && !BOOK) {   // (another teacher's browser posts, then sends the posts back: setPosts)
     cls.forEach(function (c) {
       try {
-        var body = { title: abbr + ": " + title, description: "Open it in Algebra Notebook. Your stars are your grade (5 stars = 5 points).", workType: "ASSIGNMENT", state: "PUBLISHED", maxPoints: 5,
+        var body = { title: abbr + ": " + title, description: "Open it in Algebra Notebook. Your stars are your grade (5 stars = " + pts + " points).", workType: "ASSIGNMENT", state: "PUBLISHED", maxPoints: pts,
           materials: [{ link: { url: SITE_URL + "a/?id=" + encodeURIComponent(id), title: abbr + " · " + title } }] }, d = due[c] || due.all, dd = d ? classroomDue(d) : null;
-        if (dd) { body.dueDate = dd.dueDate; body.dueTime = dd.dueTime; }
-        if (posts[c]) Classroom.Courses.CourseWork.patch({ title: body.title, dueDate: body.dueDate, dueTime: body.dueTime }, c, posts[c], { updateMask: dd ? "title,dueDate,dueTime" : "title" });
+        if (dd) { body.dueDate = dd.dueDate; body.dueTime = dd.dueTime; } if (tps[c]) body.topicId = tps[c];
+        if (posts[c]) Classroom.Courses.CourseWork.patch({ title: body.title, dueDate: body.dueDate, dueTime: body.dueTime, maxPoints: pts, topicId: tps[c] || null }, c, posts[c], { updateMask: "title,maxPoints,topicId" + (dd ? ",dueDate,dueTime" : "") });
         else posts[c] = Classroom.Courses.CourseWork.create(body, c).id;
       } catch (e) { warn.push(className(c) + ": " + String(e && e.message || e)); }
     });
@@ -455,6 +465,26 @@ function classes() {
   var ids = []; try { ids = JSON.parse(getSetting("courses") || "[]"); } catch (e) { }
   return { classes: ids.map(function (id) { var code = getSetting("code:" + id); return { id: id, name: className(id), code: code, meetings: meetings(code) }; }) };
 }
+// ---- Setup (the teacher's one-time onboarding) and the builder's topics, co-teachers and copies
+function topics(again) {   // each synced class's Google Classroom topics (kept in Settings; again: read Classroom afresh)
+  var ids = []; try { ids = JSON.parse(getSetting("courses") || "[]"); } catch (e) { } var out = {};
+  ids.forEach(function (id) { var k = "topics:" + id, t = null; if (!again) { try { t = JSON.parse(getSetting(k) || "null"); } catch (e) { } }
+    if (!t && !BOOK) { t = []; try { var tok; do { var L = Classroom.Courses.Topics.list(id, { pageSize: 100, pageToken: tok }); (L.topic || []).forEach(function (x) { t.push({ id: String(x.topicId), name: String(x.name) }); }); tok = L.nextPageToken; } while (tok); putSetting(k, JSON.stringify(t)); } catch (e) { t = []; } }
+    out[id] = t || []; });
+  return { ok: true, topics: out };
+}
+function setTopics(list) { Object.keys(list || {}).forEach(function (id) { putSetting("topics:" + id, JSON.stringify((list[id] || []).map(function (x) { return { id: String(x.id), name: String(x.name) }; }))); }); return { ok: true }; }   // (another teacher's browser read them from Classroom)
+function coteachers() { var L = []; try { L = JSON.parse(getSetting("coteachers") || "[]"); } catch (e) { } return L; }
+function setCoteachers(L) { var c = (L || []).map(function (e) { return String(e).trim().toLowerCase(); }).filter(function (e) { return /^[^@\s]+@[^@\s]+$/.test(e); }); putSetting("coteachers", JSON.stringify(c.filter(function (e, i) { return c.indexOf(e) === i; }))); return { ok: true, coteachers: coteachers() }; }
+function setupState() { return { ok: true, done: !!getSetting("setup:done"), coteachers: coteachers() }; }   // (not setup(): that is the run that asks for the permissions)
+function setupDone() { putSetting("setup:done", new Date().toISOString()); return { ok: true }; }
+function copyTo(who, email, a) {   // a copy of an assignment into a co-teacher's own builder (they choose its classes and post it there)
+  email = String(email || "").toLowerCase(); if (coteachers().indexOf(email) < 0) return { error: "bad", message: email + " is not one of your co-teachers (add them in Setup)." };
+  if (!isTeacher(email)) return { error: "bad", message: email + " does not have Algebra Notebook yet: ask your Admin to add them as a teacher." };
+  var rec = { title: a.title, abbr: a.abbr, points: a.points, items: a.items, due: {}, classes: [], post: false };
+  var go = function () { var r = saveAssignment({ email: email }, rec), n = 2; while (r.error && /already have an assignment/.test(r.message || "") && n < 20) { rec.abbr = a.abbr + "-" + n++; r = saveAssignment({ email: email }, rec); } return r; };
+  return isOwner(email) ? go() : asTeacher(email, go);
+}
 function setCode(id, code) { if (!id) return { error: "bad", message: "No class." }; putSetting("code:" + id, String(code || "").trim()); CacheService.getScriptCache().remove("meet:" + String(code || "").trim()); return { ok: true, meetings: meetings(String(code || "").trim()) }; }
 function classroomDue(local) {   // "yyyy-MM-ddTHH:mm" in New York time -> Classroom's dueDate and dueTime (UTC)
   var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(local || ""); if (!m) return null;
@@ -480,7 +510,7 @@ function sendGrades(id, force) {   // the grades of one assignment, to each clas
       var who = {}, tok; do { var L = Classroom.Courses.Students.list(c, { pageSize: 100, pageToken: tok }); (L.students || []).forEach(function (p) { if (p.profile && p.profile.emailAddress) who[p.userId] = String(p.profile.emailAddress).toLowerCase(); }); tok = L.nextPageToken; } while (tok);
       tok = null; do {
         var S = Classroom.Courses.CourseWork.StudentSubmissions.list(c, posts[c], { pageSize: 100, pageToken: tok });
-        (S.studentSubmissions || []).forEach(function (sub) { var e = who[sub.userId]; if (!e) return; var g = gradeOf(det[e] || {}, "A:" + id, dueAt); if (g == null) return;
+        (S.studentSubmissions || []).forEach(function (sub) { var e = who[sub.userId]; if (!e) return; var g = gradeOf(det[e] || {}, "A:" + id, dueAt); if (g == null) return; g = Math.round(g * rec.points / 5 * 100) / 100;   // (out of the assignment's points)
           Classroom.Courses.CourseWork.StudentSubmissions.patch({ assignedGrade: g, draftGrade: g }, c, posts[c], sub.id, { updateMask: "assignedGrade,draftGrade" }); sent++; });
         tok = S.nextPageToken;
       } while (tok);
@@ -500,7 +530,7 @@ function gradesFor(id) {   // each class's post, due date and every student's gr
   var rec = asgRec(r), det = detailsOf(book()), out = [];
   Object.keys(rec.posts || {}).forEach(function (c) {
     var dd = classroomDue(rec.due[c] || rec.due.all), dueAt = dd ? dd.at.getTime() : 0, g = {};
-    Object.keys(det).forEach(function (e) { var v = gradeOf(det[e], "A:" + id, dueAt); if (v != null) g[e] = v; });
+    Object.keys(det).forEach(function (e) { var v = gradeOf(det[e], "A:" + id, dueAt); if (v != null) g[e] = Math.round(v * rec.points / 5 * 100) / 100; });
     out.push({ course: c, work: rec.posts[c], due: dueAt, passed: !!dueAt && Date.now() >= dueAt, grades: g });
   });
   return { ok: true, classes: out };

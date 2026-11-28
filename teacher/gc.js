@@ -62,13 +62,14 @@
     },
     // an assignment's post in a class: made, or (with its post id) updated; the post's id comes back
     post: function (course, workId, rec, link) {
-      var d = due((rec.due || {})[course] || (rec.due || {}).all), body = { title: rec.abbr + ": " + rec.title };
-      if (d) { body.dueDate = d.dueDate; body.dueTime = d.dueTime; }
-      if (workId) return call("PATCH", C + "courses/" + course + "/courseWork/" + workId + "?updateMask=" + (d ? "title,dueDate,dueTime" : "title"), body).then(function (w) { return w.id || workId; });
-      body.description = "Open it in Algebra Notebook. Your stars are your grade (5 stars = 5 points)."; body.workType = "ASSIGNMENT"; body.state = "PUBLISHED"; body.maxPoints = 5;
+      var d = due((rec.due || {})[course] || (rec.due || {}).all), pts = +rec.points || 5, tp = (rec.topics || {})[course] || "", body = { title: rec.abbr + ": " + rec.title, maxPoints: pts };
+      if (d) { body.dueDate = d.dueDate; body.dueTime = d.dueTime; } if (tp) body.topicId = tp;
+      if (workId) return call("PATCH", C + "courses/" + course + "/courseWork/" + workId + "?updateMask=title,maxPoints" + (tp ? ",topicId" : "") + (d ? ",dueDate,dueTime" : ""), body).then(function (w) { return w.id || workId; });
+      body.description = "Open it in Algebra Notebook. Your stars are your grade (5 stars = " + pts + " points)."; body.workType = "ASSIGNMENT"; body.state = "PUBLISHED";
       body.materials = [{ link: { url: link, title: rec.abbr + " · " + rec.title } }];
       return call("POST", C + "courses/" + course + "/courseWork", body).then(function (w) { return w.id; });
     },
+    topics: function (course) { return all(C + "courses/" + course + "/topics", "topic").then(function (L) { return L.map(function (t) { return { id: String(t.topicId), name: String(t.name) }; }); }); },   // (a class's Classroom topics)
     remove: function (course, workId) { return call("DELETE", C + "courses/" + course + "/courseWork/" + workId); },
     // grades: the server works out each student's grade (gradesFor); here they go to each class's submissions. onlyPassed: classes past their due date
     sendGrades: function (id, onlyPassed) {

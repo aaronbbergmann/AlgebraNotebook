@@ -54,6 +54,10 @@
   .q .t { font-weight: 600; } .q .t .ref { color: var(--muted); font-weight: 600; margin-right: .4em; } .q .m { color: var(--muted); font-size: .9em; } .q .b { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .dlg .foot { padding: 10px 16px 14px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); }
   .topbar { min-height: 22px; }
+  .st { padding: 10px 0; border-bottom: 1px solid var(--line); } .st h3 { margin: 0 0 6px; font-size: 1rem; }
+  .crow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .crow .cn { font-weight: 600; } .crow .cn a { color: var(--blue); }
+  .opt { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -61,7 +65,7 @@
 <header>
   <h1>Assignment Builder</h1>
   <span class="sub">Choose questions from the bank, then save: you get the link for your students.</span>
-  <a href="../">Class progress</a>
+  <a href="../">Class progress</a> <a href="#" id="setupLink">Setup</a>
 </header>
 <div class="wrap">
   <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span></div>
@@ -76,6 +80,20 @@
     </div>
     <div class="bank" id="bank"></div>
     <div class="foot"><span class="h" id="bankN"></span><button class="pri" id="bankDone">Done</button></div>
+  </div>
+</div>
+<div class="ov" id="setupOv" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="setupH">
+    <div class="top"><h2 id="setupH" style="margin:0">Setup</h2><button id="setupX" aria-label="Close">✕</button></div>
+    <div class="bank" id="setupBody" style="padding-bottom:12px"></div>
+    <div class="foot"><span class="h">You can come back to Setup any time.</span><button class="pri" id="setupDone">Done</button></div>
+  </div>
+</div>
+<div class="ov" id="clsOv" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="clsH" style="width:min(520px,100%)">
+    <div class="top"><h2 id="clsH" style="margin:0">Class</h2><button id="clsX" aria-label="Close">✕</button></div>
+    <div class="bank" id="clsBody" style="padding-bottom:12px"></div>
+    <div class="foot"><span class="h" id="clsN"></span><button class="pri" id="clsDone">Done</button></div>
   </div>
 </div>
 <script src="../../bank/1.1A-graph-describe.js?v=ce64216e01"></script><script src="../../bank/1.1A-parents.js?v=ce64216e01"></script><script src="../../bank/1.1B-estimate.js?v=ce64216e01"></script><script src="../../bank/1.2-write-transformations.js?v=ce64216e01"></script><script src="../../bank/1.3B-best-fit.js?v=ce64216e01"></script><script src="../../bank/1.3B-compare.js?v=ce64216e01"></script><script src="../../bank/1.3B-equation.js?v=ce64216e01"></script><script src="../../bank/1.3B-line-of-fit.js?v=ce64216e01"></script><script src="../../bank/1.4A-graphing.js?v=ce64216e01"></script><script src="../../bank/1.4B-one-variable.js?v=ce64216e01"></script><script src="../../bank/1.4B-substitution.js?v=ce64216e01"></script><script src="../../bank/1.4C-2x2-systems.js?v=ce64216e01"></script><script src="../../bank/1.4D-3x3-systems.js?v=ce64216e01"></script><script src="../../bank/2.1A-graph-transformations.js?v=ce64216e01"></script><script src="../../bank/2.1B-real-life.js?v=ce64216e01"></script><script src="../../bank/2.2A-standard-form.js?v=ce64216e01"></script><script src="../../bank/2.2A-vertex-form.js?v=ce64216e01"></script><script src="../../bank/2.2B-decreasing.js?v=ce64216e01"></script><script src="../../bank/2.2B-domain.js?v=ce64216e01"></script><script src="../../bank/2.2B-increasing.js?v=ce64216e01"></script><script src="../../bank/2.2B-interval-notation.js?v=ce64216e01"></script><script src="../../bank/2.2B-range.js?v=ce64216e01"></script><script src="../../bank/2.2C-characteristics.js?v=ce64216e01"></script><script src="../../bank/2.2C-compare.js?v=ce64216e01"></script><script src="../../bank/2.2C-intercept-form.js?v=ce64216e01"></script><script src="../../bank/2.2C-memorize.js?v=ce64216e01"></script><script src="../../bank/2.2C-min-max.js?v=ce64216e01"></script><script src="../../bank/2.4A-3step-equations.js?v=ce64216e01"></script><script src="../../bank/2.4A-box-method.js?v=ce64216e01"></script><script src="../../bank/2.4A-point-intercepts.js?v=ce64216e01"></script><script src="../../bank/2.4A-square-roots.js?v=ce64216e01"></script><script src="../../bank/2.4A-vertex-point.js?v=ce64216e01"></script><script src="../../bank/2.4B-distributing.js?v=ce64216e01"></script><script src="../../bank/2.4B-quadratic-regression.js?v=ce64216e01"></script><script src="../../bank/3.1A-4step-equations.js?v=ce64216e01"></script><script src="../../bank/3.1A-graphing.js?v=ce64216e01"></script><script src="../../bank/3.1B-simplify-roots.js?v=ce64216e01"></script><script src="../../bank/3.1B-square-roots-simplify.js?v=ce64216e01"></script><script src="../../bank/3.1B-square-roots.js?v=ce64216e01"></script><script src="../../bank/3.1C-real-life-desmos.js?v=ce64216e01"></script><script src="../../bank/3.1C-real-life.js?v=ce64216e01"></script><script src="../../bank/3.1D-factoring.js?v=ce64216e01"></script><script src="../../bank/3.1E-solve-factoring.js?v=ce64216e01"></script><script src="../../bank/3.1F-special-products.js?v=ce64216e01"></script><script src="../../bank/3.1G-factor-ac.js?v=ce64216e01"></script><script src="../../bank/3.3A-complete-square.js?v=ce64216e01"></script><script src="../../bank/3.3B-vertex-form.js?v=ce64216e01"></script><script src="../../bank/3.4A-quadratic-formula.js?v=ce64216e01"></script><script src="../../bank/3.4B-discriminant.js?v=ce64216e01"></script><script src="../../bank/place.js?v=ce64216e01"></script><script src="../../bank/play-solve.js?v=ce64216e01"></script>
@@ -131,9 +149,9 @@
   });
 
   // ---- the list: each assignment a row; selecting one opens its details under it (saving or selecting another closes them)
-  function blank() { return { id: "", title: "", abbr: "", points: 5, items: [], cls: {}, due: {}, dueAll: "", post: true }; }
+  function blank() { return { mode0: dueMode(), id: "", title: "", abbr: "", points: 5, items: [], cls: {}, due: {}, dueAll: "", post: true, topics: {}, man: {}, copies: [] }; }
   function fromRec(a) {
-    var c = { id: a.id, title: a.title, abbr: a.abbr, points: +a.points || 5, items: (a.items || []).map(function (it) { var o = { q: it.q, v: it.v || 0 }; if (it.name) o.name = it.name; return o; }), cls: {}, due: {}, dueAll: (a.due || {}).all || "", post: true, rec: a };
+    var c = { mode0: dueMode(), topics: JSON.parse(JSON.stringify(a.topics || {})), man: {}, copies: [], id: a.id, title: a.title, abbr: a.abbr, points: +a.points || 5, items: (a.items || []).map(function (it) { var o = { q: it.q, v: it.v || 0 }; if (it.name) o.name = it.name; return o; }), cls: {}, due: {}, dueAll: (a.due || {}).all || "", post: true, rec: a };
     (a.classes || []).forEach(function (k) { c.cls[k] = true; }); Object.keys(a.due || {}).forEach(function (k) { if (k !== "all" && k !== "mine") c.due[k] = a.due[k]; });
     return c;
   }
@@ -156,7 +174,6 @@
   function editorHTML() {
     return "<div class=\"ed\">" +
       "<div class=\"field\" style=\"grid-template-columns:auto auto 1fr;align-items:center;gap:10px\"><label for=\"pts\">Points</label><input id=\"pts\" class=\"pts\" type=\"number\" min=\"1\" max=\"1000\" value=\"" + esc(cur.points) + "\"><span class=\"h\">Its full stars are worth this many points in Google Classroom.</span></div>" +
-      "<div class=\"field\"><label for=\"dueAll\">Due (every class)</label><input id=\"dueAll\" type=\"datetime-local\" value=\"" + esc(cur.dueAll) + "\" style=\"max-width:16rem\"><span class=\"h\">A class's own date below wins.</span></div>" +
       "<div class=\"field\"><span class=\"lab\">Classes</span><div id=\"cls\"></div><label style=\"font-weight:400;display:flex;gap:6px;align-items:center;margin-top:4px\"><input type=\"checkbox\" id=\"post\"" + (cur.post ? " checked" : "") + "> Post it in Google Classroom (with the link and each class's due date)</label></div>" +
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ol class=\"items\" id=\"items\"></ol></div>" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button class=\"pri\" id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\">Close</button><span class=\"note\" id=\"edMsg\"></span></div></div>";
@@ -170,7 +187,7 @@
   function edMsg(t, bad) { var m = $("edMsg"); if (m) { m.textContent = t || ""; m.className = "note" + (bad ? " bad" : ""); } }
   function keepFields() {   // the fields typed so far, kept in cur (before any redraw)
     if (!cur) return; if ($("abbr")) cur.abbr = $("abbr").value.trim(); if ($("title")) cur.title = $("title").value.trim();
-    if ($("pts")) cur.points = Math.max(1, Math.round(+$("pts").value || 5)); if ($("dueAll")) cur.dueAll = $("dueAll").value; if ($("post")) cur.post = $("post").checked;
+    if ($("pts")) cur.points = Math.max(1, Math.round(+$("pts").value || 5)); if ($("post")) cur.post = $("post").checked;
   }
   $("new").addEventListener("click", function () { keepFields(); select("new"); window.scrollTo(0, 0); });
   $("mine").addEventListener("click", function (e) {
@@ -201,29 +218,109 @@
     }).join("") : "<div class=\"empty\">No questions yet: click Add.</div>";
   }
 
-  // ---- classes: each synced class and its due date (class meeting times come from Setup)
+  // ---- classes: each class the assignment is for, as a link (the class pop-up), its due date and its Google Classroom topic
+  var TOP = {}, COT = [];
+  function nowT() { var n = new Date(), p = function (x) { return (x < 10 ? "0" : "") + x; }; return n.getFullYear() + "-" + p(n.getMonth() + 1) + "-" + p(n.getDate()) + "T" + p(n.getHours()) + ":" + p(n.getMinutes()); }
+  function future(c) { var t = nowT(); return (c.meetings || []).filter(function (m) { return m >= t; }); }
+  function dueMode() { try { return localStorage.getItem("an.dueMode") || "imported"; } catch (e) { return "imported"; } }   // (the mode last used; Imported Dates the first time)
+  function setDueMode(m) { try { localStorage.setItem("an.dueMode", m); } catch (e) { } }
+  function clsOf(id) { return CLS.filter(function (c) { return c.id === id; })[0] || { id: id, name: id, meetings: [] }; }
+  function autoDue(id) { var c = clsOf(id), f = future(c); if (!cur.due[id] && (cur.mode0 || dueMode()) === "imported" && f.length) cur.due[id] = f[0]; }   // (Imported Dates: the next class meeting)
   function drawCls() {
     if (!cur || !$("cls")) return;
+    var on = Object.keys(cur.cls).filter(function (k) { return cur.cls[k]; });
     if (!CLS.length) { $("cls").innerHTML = "<div class=\"empty\">No classes yet: on Class progress, click Sync and choose your Google Classroom classes.</div>"; return; }
-    var now = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; }, nowT = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes());
-    $("cls").innerHTML = CLS.map(function (c) {
-      var on = !!cur.cls[c.id], d = cur.due[c.id] || "", ms = (c.meetings || []).filter(function (t) { return t >= nowT || t === d; });
-      var pick = ms.length ? "<select data-due=\"" + esc(c.id) + "\" aria-label=\"Due date for " + esc(c.name) + "\"><option value=\"\">Due: as above</option>" + ms.map(function (t) { return "<option value=\"" + t + "\"" + (t === d ? " selected" : "") + ">" + esc(fmtT(t)) + "</option>"; }).join("") + "</select>"
-        : "<input type=\"datetime-local\" data-due=\"" + esc(c.id) + "\" value=\"" + esc(d) + "\" aria-label=\"Due date for " + esc(c.name) + "\">";
-      return "<div class=\"cl\"><input type=\"checkbox\" data-c=\"" + esc(c.id) + "\"" + (on ? " checked" : "") + " aria-label=\"" + esc(c.name) + "\"><b>" + esc(c.name) + "</b><div class=\"ctl\">" + pick + "</div></div>";
-    }).join("");
+    if (!on.length) { $("cls").innerHTML = "<div class=\"crow\"><a href=\"#\" data-pick=\"\">Choose a class</a></div>"; return; }
+    $("cls").innerHTML = on.map(function (id) {
+      var c = clsOf(id), f = future(c), d = cur.due[id] || "", man = cur.man && cur.man[id] !== undefined ? cur.man[id] : (cur.mode0 || dueMode()) === "manual" || !f.length, tp = TOP[id] || [], h;
+      if (!man) {
+        var opts = f.map(function (t, i) { return "<option value=\"" + t + "\"" + (t === d ? " selected" : "") + ">" + esc(fmtT(t)) + "</option>" + (i === 0 ? "<option value=\"#manual\">Manual entry…</option>" : ""); }).join("");
+        if (d && f.indexOf(d) < 0) opts = "<option value=\"" + esc(d) + "\" selected>" + esc(fmtT(d)) + "</option>" + opts;
+        h = "<select data-due=\"" + esc(id) + "\" aria-label=\"Due date for " + esc(c.name) + "\">" + opts + "<option value=\"#import\">Import more dates…</option></select>";
+      } else h = "<input type=\"datetime-local\" data-due=\"" + esc(id) + "\" value=\"" + esc(d) + "\" aria-label=\"Due date for " + esc(c.name) + "\"><button data-imported=\"" + esc(id) + "\">" + (f.length ? "Use imported dates" : "Import dates") + "</button>";
+      var tsel = "<select data-topic=\"" + esc(id) + "\" aria-label=\"Topic in " + esc(c.name) + "\"><option value=\"\">No topic</option>" + tp.map(function (t) { return "<option value=\"" + esc(t.id) + "\"" + ((cur.topics || {})[id] === t.id ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join("") + "<option value=\"#again\">Import again…</option></select>";
+      return "<div class=\"crow\"><span class=\"cn\"><a href=\"#\" data-pick=\"" + esc(id) + "\">" + esc(c.name) + "</a></span><span>Due " + h + "</span><span>Topic " + tsel + "</span></div>";
+    }).join("") + (cur.copies && cur.copies.length ? "<div class=\"h\" style=\"margin-top:6px\">On saving, a copy goes to " + cur.copies.map(esc).join(", ") + ".</div>" : "");
   }
-  $("mine").addEventListener("change", function (e) { var t = e.target; if (!cur) return; if (t.dataset.c) cur.cls[t.dataset.c] = t.checked; if (t.dataset.due) { cur.due[t.dataset.due] = t.value; if (t.value) { cur.cls[t.dataset.due] = true; drawCls(); } } });
+  $("mine").addEventListener("change", function (e) {
+    var t = e.target; if (!cur) return;
+    if (t.dataset.due) {
+      var id = t.dataset.due; cur.man = cur.man || {};
+      if (t.value === "#manual") { cur.man[id] = true; setDueMode("manual"); drawCls(); return; }
+      if (t.value === "#import") { drawCls(); openSetup(id); return; }
+      cur.due[id] = t.value;
+    }
+    if (t.dataset.topic) { if (t.value === "#again") { t.value = (cur.topics || {})[t.dataset.topic] || ""; importTopics(true); return; } cur.topics = cur.topics || {}; cur.topics[t.dataset.topic] = t.value; }
+  });
+  $("mine").addEventListener("click", function (e) {
+    var p = e.target.closest("[data-pick]"); if (p && cur) { e.preventDefault(); e.stopPropagation(); openCls(p.getAttribute("data-pick")); return; }
+    var u = e.target.closest("[data-imported]"); if (u && cur) { e.stopPropagation(); var id = u.getAttribute("data-imported"); if (!future(clsOf(id)).length) { openSetup(id); return; } cur.man = cur.man || {}; cur.man[id] = false; setDueMode("imported"); if (!cur.due[id] || future(clsOf(id)).indexOf(cur.due[id]) < 0) { cur.due[id] = ""; autoDue(id); } drawCls(); }
+  }, true);
+  // the class pop-up: change the class, or send a copy to your other classes and your co-teachers
+  var CP = null;
+  function openCls(id) {
+    keepFields(); CP = { id: id }; $("clsH").textContent = id ? "Class: " + clsOf(id).name : "Choose a class";
+    var others = CLS.filter(function (c) { return c.id !== id; });
+    $("clsBody").innerHTML = "<div class=\"st\"><h3>" + (id ? "Assigned to" : "Assign to") + "</h3>" + CLS.map(function (c) { return "<label class=\"opt\"><input type=\"radio\" name=\"cpick\" value=\"" + esc(c.id) + "\"" + (c.id === id ? " checked" : "") + (c.id !== id && cur.cls[c.id] ? " disabled" : "") + "> " + esc(c.name) + (c.id !== id && cur.cls[c.id] ? " <span class=\"h\">(already on it)</span>" : "") + "</label>"; }).join("") + "</div>" +
+      (id ? "<div class=\"st\"><h3>Send a copy to your other classes</h3>" + (others.length ? others.map(function (c) { return "<label class=\"opt\"><input type=\"checkbox\" data-also=\"" + esc(c.id) + "\"" + (cur.cls[c.id] ? " checked" : "") + "> " + esc(c.name) + "</label>"; }).join("") : "<div class=\"h\">No other classes.</div>") + "</div>" +
+      "<div class=\"st\"><h3>Send a copy to your co-teachers</h3>" + (COT.length ? COT.map(function (m) { return "<label class=\"opt\"><input type=\"checkbox\" data-cot=\"" + esc(m) + "\"" + ((cur.copies || []).indexOf(m) >= 0 ? " checked" : "") + "> " + esc(m) + "</label>"; }).join("") : "<div class=\"h\">No co-teachers yet.</div>") +
+      "<div class=\"opt\"><input id=\"cotNew\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button id=\"cotAdd\">Add</button></div><div class=\"h\">The copy goes to their own Assignment Builder, where they choose its classes and post it.</div></div>" : "");
+    $("clsN").textContent = ""; $("clsOv").hidden = false;
+  }
+  function closeCls() {
+    var r = $("clsBody").querySelector("input[name=cpick]:checked"), id = CP && CP.id;
+    if (r && r.value !== id) { if (id) { delete cur.cls[id]; delete cur.due[id]; } cur.cls[r.value] = true; autoDue(r.value); id = r.value; }
+    [].forEach.call($("clsBody").querySelectorAll("[data-also]"), function (x) { var k = x.getAttribute("data-also"); if (x.checked && !cur.cls[k]) { cur.cls[k] = true; autoDue(k); } else if (!x.checked && cur.cls[k] && k !== id) { delete cur.cls[k]; delete cur.due[k]; } });
+    cur.copies = [].map.call($("clsBody").querySelectorAll("[data-cot]:checked"), function (x) { return x.getAttribute("data-cot"); });
+    $("clsOv").hidden = true; CP = null; drawCls();
+  }
+  $("clsDone").addEventListener("click", closeCls); $("clsX").addEventListener("click", function () { $("clsOv").hidden = true; CP = null; });
+  $("clsBody").addEventListener("click", function (e) {
+    if (e.target.id !== "cotAdd") return; var v = $("cotNew").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+$/.test(v)) { $("clsN").textContent = "Type an email address."; return; }
+    AN.api("setCoteachers", { coteachers: COT.concat([v]) }).then(function (j) { COT = j.coteachers || COT; var keep = [].map.call($("clsBody").querySelectorAll("[data-cot]:checked"), function (x) { return x.getAttribute("data-cot"); }).concat([v]); cur.copies = keep; openCls(CP.id); $("clsN").textContent = "Added " + v + "."; }).catch(function (er) { $("clsN").textContent = er.message || "Could not add."; });
+  });
+  // topics from Google Classroom (Setup imports them; Import again reads them afresh)
+  function importTopics(again) {
+    if (OWNER) return AN.api("topics", { again: !!again }).then(function (j) { TOP = j.topics || {}; drawCls(); drawSetup(); });
+    return gcFirst().then(function () { var out = {}; return CLS.reduce(function (p, c) { return p.then(function () { return GC.topics(c.id).then(function (t) { out[c.id] = t; }).catch(function () { out[c.id] = []; }); }); }, Promise.resolve()).then(function () { TOP = out; drawCls(); drawSetup(); return AN.api("setTopics", { topics: out }); }); });
+  }
+  // ---- Setup (onboarding, once): classes, their calendar codes and meeting times, topics, co-teachers
+  var SFOCUS = null;
+  function openSetup(focus) { SFOCUS = focus || null; $("setupOv").hidden = false; drawSetup(); if (focus) setTimeout(function () { var i = $("setupBody").querySelector("[data-code=\"" + focus + "\"]"); if (i) i.focus(); }, 0); }
+  function drawSetup() {
+    if ($("setupOv").hidden) return;
+    $("setupBody").innerHTML =
+      "<div class=\"st\"><h3>1. Your classes</h3>" + (CLS.length ? CLS.map(function (c) { return "<div>" + esc(c.name) + "</div>"; }).join("") : "<div class=\"h\">None yet: on <a href=\"../\">Class progress</a>, click Sync and choose your Google Classroom classes.</div>") + "</div>" +
+      "<div class=\"st\"><h3>2. Class meeting times</h3><div class=\"h\">Type each class's calendar course code exactly as it appears in your class calendar events (like HAlg2-D2), then click Find class times. Its meetings become the due dates you choose from.</div>" +
+        CLS.map(function (c) { var n = (c.meetings || []).length; return "<div class=\"crow\"><span class=\"cn\">" + esc(c.name) + "</span><input data-code=\"" + esc(c.id) + "\" value=\"" + esc(c.code || "") + "\" placeholder=\"Calendar code\" style=\"width:9rem\"><button data-find=\"" + esc(c.id) + "\">Find class times</button><span class=\"h\">" + (n ? n + " class meetings found" : c.code ? "No meetings found for " + esc(c.code) : "") + "</span></div>"; }).join("") + "</div>" +
+      "<div class=\"st\"><h3>3. Google Classroom topics</h3><button id=\"topImp\">" + (Object.keys(TOP).length ? "Import again" : "Import topics") + "</button> <span class=\"h\">" + CLS.map(function (c) { return esc(c.name) + ": " + ((TOP[c.id] || []).length) + " topics"; }).join(" · ") + "</span></div>" +
+      "<div class=\"st\"><h3>4. Co-teachers</h3><div class=\"h\">Teachers you share assignments with: a copy can go to their Assignment Builder.</div>" + COT.map(function (m) { return "<div class=\"crow\">" + esc(m) + " <button data-cotrm=\"" + esc(m) + "\" aria-label=\"Remove " + esc(m) + "\">✕</button></div>"; }).join("") +
+        "<div class=\"opt\"><input id=\"setCot\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button id=\"setCotAdd\">Add</button></div></div>";
+  }
+  $("setupLink").addEventListener("click", function (e) { e.preventDefault(); openSetup(); });
+  $("setupX").addEventListener("click", function () { $("setupOv").hidden = true; });
+  $("setupDone").addEventListener("click", function () { $("setupOv").hidden = true; AN.api("setupDone", {}).catch(function () { }); drawCls(); });
+  $("setupBody").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-find")) {
+      var id = b.getAttribute("data-find"), code = $("setupBody").querySelector("[data-code=\"" + id + "\"]").value.trim(); b.disabled = true; b.textContent = "Looking…";
+      gcFirst().then(function () { return AN.api("setCode", { id: id, code: code }); }).then(function (j) { return OWNER ? j : GC.meetings(code).then(function (m) { return { meetings: m }; }); }).then(function (j) { CLS.forEach(function (c) { if (c.id === id) { c.code = code; c.meetings = j.meetings || []; } }); drawSetup(); drawCls(); }).catch(function (er) { b.disabled = false; b.textContent = "Find class times"; alert(er.message || "Could not read the calendar."); });
+    } else if (b.id === "topImp") { b.disabled = true; b.textContent = "Importing…"; importTopics(true).catch(function (er) { alert(er.message || "Could not read Google Classroom."); drawSetup(); }); }
+    else if (b.id === "setCotAdd" || b.hasAttribute("data-cotrm")) {
+      var L = COT.slice(); if (b.id === "setCotAdd") { var v = $("setCot").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+$/.test(v)) return; L.push(v); } else L = L.filter(function (m) { return m !== b.getAttribute("data-cotrm"); });
+      AN.api("setCoteachers", { coteachers: L }).then(function (j) { COT = j.coteachers || L; drawSetup(); }).catch(function (er) { alert(er.message || "Could not save."); });
+    }
+  });
   function loadClasses() {
     if (!canSave()) return;
-    AN.api("classes").then(function (j) { CLS = j.classes || []; drawCls(); }).catch(function () { });
+    AN.api("classes").then(function (j) { CLS = j.classes || []; drawCls(); return AN.api("setupState", {}); }).then(function (s) { COT = (s && s.coteachers) || []; if (s && s.ok && !s.done) openSetup(); return importTopics(false); }).catch(function () { });
   }
 
   // ---- saving (Build): the details close; the assignment is in the list, with its link
   function save() {
     keepFields(); if (!canSave()) { edMsg("Sign in as a teacher to save.", true); return; }
     var due = {}; if (cur.dueAll) due.all = cur.dueAll; Object.keys(cur.due).forEach(function (c) { if (cur.cls[c] && cur.due[c]) due[c] = cur.due[c]; });
-    var rec = { id: cur.id || undefined, title: cur.title, abbr: cur.abbr, points: cur.points, due: due, items: cur.items, classes: Object.keys(cur.cls).filter(function (c) { return cur.cls[c]; }), post: cur.post };
+    var rec = { id: cur.id || undefined, title: cur.title, abbr: cur.abbr, points: cur.points, due: due, items: cur.items, classes: Object.keys(cur.cls).filter(function (c) { return cur.cls[c]; }), post: cur.post, topics: cur.topics || {} }, copies = (cur.copies || []).slice();
     if (!rec.abbr || !rec.title) { editName = true; draw(); edMsg(!rec.abbr ? "Give the assignment an abbreviation (like 2.4A)." : "Give the assignment a title.", true); return; }
     if (!rec.items.length) { edMsg("Add at least one question.", true); return; }
     var sb = $("save"); sb.disabled = true; sb.textContent = "Saving…";
@@ -235,6 +332,7 @@
         .then(function () { return Object.keys(posts).length ? AN.api("setPosts", { id: a.id, posts: posts }) : null; }).then(function () { a.posted = Object.keys(posts); j.warnings = warn; return j; });
     }).then(function (j) {
       var id = j.assignment.id; try { navigator.clipboard.writeText(linkOf(id)).catch(function () { }); } catch (er) { }
+      copies.forEach(function (m) { AN.api("copyTo", { email: m, assignment: rec }).then(function (r) { if (r && r.error) say(r.message, true); }).catch(function (er) { say("Copy to " + m + ": " + (er.message || "failed"), true); }); });   // (copies for co-teachers' builders)
       SEL = null; cur = null; editName = false;
       say("Saved " + j.assignment.abbr + ". Its link is copied: " + linkOf(id) + ((j.warnings || []).length ? "   Google Classroom: " + j.warnings.join(" ") : (j.assignment.posted || []).length ? "   Posted in Google Classroom." : ""), (j.warnings || []).length);
       loadMine();
