@@ -10422,11 +10422,18 @@ var ESPIC = {
   function buildActs() {
     $("actLbl").textContent = soon ? soon : welcome ? "Choose an activity" : rev ? (BUILT[rev].practice ? "Practice" : BUILT[rev].asg ? BUILT[rev].abbr : rev) : view ? view : act === "1.4D" ? "1.4" : shortOf(act); $("actBtn").classList.remove("fixed"); $("actBtn").title = "Activity";
     var here = soon || rev || view || act; if (fixedAct) document.title = fullTitle(here) + " | AlgebraNotebook"; $("actBtn").setAttribute("aria-label", "Activity: " + fullTitle(here));
-    $("actList").innerHTML = ACTS.filter(function (a) { return GONE.indexOf(a[0]) < 0; }).map(function (a) {   // (the activities that became assignments are not listed)
-      var ok = !!BUILT[a[0]] || !!VW[a[0]], sel = (!welcome || !!soon) && a[0] === here;
-      return "<li role=\"option\" data-id=\"" + a[0] + "\"" + (ok ? " tabindex=\"-1\"" : "") + " aria-selected=\"" + sel + "\"" + (ok ? "" : " aria-disabled=\"true\"") + " class=\"" + (ok ? "" : "soon") + (sel ? " sel" : "") + "\">" + (ok ? fullTitle(a[0]) : fullTitle(a[0]) + " (coming soon)") + "</li>";
-    }).join("");
+    var pg = ACTS.filter(function (a) { return /^Play /.test(a[0]); }), curA = rev && BUILT[rev] && BUILT[rev].asg, rows = [];   // the playgrounds, then the assignments (the activities are not listed)
+    try { rows = dashRows(JSON.parse(localStorage.getItem("an:due") || "{}")).filter(function (r) { return r.href; }); } catch (e) { }
+    $("actList").innerHTML = "<li class=\"hd\" role=\"presentation\">Playgrounds</li>" + pg.map(function (a) {
+      var sel = (!welcome || !!soon) && a[0] === here;
+      return "<li role=\"option\" data-id=\"" + a[0] + "\" tabindex=\"-1\" aria-selected=\"" + sel + "\" class=\"" + (sel ? "sel" : "") + "\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</li>";
+    }).join("") + (rows.length ? "<li class=\"hd\" role=\"presentation\">Assignments</li>" + rows.map(function (r) {
+      var sel = !!curA && r.href === "a/?id=" + encodeURIComponent(curA);
+      return "<li role=\"option\" data-href=\"" + rootPre() + r.href + "\" tabindex=\"-1\" aria-selected=\"" + sel + "\" class=\"" + (sel ? "sel" : "") + "\"><b>" + ivEsc(r.id) + "</b> " + ivEsc(r.title) + "</li>";
+    }).join("") : "");
   }
+  function rootPre() { return fixedAct || QID !== null || AID !== null ? "../" : ""; }   // (the site's root, from this page)
+  function pickAct(li) { if (!li || !li.hasAttribute("tabindex")) return; if (li.dataset.href) { closeActs(); location.href = li.dataset.href; return; } setActivity(li.dataset.id); }
   function placeActs() {
     var b = $("actBtn").getBoundingClientRect(), L = $("actList"), W = innerWidth, H = innerHeight, w = L.offsetWidth, h = L.offsetHeight;
     var left = Math.min(Math.max(8, b.right - w), W - w - 8), top = b.bottom + 6;
@@ -10435,7 +10442,7 @@ var ESPIC = {
   }
   function openActs() {
     buildActs(); $("actList").hidden = false; $("actBtn").setAttribute("aria-expanded", "true"); placeActs();
-    var cur = $("actList").querySelector("li.sel") || $("actList").querySelector("li:not(.soon)"); if (cur) cur.focus();
+    var cur = $("actList").querySelector("li.sel") || $("actList").querySelector("li[tabindex]"); if (cur) cur.focus();
   }
   function closeActs(back) { if ($("actList").hidden) return; $("actList").hidden = true; $("actBtn").setAttribute("aria-expanded", "false"); if (back) $("actBtn").focus(); }
   // a review item: switch to the original exercise it stands for
@@ -10479,11 +10486,11 @@ var ESPIC = {
   }
   $("actBtn").addEventListener("click", function () { if ($("actList").hidden) openActs(); else closeActs(); });
   $("actBtn").addEventListener("keydown", function (e) { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openActs(); } });
-  $("actList").addEventListener("click", function (e) { var li = e.target.closest("li"); if (li && !li.classList.contains("soon")) setActivity(li.dataset.id); });
+  $("actList").addEventListener("click", function (e) { pickAct(e.target.closest("li")); });
   $("actList").addEventListener("keydown", function (e) {
-    var items = [].slice.call(this.querySelectorAll("li:not(.soon)")), i = items.indexOf(document.activeElement);
+    var items = [].slice.call(this.querySelectorAll("li[tabindex]")), i = items.indexOf(document.activeElement);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); var n = items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]; if (n) n.focus(); }
-    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (items[i]) setActivity(items[i].dataset.id); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickAct(items[i]); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeActs(true); }
     else if (e.key === "Tab") closeActs();
   });
@@ -15940,9 +15947,15 @@ var ESPIC = {
     var h = "<div class=\"dash\" style=\"max-width:46rem;margin:0 auto;padding:1rem;text-align:left;font:1rem system-ui,sans-serif\"><div class=\"wsmall\">Welcome to</div><div class=\"wbig\" style=\"margin-bottom:1rem\">Algebra Notebook</div>";
     if (today) h += "<a class=\"dashToday\" href=\"" + pre + (today.href || slugOf(today.id) + "/") + "\" style=\"display:block;padding:1rem 1.2rem;border-radius:14px;background:#8E2465;color:#fff;text-decoration:none;margin-bottom:1rem\"><div style=\"font-size:.85rem;opacity:.85\">" + (today.id === nxt ? "Due next" : "Keep going") + "</div><div style=\"font-size:1.35rem;font-weight:700\">" + today.id + " · " + today.title + "</div><div style=\"margin-top:.3rem\">" + (today.due != null ? "Due " + fmt(today.due) + " · " : "") + starsHTML(today.s10, 18) + " " + starTxt(today.s10) + "</div></a>";
     h += "<div class=\"dashSum\" style=\"color:#4B5563;margin:.2rem 0 .8rem\">" + nDone + " of " + rows.length + " assignments done · " + avg.toFixed(1) + " stars average" + (nLate ? " · " + nLate + " late" : "") + "</div>";
-    h += "<table class=\"dashT\" style=\"width:100%;border-collapse:collapse\"><thead><tr style=\"text-align:left;color:#4B5563;font-size:.85rem\"><th style=\"padding:.3rem\"></th><th style=\"padding:.3rem\">Assignment</th><th style=\"padding:.3rem\">Due</th><th style=\"padding:.3rem\">Stars</th><th style=\"padding:.3rem\">Status</th></tr></thead><tbody>";
+    var stOf = function (r) { return r.fin ? (r.late ? "Done, late" : "Done") : r.late ? "Late" : r.started ? "In progress" : "Not started"; };
+    var DS = DASHSORT, key = { abbr: function (r) { return String(r.id).toLowerCase(); }, name: function (r) { return String(r.title).toLowerCase(); }, due: function (r) { return r.due == null ? Infinity : r.due; }, stars: function (r) { return r.s10; }, status: function (r) { return ["Late", "Not started", "In progress", "Done, late", "Done"].indexOf(stOf(r)); } }[DS.k];
+    if (key) rows = rows.slice().sort(function (p, q) { var x = key(p), y = key(q); return (typeof x === "string" ? x.localeCompare(y, undefined, { numeric: true }) : x < y ? -1 : x > y ? 1 : 0) * DS.d || p.n - q.n; });
+    var hd = function (k, t, lbl) { return "<th style=\"padding:.3rem\"" + (DS.k === k ? " aria-sort=\"" + (DS.d > 0 ? "ascending" : "descending") + "\"" : "") + "><button type=\"button\" data-dsort=\"" + k + "\" aria-label=\"Sort by " + lbl + "\">" + t + " " + (DS.k === k ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>"; };
+    var teach = !!(window.AN && AN.user && AN.user.teacher), aT = teach ? "<a href=\"" + pre + "teacher/build/\" data-nosort=\"1\" style=\"color:#2d70b3\">Assignment Builder</a>" : "Assignment";
+    h += "<table class=\"dashT\" style=\"width:100%;border-collapse:collapse\"><thead><tr style=\"text-align:left;color:#4B5563;font-size:.85rem\">" + hd("abbr", "Abbr.", "abbreviation") +
+      "<th style=\"padding:.3rem\">" + aT + " <button type=\"button\" data-dsort=\"name\" aria-label=\"Sort by assignment name\">" + (DS.k === "name" ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>" + hd("due", "Due", "due date") + hd("stars", "Stars", "stars") + hd("status", "Status", "status") + "</tr></thead><tbody>";
     rows.forEach(function (r) {
-      var st = r.fin ? (r.late ? "Done, late" : "Done") : r.late ? "Late" : r.started ? "In progress" : "Not started";
+      var st = stOf(r);
       h += "<tr style=\"border-top:1px solid #DDE1E7\"><td style=\"padding:.4rem .3rem;font-weight:700\"><a href=\"" + pre + (r.href || slugOf(r.id) + "/") + "\">" + r.id + "</a></td><td style=\"padding:.4rem .3rem\"><a href=\"" + pre + (r.href || slugOf(r.id) + "/") + "\" style=\"color:inherit\">" + r.title + "</a></td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + fmt(r.due) + "</td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + starTxt(r.s10) + (r.late && r.fin ? "L" : "") + "</td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + st + "</td></tr>";
     });
     h += "</tbody></table>";
@@ -15952,9 +15965,20 @@ var ESPIC = {
       h += "<div><div style=\"font-weight:700;margin-bottom:.3rem\">Strengths</div>" + (strong.length ? strong.map(function (e) { return "<div>" + e.t + " · " + starTxt(Math.floor(e.p / 2)) + "</div>"; }).join("") : "<div style=\"color:#4B5563\">Finish an exercise to see your strengths.</div>") + "</div>";
       h += "<div><div style=\"font-weight:700;margin-bottom:.3rem\">Practice next</div>" + weak.map(function (e) { return "<div><a href=\"" + pre + "q/?id=" + encodeURIComponent(e.q) + "\">" + e.t + "</a> · " + starTxt(Math.floor(e.p / 2)) + "</div>"; }).join("") + "</div></div>";
     }
+    var pgs = ACTS.filter(function (a) { return /^Play /.test(a[0]); });
+    h = h.replace("</tbody></table>", "</tbody></table><div class=\"dashPg\" style=\"margin-top:1rem\"><div style=\"font-weight:700;margin-bottom:.3rem\">Playgrounds</div>" + pgs.map(function (a) { return "<div><a href=\"" + pre + slugOf(a[0]) + "/\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</a></div>"; }).join("") + "</div>");
     W.innerHTML = h + "<div style=\"margin-top:1.2rem;font-size:.9rem\"><a href=\"" + pre + "q/\">Practice any question in the bank</a></div></div>";
+    DASHD = D;
   }
   window.addEventListener("an:due", function (e) { dashRender(e.detail); });
+  // the dashboard's columns sort (Abbr., Assignment, Due, Stars, Status); the choice is remembered
+  var DASHD = null, DASHSORT = (function () { try { return JSON.parse(localStorage.getItem("an.dashSort") || "null") || { k: "", d: 1 }; } catch (e) { return { k: "", d: 1 }; } })();
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-dsort]"); if (!b || !welcome) return;
+    var k = b.getAttribute("data-dsort"); DASHSORT = DASHSORT.k === k ? { k: k, d: -DASHSORT.d } : { k: k, d: k === "stars" ? -1 : 1 };
+    try { localStorage.setItem("an.dashSort", JSON.stringify(DASHSORT)); } catch (er) { }
+    dashRender(DASHD || {});
+  });
   // for the sign-in sync (auth.js): every built activity's exercises and the percent each has earned, from what this browser has saved
   window.AN_summary = function () {
     var out = {}, keep = prog, r0 = rev, N14 = { "4": "Graphing", "1": "One Variable", s: "Substitution", "2": "2x2", "3": "3x3" };
@@ -15986,6 +16010,7 @@ var ESPIC = {
   if (AID === "") aWait(); else if (PREF) setTimeout(aRefresh, 2500);   // (/a/ with an assignment still to fetch, or none)
   setTimeout(attFlush, 4000);   // (rows left from an earlier visit go once sign-in is back)
   try { dashRender(JSON.parse(localStorage.getItem("an:due") || "{}")); } catch (e) { }   // (the home page: the student dashboard)
+  [1500, 4000].forEach(function (t) { setTimeout(function () { if (welcome && window.AN && AN.user && AN.user.teacher) try { dashRender(DASHD || JSON.parse(localStorage.getItem("an:due") || "{}")); } catch (e) { } }, t); });   // (once sign-in is known: a teacher's heading links to the builder)
   // View as student: the teacher's Reset progress (their own stars and levels for this assignment, never a student's)
   (function () {
     if (!VIEWAS || !rev || !BUILT[rev] || !BUILT[rev].asg) return;

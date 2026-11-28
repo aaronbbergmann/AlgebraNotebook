@@ -312,6 +312,10 @@
   .actList li.sel{font-weight:700;background:color-mix(in srgb,var(--plus) 18%,transparent)}
   .actList li:not(.soon):hover,.actList li:not(.soon):focus{background:color-mix(in srgb,var(--plus) 28%,transparent);outline:none}
   .actList li.soon{cursor:default;opacity:.45;text-decoration:line-through}
+  .actList li.hd{cursor:default;padding:.5em .8em .15em;font-size:.8em;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.65}.actList li.hd:hover{background:none}
+  body.wel .ctl-sel .act{display:none!important}
+  .dashT a,.dashPg a{text-decoration:none}.dashT a:hover,.dashPg a:hover{text-decoration:underline}
+  .dashT th{white-space:nowrap}.dashT th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}.dashT th button:hover{color:#8E2465}
   /* ---- welcome page (no activity chosen yet) ---- */
   :root[data-mode="welcome"]{--bg:#F6F4EE;--ink:#1B2433;--plus:#2F5BEA;--plus-hover:#1E44C4;--no:#C0301E}
   .welcome{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 1rem;min-height:100%;box-sizing:border-box}
