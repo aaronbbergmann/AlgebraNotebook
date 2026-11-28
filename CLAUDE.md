@@ -44,6 +44,18 @@ Preset assignments (`/a/?id=P-<activity>`) must match their activities: `node to
 
 Syntax check before a commit: `node --check engine/app.js` (and each changed file in `bank/`).
 
+## The Drag Equation (since 2026-11-28; migration/drag-equation/PLAN.md)
+
+Every solve-by-dragging problem (an equation, an inequality, a system, an expression with no "=") is an instance of one engine, the Drag Equation:
+a string. `deParse(string)` reads it (Create's readers), `deText()` writes a problem back, `dePattern(pattern)` makes a random problem from a
+pattern string (notation above dePattern in engine/app.js). The rules come from what is on the screen (`deRules`), never from the level or
+exercise; an optional goal after `;` (factor, complete the square, quadratic formula, square root, divide first, standard form, simplify)
+steers only Demo and Hint. Play Solve's levels are pattern strings in bank/play-solve.js; an exercise's are in its bank file (`pattern`). Systems
+and word problems hand each equation to the engine (`deSysGo`, `deWpGo`). A change to how equations behave is made once, in the engine.
+- New problems are new pattern strings, never new generator code. Check them: `node tools/de_patterns.js` (Play Solve), `node tools/de_bankpatterns.js` (exercises).
+- After an engine change: `node tools/de_record.js after.json`, `node tools/de_diff.js migration/drag-equation/before.json after.json -v`, and `node tools/smoke_all.js`.
+- `DE_ON` (engine/app.js) is true; false brings back the old engines (until they are deleted, step 7d).
+
 ## Copies log
 
 An exercise that lives in more than one place is listed here. A change to one copy is made to every copy. Starting mode is shared between copies; stars are not.

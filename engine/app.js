@@ -3461,7 +3461,7 @@
   }
   // ---- Step 4: the Drag Equation's rules, worked out from what is on the screen (and the instance's goal), never from the level. Behind DE_ON until
   // the migration is finished (one browser: localStorage "an.de" = "1").
-  var DE_ON = false;
+  var DE_ON = true;   // (on for everyone since 2026-11-28; false turns the old engines back on)
   try { var deQ = /[?&]de=([01])/.exec(location.search); if (deQ) { if (deQ[1] === "1") localStorage.setItem("an.de", "1"); else localStorage.removeItem("an.de"); } } catch (e) { }   // (?de=1: try the Drag Equation in this browser; ?de=0: back)
   function deOn() { if (DE_ON) return true; try { return localStorage.getItem("an.de") === "1"; } catch (e) { return false; } }
   var DE_EQF = ["zpq", "grq", "quq", "sq", "av", "lit", "dvq", "qd", "sf", "quad"], DE_EXF = ["fac", "lit", "grp", "rad"];
