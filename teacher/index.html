@@ -17,6 +17,7 @@
   input[type=search] { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 180px; }
   button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; }
   button:hover { border-color: #bbb; }
+  button.ic { padding: 5px 8px; line-height: 0; } button.ic svg { width: 18px; height: 18px; }
   .wrap { overflow: auto; margin: 0 16px 24px; border: 1px solid var(--line); border-radius: 10px; max-height: calc(100vh - 110px); }
   table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
   th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
@@ -56,9 +57,8 @@
 <div class="topbar" data-an-chip></div>
 <header>
   <h1>Class Progress</h1>
-  <span class="sub" id="sub"></span>
   <a href="build/" style="color:#2d70b3">Build an assignment</a>
-  <div class="tools"><input type="search" id="q" placeholder="Find a student" aria-label="Find a student"><span class="chk" role="group" aria-label="Show activities"><label><input type="checkbox" data-f="1"> Ch1</label><label><input type="checkbox" data-f="2"> Ch2</label><label><input type="checkbox" data-f="3"> Ch3</label><label><input type="checkbox" data-f="A"> Assignments</label><label><input type="checkbox" data-f="recent"> Recent</label></span><button id="gc">Sync with Google Classroom</button><button id="csv">Download CSV</button><button id="gsend" hidden title="Send every student's stars to Google Classroom, for your assignments past their due date">Send grades to Classroom</button><button id="tch" title="Admin only: the teachers who use Algebra Notebook, each with their own Progress Sheet">Teachers</button><button id="mig" title="Step 7 of the Question Bank migration: compare the dated snapshot with the preset assignments">Migration check</button><button id="ref">Refresh</button></div>
+  <div class="tools"><input type="search" id="q" placeholder="Find a student" aria-label="Find a student"><span class="chk"><label title="Only what was due or worked on in the last 7 days"><input type="checkbox" data-f="recent"> Recent</label></span><button id="gc" class="ic" title="Sync with Google Classroom" aria-label="Sync with Google Classroom"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="15" rx="2" fill="#1e8e3e"/><rect x="4" y="6" width="16" height="11" rx="1" fill="#fff"/><circle cx="12" cy="10" r="2" fill="#1e8e3e"/><path d="M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3" fill="#1e8e3e"/><rect x="9" y="19" width="6" height="2" fill="#1e8e3e"/></svg></button><button id="csv" class="ic" title="Download CSV" aria-label="Download CSV"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button><button id="gsend" hidden title="Send every student's stars to Google Classroom, for your assignments past their due date">Send grades to Classroom</button><button id="tch" title="Admin only: the teachers who use Algebra Notebook, each with their own Progress Sheet">Teachers</button><button id="mig" title="Step 7 of the Question Bank migration: compare the dated snapshot with the preset assignments">Migration check</button><button id="ref" class="ic" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
 </header>
 <div class="note" id="note" hidden role="status"></div>
 <div class="wrap" id="wrap"><div class="msg">Loading…</div></div>
@@ -110,7 +110,6 @@
         var ORD = ORDER.map(function (a) { return ASG["A:P-" + a] ? "A:P-" + a : a; });   // (a converted activity keeps its place in the order)
         acts = ORD.filter(function (a) { return seen[a]; }).concat(Object.keys(seen).filter(function (a) { return ORDER.indexOf(a) < 0 && !isA(a); }).sort())
           .concat(Object.keys(seen).filter(function (a) { return isA(a) && ORD.indexOf(a) < 0; }).sort(function (x, y) { return aT(y) < aT(x) ? -1 : aT(y) > aT(x) ? 1 : 0; }));   // (assignments last, newest first)
-        $("sub").textContent = rows.length + " student" + (rows.length === 1 ? "" : "s");
         draw();
       });
     }).catch(function (e) { msg(e.message || "Could not load the class."); });
@@ -134,6 +133,7 @@
   // when it is due: the date and time chosen (older saves with a date only: the end of that day)
   function dueMs(v) { var p = parseDue(v); if (!p) return 0; return p.h == null ? nyMs(p.y, p.mo, p.d, 23, 59) + 59999 : nyMs(p.y, p.mo, p.d, p.h, p.mi); }
   function dueText(v, wd) { var p = parseDue(v); if (!p) return ""; var s = p.mo + "/" + p.d; if (wd) s = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()] + " " + s; if (p.h != null) s += " " + ((p.h + 11) % 12 + 1) + ":" + pad(p.mi) + " " + (p.h < 12 ? "AM" : "PM"); return s; }
+  function dueDay(v) { var p = parseDue(v); return p ? p.mo + "/" + p.d : ""; }   // (the column heading shows the date only)
   // late: a due date is set, and 5 stars were not earned by that date and time (when they were earned: saved with the progress; older saves: the last change)
   function dueEnd(a) { return dueMs(due[a]); }
   function dueFor(r, a) {   // an assignment's due date for this student's own class (the builder sets one per class), else the one for every class
@@ -149,16 +149,14 @@
   var LATE_OFF = 5;   // (in tenths of a star)
   function grade(r, a) { var p = stars((r.detail || {})[a]), L = late(r, a); if (p == null && !L) return null; p = p || 0; return L ? Math.max(0, p - LATE_OFF) : p; }
   function val(r, k) { if (k === "name") return lastFirst(r); if (k === "saved") return r.saved || ""; var a = grade(r, k); return a == null ? -1 : a; }
-  // which activities to show: the checked chapters (none checked: all), and with Recent the 3 whose progress changed most recently across the class
-  function chap(a) { var m = /^(\d+)\./.exec(a) || /^Rev[TQ](\d+)/i.exec(a); return m ? m[1] : ""; }
+  // which activities to show: all, or with Recent the last week's
   function changed(a) {   // when the class last changed this activity (saved with each student's progress; older saves: the student's last save, if they have progress in it)
     var t = 0; rows.forEach(function (r) { var d = r.detail || {}, v = +d["_t:" + a] || 0; if (!v && stars(d[a]) > 0) v = Date.parse(r.saved) || 0; if (v > t) t = v; }); return t;
   }
-  function shown() {
-    var on = {}; [].forEach.call(document.querySelectorAll(".chk input"), function (c) { on[c.dataset.f] = c.checked; });
-    var L = acts.filter(function (a) { var isA = a.indexOf("A:") === 0; return !(on["1"] || on["2"] || on["3"] || on.A) || (isA && a.indexOf("A:P-") !== 0 ? on.A : on[chap(a.replace(/^A:P-/, ""))]); });   // (a converted activity is in its chapter)
-    if (on.recent) L = L.map(function (a) { return [a, changed(a)]; }).filter(function (x) { return x[1] > 0; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3).map(function (x) { return x[0]; }).sort(function (x, y) { return acts.indexOf(x) - acts.indexOf(y); });
-    return L;
+  function shown() {   // Recent: only what was due, or what the class worked on, in the last 7 days
+    var c = document.querySelector(".chk input[data-f=recent]"); if (!c || !c.checked) return acts;
+    var now = Date.now(), wk = now - 7 * 864e5;
+    return acts.filter(function (a) { var d = dueEnd(a); if (a.indexOf("A:") === 0 && ASG[a] && ASG[a].due) Object.keys(ASG[a].due).forEach(function (k) { var m = dueMs(ASG[a].due[k]); if (m >= wk && m <= now) d = m; }); return (d >= wk && d <= now) || changed(a) >= wk; });
   }
   function slug(a) { return String(a).toLowerCase().replace(/\./g, "-").replace(/\s+/g, ""); }
   function qNames(a) { var o = {}; rows.forEach(function (r) { Object.keys((r.detail || {})[a] || {}).forEach(function (n) { o[n] = 1; }); }); return Object.keys(o).sort(function (x, y) { return parseInt(x, 10) - parseInt(y, 10); }); }
@@ -183,8 +181,8 @@
       .sort(function (a, b) { var x = val(a, sortBy), y = val(b, sortBy); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
     if (!rows.length) return msg("No students have signed in yet.");
     var arrow = function (k) { return sortBy === k ? (dir > 0 ? " ▲" : " ▼") : ""; };
-    var h = "<table><thead><tr><th data-k=\"name\">Student" + arrow("name") + "</th><th data-k=\"saved\">Last saved" + arrow("saved") + "</th>";
-    acts.forEach(function (a) { var on = sortBy === a, isA = a.indexOf("A:") === 0; h += "<th class=\"ac\">" + (isA ? "<a class=\"act asg\" href=\"#\" data-asg=\"" + esc(a) + "\" title=\"" + esc(ASG[a] ? ASG[a].title + ": open its questions" : "Open its questions") + "\">" + esc(aName(a)) + "</a>" : "<a class=\"act\" href=\"../" + esc(slug(a)) + "/\" title=\"Open " + esc(a) + "\">" + esc(a) + "</a>") + "<button type=\"button\" class=\"sort" + (on ? " on" : "") + "\" data-k=\"" + esc(a) + "\" aria-label=\"Sort by " + esc(a) + " progress\">" + (on ? (dir > 0 ? "▲" : "▼") : "↕") + "</button>" + (isA ? "<span class=\"dueL\" style=\"text-decoration:none;cursor:default\" title=\"Set in the builder\">" + (due[a] ? "Due " + esc(dueText(due[a])) : "No due date") + "</span>" : "<button type=\"button\" class=\"dueL" + (due[a] ? " set" : "") + "\" data-due=\"" + esc(a) + "\" aria-haspopup=\"listbox\" title=\"" + (due[a] ? "Due " + esc(dueText(due[a], true)) + ": without 5 stars by then, progress shows L" : "Choose a due date: without 5 stars by then, progress shows L") + "\">Due" + (due[a] ? " " + esc(dueText(due[a])) : "") + "</button>") + "</th>"; });
+    var h = "<table><thead><tr><th data-k=\"name\">" + rows.length + " Student" + (rows.length === 1 ? "" : "s") + " " + (sortBy === "name" ? (dir > 0 ? "▲" : "▼") : "↕") + "</th><th data-k=\"saved\">Last saved" + arrow("saved") + "</th>";
+    acts.forEach(function (a) { var on = sortBy === a, isA = a.indexOf("A:") === 0; h += "<th class=\"ac\">" + (isA ? "<a class=\"act asg\" href=\"#\" data-asg=\"" + esc(a) + "\" title=\"" + esc(ASG[a] ? ASG[a].title + ": open its questions" : "Open its questions") + "\">" + esc(aName(a)) + "</a>" : "<a class=\"act\" href=\"../" + esc(slug(a)) + "/\" title=\"Open " + esc(a) + "\">" + esc(a) + "</a>") + "<button type=\"button\" class=\"sort" + (on ? " on" : "") + "\" data-k=\"" + esc(a) + "\" aria-label=\"Sort by " + esc(a) + " progress\">" + (on ? (dir > 0 ? "▲" : "▼") : "↕") + "</button>" + (isA ? "<span class=\"dueL\" style=\"text-decoration:none;cursor:default\" title=\"Set in the builder\">" + (due[a] ? esc(dueDay(due[a])) : "(Due)") + "</span>" : "<button type=\"button\" class=\"dueL" + (due[a] ? " set" : "") + "\" data-due=\"" + esc(a) + "\" aria-haspopup=\"listbox\" title=\"" + (due[a] ? "Due " + esc(dueText(due[a], true)) + ": without 5 stars by then, progress shows L" : "Choose a due date: without 5 stars by then, progress shows L") + "\">" + (due[a] ? esc(dueDay(due[a])) : "(Due)") + "</button>") + "</th>"; });
     h += "</tr></thead><tbody>";
     list.forEach(function (r) {
       var isOpen = openRow === r.email;
