@@ -8,36 +8,51 @@
 <title>Assignment Builder</title>
 <link rel="icon" href="../../favicon.ico" sizes="any">
 <style>
-  :root { --ink: #111; --muted: #555; --line: #e3e3ea; --bg: #fff; --head: #f6f6f9; --plum: #8E2465; --blue: #2d70b3; }
+  :root { --ink: #111; --muted: #555; --line: #e3e3ea; --bg: #fff; --head: #f6f6f9; --plum: #8E2465; --blue: #2d70b3; --sel: #f6eef3; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; padding: 18px 16px 6px; }
-  h1 { font: 600 1.6rem Georgia, serif; margin: 0; }
+  h1 { font: 700 1.9rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; }   /* (the page's own font, kept large) */
   h2 { font: 600 1.05rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0 0 8px; }
   .sub { color: var(--muted); }
   a { color: var(--blue); }
   button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; }
   button:hover { border-color: #bbb; } button:disabled { opacity: .55; cursor: default; }
   button.pri { background: var(--plum); color: #fff; border-color: var(--plum); }
+  button.ic { padding: 5px 8px; line-height: 0; } button.ic svg { width: 18px; height: 18px; }
   input, select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-  .cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; padding: 8px 16px 24px; }
-  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
-  .card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; } .filters input { flex: 1; min-width: 160px; }
-  .bank { max-height: 62vh; overflow: auto; border-top: 1px solid var(--line); }
-  .q { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); align-items: center; }
-  .q .t { font-weight: 600; } .q .m { color: var(--muted); font-size: .9em; } .q .b { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-  .field { display: grid; gap: 4px; margin-bottom: 10px; } .field label { font-weight: 600; } .field .h { color: var(--muted); font-size: .9em; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  ol.items { margin: 6px 0 12px; padding-left: 1.4rem; } ol.items li { padding: 6px 0; border-bottom: 1px solid var(--line); }
-  ol.items .it { display: flex; gap: 6px; align-items: center; justify-content: space-between; } ol.items .it span { flex: 1; }
+  .wrap { max-width: 980px; padding: 8px 16px 32px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin: 4px 0 10px; }
+  .list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .row { border-bottom: 1px solid var(--line); } .row:last-child { border-bottom: 0; }
+  .rh { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 14px; cursor: pointer; align-items: center; }
+  .rh:hover { background: #fafafc; } .row.on > .rh { background: var(--sel); cursor: default; }
+  .nm { font-size: 1.05rem; } .nm .ab { font-weight: 700; margin-right: .4em; } .nm a { color: inherit; text-decoration: none; border-bottom: 1px dashed transparent; }
+  .row.on .nm a { color: var(--blue); border-bottom-color: var(--blue); cursor: text; }
+  .nm input.ab { width: 6.5rem; font-weight: 700; } .nm input.ti { width: min(30rem, 60vw); }
+  .meta { color: var(--muted); font-size: .9em; } .acts { display: flex; gap: 6px; align-items: center; }
+  .ed { padding: 4px 14px 14px; background: var(--sel); }
+  .field { display: grid; gap: 4px; margin: 10px 0; } .field > label, .lab { font-weight: 600; } .h { color: var(--muted); font-size: .9em; }
+  .qhead { display: flex; align-items: center; gap: 10px; }
+  ol.items { margin: 6px 0 4px; padding-left: 1.4rem; } ol.items li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  ol.items .it { display: flex; gap: 6px; align-items: center; justify-content: space-between; } ol.items .it span { flex: 1; } ol.items .ref { color: var(--muted); margin-right: .4em; }
   ol.items button { padding: 2px 8px; }
   .empty { color: var(--muted); padding: 8px 0; }
-  .msg { padding: 8px 12px; border-radius: 8px; margin: 8px 0; } .msg.ok { background: #e7f4e4; } .msg.bad { background: #fbebeb; color: #8a1c1c; }
-  .link { display: flex; gap: 6px; } .link input { flex: 1; }
+  .note { margin: 8px 0 0; color: var(--muted); } .note.bad { color: #8a1c1c; }
   .cl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); align-items: center; }
-  .cl .ctl { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .cl .ctl input.code { width: 9rem; }
-  table.mine { width: 100%; border-collapse: collapse; } table.mine td, table.mine th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; } table.mine th { color: var(--muted); font-weight: 600; }
+  .cl .ctl { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pts { width: 5rem; }
+  .saved { color: var(--muted); font-size: .9em; }
+  /* the question bank, as a pop-up */
+  .ov { position: fixed; inset: 0; background: rgba(20, 20, 30, .35); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 12px; z-index: 50; }
+  .ov[hidden] { display: none; }
+  .dlg { background: #fff; border-radius: 14px; width: min(760px, 100%); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  .dlg .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 10px; } .filters input { flex: 1; min-width: 160px; }
+  .bank { overflow: auto; border-top: 1px solid var(--line); padding: 0 16px; }
+  .q { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); align-items: center; }
+  .q .t { font-weight: 600; } .q .t .ref { color: var(--muted); font-weight: 600; margin-right: .4em; } .q .m { color: var(--muted); font-size: .9em; } .q .b { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .dlg .foot { padding: 10px 16px 14px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); }
   .topbar { min-height: 22px; }
 </style>
 </head>
@@ -48,34 +63,20 @@
   <span class="sub">Choose questions from the bank, then save: you get the link for your students.</span>
   <a href="../">Class progress</a>
 </header>
-<div class="cols">
-  <section class="card" aria-labelledby="bankH">
-    <h2 id="bankH">The question bank</h2>
+<div class="wrap">
+  <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span></div>
+  <div class="list" id="mine"><div class="empty" style="padding:10px 14px">Loading…</div></div>
+</div>
+<div class="ov" id="bankOv" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bankH">
+    <div class="top"><h2 id="bankH" style="margin:0">The question bank</h2><button id="bankX" aria-label="Close">✕</button></div>
     <div class="filters">
-      <input type="search" id="find" placeholder="Find by title, section or skill" aria-label="Find a question">
+      <input type="search" id="find" placeholder="Find by number, title or skill" aria-label="Find a question">
       <select id="sec" aria-label="Section"><option value="">Every section</option></select>
     </div>
     <div class="bank" id="bank"></div>
-  </section>
-  <section aria-label="Assignment">
-    <div class="card">
-      <h2 id="formH">New assignment</h2>
-      <div class="field"><label for="title">Title</label><input id="title" placeholder="Modeling with Quadratic Functions"></div>
-      <div class="row2">
-        <div class="field"><label for="abbr">Abbreviation</label><input id="abbr" placeholder="2.4A"><span class="h">Its short name, used once.</span></div>
-        <div class="field"><label for="due">Due (every class)</label><input id="due" type="datetime-local"><span class="h">A class's own date below wins.</span></div>
-      </div>
-      <div class="field"><label>Classes</label><div id="cls"><div class="empty">Loading your classes…</div></div>
-        <label style="font-weight:400;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="post" checked> Post it in Google Classroom (an assignment out of 5 points, with the link and each class's due date)</label></div>
-      <div class="field"><label>Questions</label><ol class="items" id="items"></ol></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="save">Save</button><button id="clear">New</button></div>
-      <div id="out" aria-live="polite"></div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <h2>My assignments</h2>
-      <div id="mine"><div class="empty">Loading…</div></div>
-    </div>
-  </section>
+    <div class="foot"><span class="h" id="bankN"></span><button class="pri" id="bankDone">Done</button></div>
+  </div>
 </div>
 <!--BANK_JS-->
 <script>
@@ -84,69 +85,148 @@
   var $ = function (id) { return document.getElementById(id); };
   var OWNER = true; if (window.GC) GC.whoami().then(function (w) { OWNER = w.owner !== false; });   // (another teacher: Classroom and Calendar run in this browser, as them)
   function gcFirst() { return OWNER || !window.GC ? Promise.resolve() : GC.ready(); }
-  var B = window.AN_BANK || {}, P = window.AN_QPLACE || {}, cur = { id: "", items: [], cls: {}, due: {} }, MINE = [], CLS = [];
+  var B = window.AN_BANK || {}, P = window.AN_QPLACE || {}, MINE = [], CLS = [], SEL = null, cur = null, editName = false;
   var SITE = location.href.replace(/teacher\/build\/.*$/, "");
+  var IC_GC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="15" rx="2" fill="#1e8e3e"/><rect x="4" y="6" width="16" height="11" rx="1" fill="#fff"/><circle cx="12" cy="10" r="2" fill="#1e8e3e"/><path d="M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3" fill="#1e8e3e"/><rect x="9" y="19" width="6" height="2" fill="#1e8e3e"/></svg>';
+  var IC_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function sec(id) { return id.split("-")[0]; }
+  // a question's number: chapter.section.example (1.2.3), or .P5 for problem 5 of the problem set; until a bank file gives its own (ref), its section
+  function refOf(id) { var d = B[id] || {}; return d.ref || sec(id); }
   function variants(id) { return (P[id] || []).map(function (p, i) { return { i: i, name: p[3] || "", copy: !!p[4] }; }).filter(function (v) { return !v.copy; }); }
   function label(it) { var d = B[it.q] || {}, v = (P[it.q] || [])[it.v || 0] || []; return (d.title || it.q) + (v[3] ? ": " + v[3] : ""); }
-  function sorted() { return Object.keys(P).filter(function (id) { return B[id]; }).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); }); }
+  function sorted() { return Object.keys(P).filter(function (id) { return B[id]; }).sort(function (a, b) { return refOf(a).localeCompare(refOf(b), undefined, { numeric: true }) || a.localeCompare(b); }); }
   function canSave() { return !!(window.AN && AN.enabled && AN.user && AN.user.teacher); }
-  function say(t, ok) { $("out").innerHTML = t ? "<div class=\"msg " + (ok ? "ok" : "bad") + "\">" + t + "</div>" : ""; }
+  function say(t, bad) { $("out").textContent = t || ""; $("out").style.color = bad ? "#8a1c1c" : ""; }
+  function linkOf(id) { return SITE + "a/?id=" + encodeURIComponent(id); }
+  function fmtT(t) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(t || ""); if (!m) return t; var d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
+  function dueSum(d) { d = d || {}; var v = d.all || Object.keys(d).filter(function (k) { return k !== "mine"; }).map(function (k) { return d[k]; }).sort()[0]; return v ? "due " + fmtT(v) : "no due date"; }
 
-  // ---- the bank
+  // ---- the question bank: a pop-up, opened by Add next to Questions; a question can be added more than once
   var secs = {}; sorted().forEach(function (id) { secs[sec(id)] = 1; });
   Object.keys(secs).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); }).forEach(function (s) { $("sec").insertAdjacentHTML("beforeend", "<option>" + esc(s) + "</option>"); });
+  var added = 0;
   function drawBank() {
     var f = $("find").value.trim().toLowerCase(), s = $("sec").value, h = "";
     sorted().forEach(function (id) {
-      var d = B[id], hay = (id + " " + d.title + " " + (d.skills || []).join(" ")).toLowerCase();
+      var d = B[id], hay = (refOf(id) + " " + id + " " + d.title + " " + (d.skills || []).join(" ")).toLowerCase();
       if (s && sec(id) !== s) return; if (f && hay.indexOf(f) < 0) return;
       var vs = variants(id), pick = vs.length > 1 ? "<select data-v=\"" + esc(id) + "\" aria-label=\"Which exercise\">" + vs.map(function (v) { return "<option value=\"" + v.i + "\">" + esc(v.name) + "</option>"; }).join("") + "</select>" : "";
-      h += "<div class=\"q\"><div><div class=\"t\">" + esc(d.title) + "</div><div class=\"m\">" + esc(sec(id)) + " · " + esc((d.skills || []).join(", ")) + "</div></div>" +
+      h += "<div class=\"q\"><div><div class=\"t\"><span class=\"ref\">" + esc(refOf(id)) + "</span>" + esc(d.title) + "</div><div class=\"m\">" + esc((d.skills || []).join(", ")) + "</div></div>" +
         "<div class=\"b\">" + pick + "<a href=\"" + SITE + "q/?id=" + encodeURIComponent(id) + "\" target=\"_blank\" rel=\"noopener\">Preview</a><button data-add=\"" + esc(id) + "\">Add</button></div></div>";
     });
     $("bank").innerHTML = h || "<div class=\"empty\">No question matches.</div>";
   }
+  function openBank() { added = 0; $("bankN").textContent = ""; $("bankOv").hidden = false; drawBank(); setTimeout(function () { $("find").focus(); }, 0); }
+  function closeBank() { $("bankOv").hidden = true; }
   $("find").addEventListener("input", drawBank); $("sec").addEventListener("change", drawBank);
+  $("bankX").addEventListener("click", closeBank); $("bankDone").addEventListener("click", closeBank);
+  $("bankOv").addEventListener("click", function (e) { if (e.target === $("bankOv")) closeBank(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("bankOv").hidden) closeBank(); });
   $("bank").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-add]"); if (!b) return;
+    var b = e.target.closest("[data-add]"); if (!b || !cur) return;
     var id = b.getAttribute("data-add"), sel = $("bank").querySelector("select[data-v=\"" + id + "\"]"), it = { q: id };
     if (sel && +sel.value) it.v = +sel.value;
-    cur.items.push(it); drawItems(); say("");
+    cur.items.push(it); added++; $("bankN").textContent = added + " added"; drawItems();
   });
 
-  // ---- the assignment being built
-  function drawItems() {
-    var L = cur.items;
-    $("items").innerHTML = L.length ? L.map(function (it, i) {
-      return "<li><div class=\"it\"><span>" + esc(label(it)) + "</span><button data-up=\"" + i + "\" aria-label=\"Move up\"" + (i ? "" : " disabled") + ">↑</button><button data-dn=\"" + i + "\" aria-label=\"Move down\"" + (i < L.length - 1 ? "" : " disabled") + ">↓</button><button data-rm=\"" + i + "\" aria-label=\"Remove\">✕</button></div></li>";
-    }).join("") : "<div class=\"empty\">Add questions from the bank.</div>";
-    $("formH").textContent = cur.id ? "Edit " + ($("abbr").value || "assignment") : "New assignment";
+  // ---- the list: each assignment a row; selecting one opens its details under it (saving or selecting another closes them)
+  function blank() { return { id: "", title: "", abbr: "", points: 5, items: [], cls: {}, due: {}, dueAll: "", post: true }; }
+  function fromRec(a) {
+    var c = { id: a.id, title: a.title, abbr: a.abbr, points: +a.points || 5, items: (a.items || []).map(function (it) { var o = { q: it.q, v: it.v || 0 }; if (it.name) o.name = it.name; return o; }), cls: {}, due: {}, dueAll: (a.due || {}).all || "", post: true, rec: a };
+    (a.classes || []).forEach(function (k) { c.cls[k] = true; }); Object.keys(a.due || {}).forEach(function (k) { if (k !== "all" && k !== "mine") c.due[k] = a.due[k]; });
+    return c;
   }
-  $("items").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return; var L = cur.items, i;
-    if (b.hasAttribute("data-up")) { i = +b.getAttribute("data-up"); L.splice(i - 1, 0, L.splice(i, 1)[0]); }
-    else if (b.hasAttribute("data-dn")) { i = +b.getAttribute("data-dn"); L.splice(i + 1, 0, L.splice(i, 1)[0]); }
-    else if (b.hasAttribute("data-rm")) { L.splice(+b.getAttribute("data-rm"), 1); }
-    drawItems();
+  function rows() { var L = MINE.slice(); if (SEL === "new") L.unshift(null); return L; }
+  function draw() {
+    var L = rows();
+    if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">No assignments yet. Click New assignment.</div>"; return; }
+    $("mine").innerHTML = L.map(function (a) {
+      var key = a ? a.id : "new", on = SEL === key, c = on ? cur : a ? fromRec(a) : blank();
+      var nm = on && editName ? "<input class=\"ab\" id=\"abbr\" value=\"" + esc(c.abbr) + "\" placeholder=\"2.4A\" aria-label=\"Abbreviation\"> <input class=\"ti\" id=\"title\" value=\"" + esc(c.title) + "\" placeholder=\"Modeling with Quadratic Functions\" aria-label=\"Title\">"
+        : "<a href=\"#\" class=\"ab\" data-name>" + esc(c.abbr || "Abbreviation") + "</a><a href=\"#\" data-name>" + esc(c.title || "Title") + "</a>";
+      var acts = on && a ? "<button data-ln title=\"Copy the students' link\">Copy link</button>" + ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GC + "</button>" : "") +
+        "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button>" : "";
+      return "<div class=\"row" + (on ? " on" : "") + "\" data-key=\"" + esc(key) + "\"><div class=\"rh\"><div><div class=\"nm\">" + nm + "</div><div class=\"meta\">" + (a ? (a.items || []).length + " questions · " + esc(dueSum(a.due)) + " · " + (+a.points || 5) + " points" : "New assignment") + "</div></div><div class=\"acts\">" + acts + "</div></div>" +
+        (on ? editorHTML() : "") + "</div>";
+    }).join("");
+    if (cur) { drawItems(); drawCls(); }
+    if (editName && $("abbr")) setTimeout(function () { var f = !cur.abbr ? $("abbr") : $("title"); f.focus(); }, 0);
+  }
+  function editorHTML() {
+    return "<div class=\"ed\">" +
+      "<div class=\"field\" style=\"grid-template-columns:auto auto 1fr;align-items:center;gap:10px\"><label for=\"pts\">Points</label><input id=\"pts\" class=\"pts\" type=\"number\" min=\"1\" max=\"1000\" value=\"" + esc(cur.points) + "\"><span class=\"h\">Its full stars are worth this many points in Google Classroom.</span></div>" +
+      "<div class=\"field\"><label for=\"dueAll\">Due (every class)</label><input id=\"dueAll\" type=\"datetime-local\" value=\"" + esc(cur.dueAll) + "\" style=\"max-width:16rem\"><span class=\"h\">A class's own date below wins.</span></div>" +
+      "<div class=\"field\"><span class=\"lab\">Classes</span><div id=\"cls\"></div><label style=\"font-weight:400;display:flex;gap:6px;align-items:center;margin-top:4px\"><input type=\"checkbox\" id=\"post\"" + (cur.post ? " checked" : "") + "> Post it in Google Classroom (with the link and each class's due date)</label></div>" +
+      "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ol class=\"items\" id=\"items\"></ol></div>" +
+      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button class=\"pri\" id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\">Close</button><span class=\"note\" id=\"edMsg\"></span></div></div>";
+  }
+  function select(key) {
+    if (SEL === key) return;
+    SEL = key; editName = false; var a = MINE.filter(function (x) { return x.id === key; })[0];
+    cur = key === "new" ? blank() : a ? fromRec(a) : null; if (key === "new") editName = true;
+    draw();
+  }
+  function edMsg(t, bad) { var m = $("edMsg"); if (m) { m.textContent = t || ""; m.className = "note" + (bad ? " bad" : ""); } }
+  function keepFields() {   // the fields typed so far, kept in cur (before any redraw)
+    if (!cur) return; if ($("abbr")) cur.abbr = $("abbr").value.trim(); if ($("title")) cur.title = $("title").value.trim();
+    if ($("pts")) cur.points = Math.max(1, Math.round(+$("pts").value || 5)); if ($("dueAll")) cur.dueAll = $("dueAll").value; if ($("post")) cur.post = $("post").checked;
+  }
+  $("new").addEventListener("click", function () { keepFields(); select("new"); window.scrollTo(0, 0); });
+  $("mine").addEventListener("click", function (e) {
+    var row = e.target.closest(".row"); if (!row) return; var key = row.getAttribute("data-key");
+    if (SEL !== key) { if (!e.target.closest("button,input,select,a[data-name]") || e.target.closest(".rh")) { keepFields(); select(key); } e.preventDefault(); return; }
+    var nameLink = e.target.closest("[data-name]"); if (nameLink) { e.preventDefault(); keepFields(); editName = true; draw(); return; }
+    var b = e.target.closest("button"); if (!b) return; var a = MINE.filter(function (x) { return x.id === key; })[0];
+    if (b.id === "addQ") { keepFields(); openBank(); }
+    else if (b.id === "cancel") { SEL = null; cur = null; editName = false; draw(); }
+    else if (b.id === "save") save();
+    else if (b.hasAttribute("data-ln") && a) { try { navigator.clipboard.writeText(linkOf(a.id)).catch(function () { }); } catch (er) { } b.textContent = "Copied"; }
+    else if (b.hasAttribute("data-gr") && a) sendGrades(a, b);
+    else if (b.hasAttribute("data-del") && a) del(a);
+    else if (b.hasAttribute("data-up") || b.hasAttribute("data-dn") || b.hasAttribute("data-rm")) {
+      var L = cur.items, i;
+      if (b.hasAttribute("data-up")) { i = +b.getAttribute("data-up"); L.splice(i - 1, 0, L.splice(i, 1)[0]); }
+      else if (b.hasAttribute("data-dn")) { i = +b.getAttribute("data-dn"); L.splice(i + 1, 0, L.splice(i, 1)[0]); }
+      else L.splice(+b.getAttribute("data-rm"), 1);
+      drawItems();
+    }
   });
-  function load(a) {
-    cur = { id: a ? a.id : "", items: a ? (a.items || []).map(function (it) { var o = { q: it.q, v: it.v || 0 }; if (it.name) o.name = it.name; return o; }) : [], cls: {}, due: {} };
-    if (a) { (a.classes || []).forEach(function (c) { cur.cls[c] = true; }); Object.keys(a.due || {}).forEach(function (k) { if (k !== "all" && k !== "mine") cur.due[k] = a.due[k]; }); }
-    drawCls();
-    $("title").value = a ? a.title : ""; $("abbr").value = a ? a.abbr : ""; $("due").value = a && a.due && a.due.all ? a.due.all : "";
-    drawItems(); say(a ? "Editing " + esc(a.abbr) + ". Save keeps the same link." : "", true);
+  $("mine").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.target.id === "abbr" || e.target.id === "title")) { keepFields(); editName = false; draw(); } });
+  $("mine").addEventListener("input", function () { edMsg(""); });
+  function drawItems() {
+    if (!cur || !$("items")) return; var L = cur.items;
+    $("items").innerHTML = L.length ? L.map(function (it, i) {
+      return "<li><div class=\"it\"><span><span class=\"ref\">" + esc(refOf(it.q)) + "</span>" + esc(label(it)) + "</span><button data-up=\"" + i + "\" aria-label=\"Move up\"" + (i ? "" : " disabled") + ">↑</button><button data-dn=\"" + i + "\" aria-label=\"Move down\"" + (i < L.length - 1 ? "" : " disabled") + ">↓</button><button data-rm=\"" + i + "\" aria-label=\"Remove\">✕</button></div></li>";
+    }).join("") : "<div class=\"empty\">No questions yet: click Add.</div>";
   }
-  $("clear").addEventListener("click", function () { load(null); });
-  ["title", "abbr", "due"].forEach(function (id) { $(id).addEventListener("input", function () { if ($("out").querySelector(".bad")) say(""); }); });   // (an old message goes once the field is changed)
-  function linkOf(id) { return SITE + "a/?id=" + encodeURIComponent(id); }
-  $("save").addEventListener("click", function () {
-    if (!canSave()) { say("Sign in as a teacher to save."); return; }
-    var due = {}; if ($("due").value) due.all = $("due").value; Object.keys(cur.due).forEach(function (c) { if (cur.cls[c] && cur.due[c]) due[c] = cur.due[c]; });
-    var rec = { id: cur.id || undefined, title: $("title").value.trim(), abbr: $("abbr").value.trim(), due: due, items: cur.items, classes: Object.keys(cur.cls).filter(function (c) { return cur.cls[c]; }), post: $("post").checked };
-    if (!rec.title) { say("Give the assignment a title."); return; } if (!rec.abbr) { say("Give the assignment an abbreviation (like 2.4A)."); return; } if (!rec.items.length) { say("Add at least one question."); return; }
-    $("save").disabled = true; $("save").textContent = "Saving…";
+
+  // ---- classes: each synced class and its due date (class meeting times come from Setup)
+  function drawCls() {
+    if (!cur || !$("cls")) return;
+    if (!CLS.length) { $("cls").innerHTML = "<div class=\"empty\">No classes yet: on Class progress, click Sync and choose your Google Classroom classes.</div>"; return; }
+    var now = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; }, nowT = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes());
+    $("cls").innerHTML = CLS.map(function (c) {
+      var on = !!cur.cls[c.id], d = cur.due[c.id] || "", ms = (c.meetings || []).filter(function (t) { return t >= nowT || t === d; });
+      var pick = ms.length ? "<select data-due=\"" + esc(c.id) + "\" aria-label=\"Due date for " + esc(c.name) + "\"><option value=\"\">Due: as above</option>" + ms.map(function (t) { return "<option value=\"" + t + "\"" + (t === d ? " selected" : "") + ">" + esc(fmtT(t)) + "</option>"; }).join("") + "</select>"
+        : "<input type=\"datetime-local\" data-due=\"" + esc(c.id) + "\" value=\"" + esc(d) + "\" aria-label=\"Due date for " + esc(c.name) + "\">";
+      return "<div class=\"cl\"><input type=\"checkbox\" data-c=\"" + esc(c.id) + "\"" + (on ? " checked" : "") + " aria-label=\"" + esc(c.name) + "\"><b>" + esc(c.name) + "</b><div class=\"ctl\">" + pick + "</div></div>";
+    }).join("");
+  }
+  $("mine").addEventListener("change", function (e) { var t = e.target; if (!cur) return; if (t.dataset.c) cur.cls[t.dataset.c] = t.checked; if (t.dataset.due) { cur.due[t.dataset.due] = t.value; if (t.value) { cur.cls[t.dataset.due] = true; drawCls(); } } });
+  function loadClasses() {
+    if (!canSave()) return;
+    AN.api("classes").then(function (j) { CLS = j.classes || []; drawCls(); }).catch(function () { });
+  }
+
+  // ---- saving (Build): the details close; the assignment is in the list, with its link
+  function save() {
+    keepFields(); if (!canSave()) { edMsg("Sign in as a teacher to save.", true); return; }
+    var due = {}; if (cur.dueAll) due.all = cur.dueAll; Object.keys(cur.due).forEach(function (c) { if (cur.cls[c] && cur.due[c]) due[c] = cur.due[c]; });
+    var rec = { id: cur.id || undefined, title: cur.title, abbr: cur.abbr, points: cur.points, due: due, items: cur.items, classes: Object.keys(cur.cls).filter(function (c) { return cur.cls[c]; }), post: cur.post };
+    if (!rec.abbr || !rec.title) { editName = true; draw(); edMsg(!rec.abbr ? "Give the assignment an abbreviation (like 2.4A)." : "Give the assignment a title.", true); return; }
+    if (!rec.items.length) { edMsg("Add at least one question.", true); return; }
+    var sb = $("save"); sb.disabled = true; sb.textContent = "Saving…";
     var wantPost = rec.post && rec.classes.length && !OWNER;
     (wantPost ? gcFirst() : Promise.resolve()).then(function () { return AN.api("saveAssignment", { assignment: rec }); }).then(function (j) {
       if (!wantPost) return j;
@@ -154,65 +234,25 @@
       return rec.classes.reduce(function (p, c) { return p.then(function () { return GC.post(c, (a.posts || {})[c], a, linkOf(a.id)).then(function (wid) { posts[c] = wid; }).catch(function (e) { warn.push(e.message || String(e)); }); }); }, Promise.resolve())
         .then(function () { return Object.keys(posts).length ? AN.api("setPosts", { id: a.id, posts: posts }) : null; }).then(function () { a.posted = Object.keys(posts); j.warnings = warn; return j; });
     }).then(function (j) {
-      cur.id = j.assignment.id; drawItems();
-      var w = (j.warnings || []).length ? "<div style=\"margin-top:6px;color:#8a1c1c\">Google Classroom: " + j.warnings.map(esc).join("<br>") + "</div>" : (j.assignment.posted || []).length ? "<div style=\"margin-top:6px\">Posted in Google Classroom.</div>" : "";
-      say("Saved. The link for your students:<div class=\"link\" style=\"margin-top:6px\"><input readonly value=\"" + esc(linkOf(cur.id)) + "\" aria-label=\"Student link\"><button id=\"cp\">Copy</button></div>" + w, true);
+      var id = j.assignment.id; try { navigator.clipboard.writeText(linkOf(id)).catch(function () { }); } catch (er) { }
+      SEL = null; cur = null; editName = false;
+      say("Saved " + j.assignment.abbr + ". Its link is copied: " + linkOf(id) + ((j.warnings || []).length ? "   Google Classroom: " + j.warnings.join(" ") : (j.assignment.posted || []).length ? "   Posted in Google Classroom." : ""), (j.warnings || []).length);
       loadMine();
-    }).catch(function (e) { say(esc(e.message || "Could not save.")); }).then(function () { $("save").disabled = false; $("save").textContent = "Save"; });
-  });
-  $("out").addEventListener("click", function (e) { if (e.target.id === "cp") { var i = $("out").querySelector("input"); i.select(); try { navigator.clipboard.writeText(i.value); } catch (er) { document.execCommand("copy"); } e.target.textContent = "Copied"; } });
-
-  // ---- classes: each synced class, its calendar course code (its meetings come from your calendars) and its due date
-  function fmtT(t) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(t || ""); if (!m) return t; var d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
-  function drawCls() {
-    if (!CLS.length) { $("cls").innerHTML = "<div class=\"empty\">No classes yet: on Class progress, click Sync and choose your Google Classroom classes.</div>"; return; }
-    var now = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; }, nowT = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes());
-    $("cls").innerHTML = CLS.map(function (c) {
-      var on = !!cur.cls[c.id], d = cur.due[c.id] || "", ms = (c.meetings || []).filter(function (t) { return t >= nowT || t === d; });
-      var pick = ms.length ? "<select data-due=\"" + esc(c.id) + "\" aria-label=\"Due date for " + esc(c.name) + "\"><option value=\"\">Due: as above</option>" + ms.map(function (t) { return "<option value=\"" + t + "\"" + (t === d ? " selected" : "") + ">" + esc(fmtT(t)) + "</option>"; }).join("") + "</select>"
-        : "<input type=\"datetime-local\" data-due=\"" + esc(c.id) + "\" value=\"" + esc(d) + "\" aria-label=\"Due date for " + esc(c.name) + "\">";
-      return "<div class=\"cl\"><input type=\"checkbox\" data-c=\"" + esc(c.id) + "\"" + (on ? " checked" : "") + " aria-label=\"" + esc(c.name) + "\"><b>" + esc(c.name) + "</b><div class=\"ctl\">" + pick +
-        "<input class=\"code\" data-code=\"" + esc(c.id) + "\" value=\"" + esc(c.code || "") + "\" placeholder=\"Calendar code\" aria-label=\"Calendar course code for " + esc(c.name) + "\" title=\"The course code in your class calendar events, like HAlg2-D2: its meetings fill the due-date menu\"><button data-find=\"" + esc(c.id) + "\">Find class times</button>" +
-        (c.code && !(c.meetings || []).length ? "<span class=\"h\">No meetings found for " + esc(c.code) + ".</span>" : "") + "</div></div>";
-    }).join("");
+    }).catch(function (e) { edMsg(e.message || "Could not save.", true); var s2 = $("save"); if (s2) { s2.disabled = false; s2.textContent = cur && cur.id ? "Save" : "Build"; } });
   }
-  $("cls").addEventListener("change", function (e) { var t = e.target; if (t.dataset.c) cur.cls[t.dataset.c] = t.checked; if (t.dataset.due) { cur.due[t.dataset.due] = t.value; if (t.value) { cur.cls[t.dataset.due] = true; drawCls(); } } });
-  $("cls").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-find]"); if (!b) return; var id = b.getAttribute("data-find"), code = $("cls").querySelector("[data-code=\"" + id + "\"]").value.trim();
-    b.disabled = true; b.textContent = "Looking…";
-    gcFirst().then(function () { return AN.api("setCode", { id: id, code: code }); }).then(function (j) { return OWNER ? j : GC.meetings(code).then(function (m) { return { meetings: m }; }); }).then(function (j) { CLS.forEach(function (c) { if (c.id === id) { c.code = code; c.meetings = j.meetings || []; } }); drawCls(); }).catch(function (er) { b.disabled = false; b.textContent = "Find class times"; say(esc(er.message || "Could not read the calendar.")); });
-  });
-  function loadClasses() {
-    if (!canSave()) { $("cls").innerHTML = "<div class=\"empty\">Sign in as a teacher to choose classes.</div>"; return; }
-    AN.api("classes").then(function (j) { CLS = j.classes || []; drawCls(); }).catch(function (e) { $("cls").innerHTML = "<div class=\"msg bad\">" + esc(e.message || "Could not load your classes.") + "</div>"; });
+  function sendGrades(a, b) {
+    b.disabled = true; var keep = b.innerHTML; b.textContent = "Sending…";
+    (OWNER ? AN.api("sendGrades", { id: a.id }) : GC.ready().then(function () { return GC.sendGrades(a.id, false); })).then(function (j) { b.innerHTML = keep; b.disabled = false; say(j.sent + " grades sent to Google Classroom." + ((j.warnings || []).length ? " " + j.warnings.join(" ") : "")); }).catch(function (er) { b.innerHTML = keep; b.disabled = false; say(er.message || "Could not send the grades.", true); });
   }
-
-  // ---- my assignments
-  function drawMine() {
-    if (!MINE.length) { $("mine").innerHTML = "<div class=\"empty\">None yet.</div>"; return; }
-    $("mine").innerHTML = "<table class=\"mine\"><thead><tr><th>Abbr.</th><th>Title</th><th>Due</th><th></th></tr></thead><tbody>" + MINE.map(function (a, i) {
-      return "<tr><td><b>" + esc(a.abbr) + "</b></td><td>" + esc(a.title) + "<div class=\"sub\">" + (a.items || []).length + " questions</div></td><td>" + esc((function (d) { var v = d.all || Object.keys(d).filter(function (k) { return k !== "mine"; }).map(function (k) { return d[k]; }).sort()[0]; return v ? fmtT(v) + (!d.all && Object.keys(d).length > 1 ? " (first class)" : "") : ""; })(a.due || {})) + "</td>" +
-        "<td style=\"white-space:nowrap\"><button data-ed=\"" + i + "\">Edit</button> <button data-ln=\"" + i + "\">Copy link</button> " + ((a.posted || []).length ? "<button data-gr=\"" + i + "\" title=\"Send each student's stars to Google Classroom now\">Send grades</button> " : "") + "<button data-del=\"" + i + "\">Delete</button></td></tr>";
-    }).join("") + "</tbody></table>";
+  function del(a) {
+    if (!confirm("Delete " + a.abbr + "? " + ((a.posted || []).length ? "Its post in Google Classroom is deleted too (with its grades there). " : "") + "Students' saved work stays, but the link stops working.")) return;
+    (OWNER ? Promise.resolve() : GC.ready().then(function () { return Promise.all(Object.keys(a.posts || {}).map(function (c) { return GC.remove(c, a.posts[c]).catch(function () { }); })); })).then(function () { return AN.api("deleteAssignment", { id: a.id }); }).then(function (j) { if ((j.warnings || []).length) say("Google Classroom: " + j.warnings.join(" "), true); else say("Deleted " + a.abbr + "."); SEL = null; cur = null; loadMine(); }).catch(function (er) { say(er.message || "Could not delete.", true); });
   }
-  $("mine").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    if (b.hasAttribute("data-ed")) { load(MINE[+b.getAttribute("data-ed")]); window.scrollTo(0, 0); }
-    else if (b.hasAttribute("data-ln")) { var u = linkOf(MINE[+b.getAttribute("data-ln")].id); try { navigator.clipboard.writeText(u); } catch (er) { } b.textContent = "Copied"; }
-    else if (b.hasAttribute("data-gr")) {
-      var g = MINE[+b.getAttribute("data-gr")]; b.disabled = true; b.textContent = "Sending…";
-      (OWNER ? AN.api("sendGrades", { id: g.id }) : GC.ready().then(function () { return GC.sendGrades(g.id, false); })).then(function (j) { b.textContent = j.sent + " sent"; if ((j.warnings || []).length) alert("Google Classroom: " + j.warnings.join("\n")); }).catch(function (er) { b.disabled = false; b.textContent = "Send grades"; alert(er.message || "Could not send the grades."); });
-    }
-    else if (b.hasAttribute("data-del")) {
-      var a = MINE[+b.getAttribute("data-del")]; if (!confirm("Delete " + a.abbr + "? " + ((a.posted || []).length ? "Its post in Google Classroom is deleted too (with its grades there). " : "") + "Students' saved work stays, but the link stops working.")) return;
-      (OWNER ? Promise.resolve() : GC.ready().then(function () { return Promise.all(Object.keys(a.posts || {}).map(function (c) { return GC.remove(c, a.posts[c]).catch(function () { }); })); })).then(function () { return AN.api("deleteAssignment", { id: a.id }); }).then(function (j) { if ((j.warnings || []).length) alert("Google Classroom: " + j.warnings.join("\n")); if (cur.id === a.id) load(null); loadMine(); }).catch(function (er) { alert(er.message || "Could not delete."); });
-    }
-  });
   function loadMine() {
-    if (!canSave()) { $("mine").innerHTML = "<div class=\"empty\">" + (window.AN && AN.enabled && AN.user && !AN.user.teacher ? "This page is for teachers." : "Sign in as a teacher to see your assignments.") + "</div>"; return; }
-    AN.api("listAssignments").then(function (j) { MINE = (j.assignments || []).slice().reverse(); drawMine(); }).catch(function (e) { $("mine").innerHTML = "<div class=\"msg bad\">" + esc(e.message || "Could not load your assignments.") + "</div>"; });
+    if (!canSave()) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">" + (window.AN && AN.enabled && AN.user && !AN.user.teacher ? "This page is for teachers." : "Sign in as a teacher to see your assignments.") + "</div>"; return; }
+    AN.api("listAssignments").then(function (j) { MINE = (j.assignments || []).slice().reverse(); draw(); }).catch(function (e) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px;color:#8a1c1c\">" + esc(e.message || "Could not load your assignments.") + "</div>"; });
   }
-  drawBank(); drawItems(); loadMine(); loadClasses();
+  loadMine(); loadClasses();
 })();
 </script>
 </body>
