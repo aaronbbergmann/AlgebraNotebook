@@ -1,7 +1,7 @@
 // Bank question 2.2C-min-max: Minimum and Maximum Values (Algebra 2, 2.2 Example 3).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-min-max"] = {
   id: "2.2C-min-max",
-  ref: "2.2.3", title: "Minimum and Maximum Values",
+  ref: "2.2.3.1", title: "Minimum and Maximum Values",
   section: "2.2",
   example: 3,
   skills: ["minimum and maximum", "vertex"],
@@ -11,7 +11,7 @@
   writeRounds: 2,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 2,
+  version: 3,
   build: function () {
     // Example 3: Finding a Minimum or a Maximum Value (ends with the y-value of the vertex)
     // Demo, Sequence: Circle Back. a, b and c are clicked in the equation (they stay listed), then opens up or down, minimum or maximum, x = −b/(2a), and the

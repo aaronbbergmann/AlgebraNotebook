@@ -1,7 +1,7 @@
 // Bank question 3.1C-real-life: Real Life (Algebra 2, 3.1 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1C-real-life"] = {
   id: "3.1C-real-life",
-  ref: "3.1.6", title: "Real Life",
+  ref: "3.1.6.1", title: "Real Life",
   section: "3.1",
   example: 4,
   skills: ["square roots", "inverse operations", "modeling"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "GUESS",
   patterns: {"solo": "Submit"},
-  version: 3,   // 2: supplemental text (rounding) in its one place, the smaller line just below the step
+  version: 4,   // 2: supplemental text (rounding) in its one place, the smaller line just below the step
   build: function () {
     // 3.1C the dropped object: h(t) = −16t² + s₀ in the centre pane.  The student drags the place it lands ("the ground": h = 0) onto h(t) and the height onto s₀,
     // then undoes the operations in order, as in Play Solve: drag + s₀ across the =, click the subtraction, drag −16 across (it divides), click the fraction bar,

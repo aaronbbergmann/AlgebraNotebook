@@ -1,7 +1,7 @@
 // Bank question 2.2B-decreasing: Decreasing (Algebra 2, 2.2 Example 10).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2B-decreasing"] = {
   id: "2.2B-decreasing",
-  ref: "2.2.3", title: "Decreasing",
+  ref: "2.2.3.5", title: "Decreasing",
   section: "2.2",
   example: 10,
   skills: ["increasing and decreasing", "interval notation"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 2,
+  version: 3,
   build: function () {
     function c2M2210(tier) { return ivMono(tier, -1); }
     return { generate: c2M2210 };

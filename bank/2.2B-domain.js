@@ -1,7 +1,7 @@
 // Bank question 2.2B-domain: Domain (Algebra 2, 2.2 Example 7).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2B-domain"] = {
   id: "2.2B-domain",
-  ref: "2.2.3", title: "Domain",
+  ref: "2.2.3.2", title: "Domain",
   section: "2.2",
   example: 7,
   skills: ["domain", "interval notation"],
@@ -11,7 +11,7 @@
   writeRounds: 1,
   showWork: "steps",
   patterns: {"solo": "Submit"},
-  version: 2,
+  version: 3,
   build: function () {
     function c2M227(tier) {
       for (var t = 0; t < 4000; t++) {
