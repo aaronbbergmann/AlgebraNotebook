@@ -62,7 +62,7 @@
   .lab .gcPost { margin-left: 8px; } .gcPost svg, .gcPost img, button.ic img { width: 18px; height: 18px; display: block; }
   .st { padding: 10px 0; border-bottom: 1px solid var(--line); } .st h3 { margin: 0 0 6px; font-size: 1rem; }
   .crow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
-  .crow .cn { font-weight: 600; } .crow .cn a { color: var(--blue); }
+  .crow .cn { font-weight: 600; } .crow a.cn, .crow .cn a { color: var(--blue); }
   .opt { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-weight: 400; }
 </style>
 </head>
@@ -88,7 +88,7 @@
 </div>
 <div class="ov" id="clsOv" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="clsH" style="width:min(520px,100%)">
-    <div class="top"><h2 id="clsH" style="margin:0">Class</h2><button id="clsX" aria-label="Close">✕</button></div>
+    <div class="top"><h2 id="clsH" style="margin:0">Section</h2><button id="clsX" aria-label="Close">✕</button></div>
     <div class="bank" id="clsBody" style="padding-bottom:12px"></div>
     <div class="foot"><span class="h" id="clsN"></span><button class="pri" id="clsDone">Done</button></div>
   </div>
@@ -173,7 +173,7 @@
   }
   function editorHTML() {
     return "<div class=\"ed\">" +
-      "<div class=\"field\"><span class=\"lab\"><a href=\"#\" data-pick=\"\" title=\"Choose its classes, or send a copy\">Classes</a><label class=\"gcPost\" title=\"Post it in Google Classroom (with the link and each class's due date)\"><input type=\"checkbox\" id=\"post\" aria-label=\"Post it in Google Classroom (with the link and each class's due date)\"" + (cur.post ? " checked" : "") + "><span>" + IC_GC + "</span></label></span><div id=\"cls\"></div></div>" +
+      "<div class=\"field\"><div id=\"cls\"></div></div>" +
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ul class=\"items\" id=\"items\"></ul></div>" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button class=\"pri\" id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\">Close</button><span class=\"note\" id=\"edMsg\"></span></div></div>";
   }
@@ -252,20 +252,20 @@
         var lab = on.length > 1 ? on.map(function (k, j) { var t = F[j][Math.min(i, F[j].length - 1)]; return t ? shortT(t) : ""; }).filter(Boolean).filter(function (x, j, A) { return A.indexOf(x) === j; }).join(" · ") : fmtT(F[0][i]);
         opts += "<option value=\"" + i + "\"" + (i === i0 ? " selected" : "") + ">" + esc(lab) + "</option>" + (i === 0 ? "<option value=\"#manual\">Manual entry…</option>" : "");
       }
-      el.innerHTML = "<select id=\"dueSel\" aria-label=\"Due date\" title=\"Each class: its own class meeting\">" + opts + "<option value=\"#import\">Import more dates…</option></select>";
+      el.innerHTML = "<select id=\"dueSel\" aria-label=\"Due date\" title=\"Each section: its own meeting\">" + opts + "<option value=\"#import\">Import more dates…</option></select>";
     } else {
-      el.innerHTML = "<input id=\"dueRow\" type=\"datetime-local\" value=\"" + esc(dueOf(cur)) + "\" aria-label=\"Due date\"><button type=\"button\" id=\"dueImp\" title=\"Choose from the classes' meeting times\">" + (n ? "Imported dates" : "Import dates") + "</button>";
+      el.innerHTML = "<input id=\"dueRow\" type=\"datetime-local\" value=\"" + esc(dueOf(cur)) + "\" aria-label=\"Due date\"><button type=\"button\" id=\"dueImp\" title=\"Choose from the sections' meeting times\">" + (n ? "Imported dates" : "Import dates") + "</button>";
     }
   }
-  function drawCls() {
+  function postHTML() { return "<label class=\"gcPost\" title=\"Post it in Google Classroom (with the link and each section's due date)\"><input type=\"checkbox\" id=\"post\" aria-label=\"Post it in Google Classroom (with the link and each section's due date)\"" + (cur.post ? " checked" : "") + "><span>" + IC_GC + "</span></label>"; }
+  function drawCls() {   // each section on one line: its name (the link to choose sections), the Classroom icon, its Topic
     if (!cur || !$("cls")) return; setTimeout(updRow, 0);
-    var on = onCls();
-    if (!CLS.length) { $("cls").innerHTML = "<div class=\"empty\">No classes yet: on Class Progress, click Sync and choose your Google Classroom classes.</div>"; return; }
-    if (!on.length) { $("cls").innerHTML = "<div class=\"h\">No classes yet: click Classes.</div>"; return; }
-    $("cls").innerHTML = on.map(function (id) {
+    var on = onCls(), pick = function (t) { return "<a href=\"#\" class=\"cn\" data-pick=\"\" title=\"Choose its sections, or send a copy\">" + esc(t) + "</a>"; };
+    if (!on.length) { $("cls").innerHTML = "<div class=\"crow\">" + pick("Section") + postHTML() + (CLS.length ? "" : "<span class=\"h\">No sections yet: on Class Progress, click Sync and choose your Google Classroom classes.</span>") + "</div>"; return; }
+    $("cls").innerHTML = on.map(function (id, i) {
       var c = clsOf(id), tp = TOP[id] || [];
       var tsel = "<select data-topic=\"" + esc(id) + "\" aria-label=\"Topic in " + esc(c.name) + "\"><option value=\"\">No topic</option>" + tp.map(function (t) { return "<option value=\"" + esc(t.id) + "\"" + ((cur.topics || {})[id] === t.id ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join("") + "<option value=\"#again\">Import again…</option></select>";
-      return "<div class=\"crow\"><span class=\"cn\">" + esc(c.name) + "</span><span>Topic " + tsel + "</span></div>";
+      return "<div class=\"crow\">" + pick(c.name) + (i === 0 ? postHTML() : "") + "<span>Topic: " + tsel + "</span></div>";
     }).join("") + (cur.copies && cur.copies.length ? "<div class=\"h\" style=\"margin-top:6px\">On saving, a copy goes to " + cur.copies.map(esc).join(", ") + ".</div>" : "");
   }
   $("mine").addEventListener("change", function (e) {
@@ -275,6 +275,7 @@
       if (t.value === "#import") { drawDue(); openSetup(onCls().filter(function (k) { return !future(clsOf(k)).length; })[0] || onCls()[0]); return; }
       if (t.value !== "#keep") setIdx(+t.value); updRow(); return;
     }
+    if (t.id === "post") { cur.post = t.checked; return; }
     if (t.id === "dueRow") { var v = t.value; cur.dueAll = v; onCls().forEach(function (k) { cur.due[k] = v; }); return; }
     if (t.dataset.topic) { if (t.value === "#again") { t.value = (cur.topics || {})[t.dataset.topic] || ""; importTopics(true); return; } cur.topics = cur.topics || {}; cur.topics[t.dataset.topic] = t.value; }
   });
@@ -285,13 +286,13 @@
   // the class pop-up: change the class, or send a copy to your other classes and your co-teachers
   var CP = null;
   function openCls(id) {   // id: a class on the assignment (change it, or send copies); "": the Classes heading (choose its classes, or send copies)
-    keepFields(); CP = { id: id }; $("clsH").textContent = id ? "Class: " + clsOf(id).name : "Classes";
+    keepFields(); CP = { id: id }; $("clsH").textContent = id ? "Section: " + clsOf(id).name : "Sections";
     var others = CLS.filter(function (c) { return c.id !== id; }), box = function (c) { return "<label class=\"opt\"><input type=\"checkbox\" data-also=\"" + esc(c.id) + "\"" + (cur.cls[c.id] ? " checked" : "") + "> " + esc(c.name) + "</label>"; };
     $("clsBody").innerHTML = (id ? "<div class=\"st\"><h3>Assigned to</h3>" + CLS.map(function (c) { return "<label class=\"opt\"><input type=\"radio\" name=\"cpick\" value=\"" + esc(c.id) + "\"" + (c.id === id ? " checked" : "") + (c.id !== id && cur.cls[c.id] ? " disabled" : "") + "> " + esc(c.name) + (c.id !== id && cur.cls[c.id] ? " <span class=\"h\">(already on it)</span>" : "") + "</label>"; }).join("") + "</div>" +
-        "<div class=\"st\"><h3>Send a copy to your other classes</h3>" + (others.length ? others.map(box).join("") : "<div class=\"h\">No other classes.</div>") + "</div>"
-      : "<div class=\"st\"><h3>Assign it to</h3>" + (CLS.length ? CLS.map(box).join("") : "<div class=\"h\">No classes yet: on Class progress, click Sync and choose your Google Classroom classes.</div>") + "</div>") +
+        "<div class=\"st\"><h3>Send a copy to your other sections</h3>" + (others.length ? others.map(box).join("") : "<div class=\"h\">No other sections.</div>") + "</div>"
+      : "<div class=\"st\"><h3>Assign it to</h3>" + (CLS.length ? CLS.map(box).join("") : "<div class=\"h\">No sections yet: on Class Progress, click Sync and choose your Google Classroom classes.</div>") + "</div>") +
       "<div class=\"st\"><h3>Send a copy to your co-teachers</h3>" + (COT.length ? COT.map(function (m) { return "<label class=\"opt\"><input type=\"checkbox\" data-cot=\"" + esc(m) + "\"" + ((cur.copies || []).indexOf(m) >= 0 ? " checked" : "") + "> " + esc(m) + "</label>"; }).join("") : "<div class=\"h\">No co-teachers yet.</div>") +
-      "<div class=\"opt\"><input id=\"cotNew\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button id=\"cotAdd\">Add</button></div><div class=\"h\">The copy goes to their own Assignment Builder, where they choose its classes and post it.</div></div>";
+      "<div class=\"opt\"><input id=\"cotNew\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button id=\"cotAdd\">Add</button></div><div class=\"h\">The copy goes to their own Assignment Builder, where they choose its sections and post it.</div></div>";
     $("clsN").textContent = ""; $("clsOv").hidden = false;
   }
   function closeCls() {
@@ -320,8 +321,8 @@
   function drawSetup() {
     if (!SETUP_EL || !document.body.contains(SETUP_EL)) return;
     SETUP_EL.innerHTML = "<div class=\"h\" style=\"margin-bottom:4px\">Setup: you can come back here any time, from your name.</div>" +
-      "<div class=\"st\"><h3>1. Your classes</h3>" + (CLS.length ? CLS.map(function (c) { return "<div>" + esc(c.name) + "</div>"; }).join("") : "<div class=\"h\">None yet: on <a href=\"../\">Class Progress</a>, click Sync and choose your Google Classroom classes.</div>") + "</div>" +
-      "<div class=\"st\"><h3>2. Class meeting times</h3><div class=\"h\">Type each class's calendar course code exactly as it appears in your class calendar events (like HAlg2-D2), then click Find class times. Its meetings become the due dates you choose from.</div>" +
+      "<div class=\"st\"><h3>1. Your sections</h3>" + (CLS.length ? CLS.map(function (c) { return "<div>" + esc(c.name) + "</div>"; }).join("") : "<div class=\"h\">None yet: on <a href=\"../\">Class Progress</a>, click Sync and choose your Google Classroom classes.</div>") + "</div>" +
+      "<div class=\"st\"><h3>2. Section meeting times</h3><div class=\"h\">Type each section's calendar course code exactly as it appears in your class calendar events (like HAlg2-D2), then click Find class times. Its meetings become the due dates you choose from.</div>" +
         CLS.map(function (c) { var n = (c.meetings || []).length; return "<div class=\"crow\"><span class=\"cn\">" + esc(c.name) + "</span><input data-code=\"" + esc(c.id) + "\" value=\"" + esc(c.code || "") + "\" placeholder=\"Calendar code\" style=\"width:9rem\"><button data-find=\"" + esc(c.id) + "\">Find class times</button><span class=\"h\">" + (n ? n + " class meetings found" : c.code ? "No meetings found for " + esc(c.code) : "") + "</span></div>"; }).join("") + "</div>" +
       "<div class=\"st\"><h3>3. Google Classroom topics</h3><button id=\"topImp\">" + (Object.keys(TOP).length ? "Import again" : "Import topics") + "</button> <span class=\"h\">" + CLS.map(function (c) { return esc(c.name) + ": " + ((TOP[c.id] || []).length) + " topics"; }).join(" · ") + "</span></div>" +
       "<div class=\"st\"><h3>4. Co-teachers</h3><div class=\"h\">Teachers you share assignments with: a copy can go to their Assignment Builder.</div>" + COT.map(function (m) { return "<div class=\"crow\">" + esc(m) + " <button data-cotrm=\"" + esc(m) + "\" aria-label=\"Remove " + esc(m) + "\">✕</button></div>"; }).join("") +
