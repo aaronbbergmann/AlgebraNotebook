@@ -12,7 +12,7 @@ window.AN_QPLACE = {
   "2.2C-memorize": [["2.2", 11]], "2.2C-characteristics": [["2.2", 12]],
   "2.4A-vertex-point": [["2.4", 1], ["3.1", 18, 0, "", 1]], "2.4A-point-intercepts": [["2.4", 2]], "2.4B-quadratic-regression": [["2.4", 4]], "2.4A-3step-equations": [["2.4", 5]],
   "2.4A-box-method": [["2.4", 6], ["3.1", 15, 0, "", 1], ["3.1", 5, 0, "", 1]], "2.4A-square-roots": [["2.4", 7]], "2.4B-distributing": [["2.4", 8]],
-  "3.1A-graphing": [["3.1", 1]], "3.1B-square-roots": [["3.1", 3]], "3.1C-real-life": [["3.1", 4]], "3.1D-factoring": [["3.1", 6]], "3.1E-solve-factoring": [["3.1", 7]],
+  "3.1A-graphing": [["3.1", 1]], "3.1B-square-roots": [["3.1", 3]], "3.1C-real-life": [["3.1", 4]], "3.1D-factoring": [["3.1", 6]], "3.1D-factor-gcf": [["3.1", 20]], "3.1E-solve-factoring": [["3.1", 7]],
   "3.1F-special-products": [["3.1", 8]], "3.1G-factor-ac": [["3.1", 9]], "3.3A-complete-square": [["3.1", 10]], "3.3B-vertex-form": [["3.1", 11]], "3.4A-quadratic-formula": [["3.1", 12]],
   "3.4B-discriminant": [["3.1", 13]], "3.1A-4step-equations": [["3.1", 14]], "3.1B-simplify-roots": [["3.1", 16]], "3.1B-square-roots-simplify": [["3.1", 17]], "3.1C-real-life-desmos": [["3.1", 19]]
 };
