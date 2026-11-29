@@ -198,7 +198,7 @@
   var DUE = "an:due";
   function fetchDue() {
     api("due").then(function (j) {
-      var v = JSON.stringify(j.due || {}), was = get(DUE); put(DUE, v);
+      var v = JSON.stringify(j.due || {}), was = get(DUE); put(DUE, v); if (j.hidden) put("an.hidden", JSON.stringify(j.hidden));   // (assignments the teacher hid from students)
       if (v !== was) { try { window.dispatchEvent(new CustomEvent("an:due", { detail: j.due || {} })); } catch (e) { } }
     }).catch(function () { });   // (an older server without "due": the welcome page stays as it was)
   }

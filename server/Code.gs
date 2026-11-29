@@ -22,7 +22,7 @@ var DOMAIN = "sch.org";                   // only this Google Workspace domain m
 var TEACHERS = ["abergmann@sch.org"];     // may open the class progress page
 var SESSION_DAYS = 90;
 var CHUNK = 45000;
-var TACTS = ["topics", "setTopics", "coteachers", "setCoteachers", "setupState", "setupDone", "copyTo", "roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor"];                        // a cell holds at most 50,000 characters
+var TACTS = ["setHidden", "topics", "setTopics", "coteachers", "setCoteachers", "setupState", "setupDone", "copyTo", "roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor"];                        // a cell holds at most 50,000 characters
 
 function doPost(e) {
   var req;
@@ -35,7 +35,7 @@ function doPost(e) {
     if (req.action === "load") return out(load(who));
     if (req.action === "save") return out(save(who, req.data, req.summary));
     if (req.action === "signout") { endSession(req.session); return out({ ok: true }); }
-    if (req.action === "due") return out({ due: dueDates() });
+    if (req.action === "due") return out({ due: dueDates(), hidden: hiddenIds() });
     if (req.action === "whoami") return out({ email: who.email, teacher: isTeacher(who.email), owner: isOwner(who.email) });   // (step 6: another teacher's Classroom runs in their browser)
     if (req.action === "assignment") return out(getAssignment(req.id, who));   // (step 5: /a/?id= fetches its record once)
     if (req.action === "attempts") return out(logAttempts(who, req.rows || []));   // (step 5: finished problems, in batches)   // (any signed-in student: the welcome page opens the activity due next)
@@ -64,6 +64,7 @@ function teacherAction(req, who) {
     if (req.action === "syncRoster") return (syncClassroom((req.classes || []).map(function (c) { return String(c.id); }), who, req.classes || []));   // (another teacher: the classes their browser read from Classroom)
     if (req.action === "setPosts") return (setPosts(req.id, req.posts || {}));
     if (req.action === "gradesFor") return (gradesFor(req.id));
+    if (req.action === "setHidden") return setHidden(req.id, !!req.hidden);   // (the builder's Show checkbox)
     if (req.action === "topics") return topics(!!req.again);   // (Setup and the builder: Classroom topics)
     if (req.action === "setTopics") return setTopics(req.topics || {});
     if (req.action === "coteachers") return { ok: true, coteachers: coteachers() };
@@ -327,9 +328,10 @@ function getAssignment(id, who) { var o = ""; try { o = ownerOf(id); } catch (e)
 function getAssignment0(id, who) {
   id = String(id || ""); if (!id) return { error: "bad", message: "No assignment id." };
   var sh = assignmentsSheet(), n = sh.getLastRow(); if (n < 2) return { assignment: null };
-  var rows = sh.getRange(2, 1, n - 1, 8).getValues();
+  var rows = sh.getRange(2, 1, n - 1, Math.max(8, Math.min(10, sh.getLastColumn()))).getValues();
   for (var i = 0; i < rows.length; i++) if (String(rows[i][0]) === id) {
     var r = rows[i], items = [], due = {};
+    if (asgExtra(r).hidden && !(who && isTeacher(who.email))) return { assignment: null, hidden: true };   // (hidden from students: teachers still open it)
     try { items = JSON.parse(r[6] || "[]"); } catch (e) { items = []; } try { due = JSON.parse(r[5] || "{}"); } catch (e) { due = {}; }
     var cls = String(r[4]).split(/\s*,\s*/).filter(String), mine = who ? (studentClasses()[String(who.email).toLowerCase()] || []).filter(function (c) { return cls.indexOf(c) >= 0; })[0] : null;
     if (mine && due[mine]) due.mine = due[mine]; else if (due.all) due.mine = due.all;   // (the student's own class's due date)
@@ -360,7 +362,7 @@ function asgExtra(r) { var x = {}; try { x = JSON.parse(r[9] || "{}") || {}; } c
 function asgPoints(r) { var p = +asgExtra(r).points; return p > 0 ? p : 5; }   // (an assignment's points in Google Classroom: 5 unless the teacher chose another number)
 function asgRec(r) { var items = [], due = {}; try { items = JSON.parse(r[6] || "[]"); } catch (e) { } try { due = JSON.parse(r[5] || "{}"); } catch (e) { }
   var posts = {}; try { posts = JSON.parse(r[8] || "{}"); } catch (e) { }
-  return { id: String(r[0]), title: String(r[1]), abbr: String(r[2]), owner: String(r[3]), classes: String(r[4]).split(/\s*,\s*/).filter(String), due: due, items: items, created: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ""), posted: Object.keys(posts), posts: posts, points: asgPoints(r), topics: asgExtra(r).topics || {} }; }
+  return { id: String(r[0]), title: String(r[1]), abbr: String(r[2]), owner: String(r[3]), classes: String(r[4]).split(/\s*,\s*/).filter(String), due: due, items: items, created: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ""), posted: Object.keys(posts), posts: posts, points: asgPoints(r), topics: asgExtra(r).topics || {}, hidden: !!asgExtra(r).hidden }; }
 function listAssignments(who) {
   var me = String(who.email).toLowerCase();
   return { assignments: asgRows().rows.filter(function (r) { return String(r[3]).toLowerCase() === me; }).map(asgRec) };
@@ -387,7 +389,7 @@ function saveAssignment(who, a) {
     var due = a.due && typeof a.due === "object" ? a.due : (a.due ? { all: String(a.due) } : {}), cls = (a.classes || []).map(String).filter(String);
     var posts = {}; if (at >= 0) { try { posts = JSON.parse(rows[at][8] || "{}"); } catch (e) { } }
     var pts = Math.max(1, Math.min(1000, Math.round(+a.points || 5))), tps = {}; Object.keys(a.topics || {}).forEach(function (c) { if (cls.indexOf(c) >= 0 && a.topics[c]) tps[c] = String(a.topics[c]); });
-    var row = [id, title, abbr, me, cls.join(", "), JSON.stringify(due), JSON.stringify(items), at >= 0 ? rows[at][7] : new Date(), JSON.stringify(posts), JSON.stringify({ points: pts, topics: tps })];
+    var row = [id, title, abbr, me, cls.join(", "), JSON.stringify(due), JSON.stringify(items), at >= 0 ? rows[at][7] : new Date(), JSON.stringify(posts), JSON.stringify(a.hidden ? { points: pts, topics: tps, hidden: true } : { points: pts, topics: tps })];
     if (at >= 0) A.sh.getRange(at + 2, 1, 1, 10).setValues([row]); else { A.sh.getRange(A.sh.getLastRow() + 1, 1, 1, 10).setValues([row]); at = A.sh.getLastRow() - 2; }
   } finally { lock.releaseLock(); }
   // Google Classroom: a post in each chosen class (an assignment out of 5 points, the link, that class's due date); an edit updates the post
@@ -518,6 +520,13 @@ function sendGrades(id, force) {   // the grades of one assignment, to each clas
     } catch (e) { warn.push(className(c) + ": " + String(e && e.message || e)); }
   });
   return { ok: true, sent: sent, warnings: warn };
+}
+function hiddenIds() { try { return asgRows().rows.filter(function (r) { return !!asgExtra(r).hidden; }).map(function (r) { return String(r[0]); }); } catch (e) { return []; } }   // (assignments hidden from students)
+function setHidden(id, hidden) {   // Show / hide an assignment from students (kept with its points and topics)
+  var A = asgRows(); for (var i = 0; i < A.rows.length; i++) if (String(A.rows[i][0]) === String(id)) {
+    var x = asgExtra(A.rows[i]); if (hidden) x.hidden = true; else delete x.hidden; A.sh.getRange(i + 2, 10).setValue(JSON.stringify(x)); return { ok: true, hidden: !!hidden };
+  }
+  return { error: "bad", message: "That assignment was not found." };
 }
 function setPosts(id, posts) {   // another teacher's browser posted the assignment in Classroom: keep each class's post id
   var A = asgRows(); for (var i = 0; i < A.rows.length; i++) if (String(A.rows[i][0]) === String(id)) {

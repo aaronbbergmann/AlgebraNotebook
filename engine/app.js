@@ -5333,12 +5333,30 @@
     ACTS.push(["A", rec.title, rec.title]);
   })();
   // a converted activity: its saved record is fetched quietly and kept; the page reloads only if its questions changed
+  function hiddenSet(id, on) { try { var H = JSON.parse(localStorage.getItem("an.hidden") || "[]"); H = H.filter(function (x) { return x !== id; }); if (on) H.push(id); localStorage.setItem("an.hidden", JSON.stringify(H)); } catch (e) { } }
+  function isHidden(id) { try { return JSON.parse(localStorage.getItem("an.hidden") || "[]").indexOf(id) >= 0; } catch (e) { return false; } }
+  function aHidden() {   // the teacher hid this assignment from students
+    if ($("aWait")) $("aWait").remove(); var ov = document.createElement("div"); ov.id = "aWait"; ov.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#fff;font:1.1rem system-ui,sans-serif;color:#1B2433;padding:1rem;text-align:center";
+    ov.textContent = "Your teacher has hidden this assignment for now."; document.body.appendChild(ov);
+  }
   function aRefresh() {
-    if (!PREF) return; var tries = 0;
+    var aid = PREF || AID; if (!aid) return; var tries = 0;
+    if (!PREF) {   // (a saved assignment: is it still shown to students?)
+      (function go2() {
+        if (!(window.AN && AN.enabled && AN.api && AN.user)) { if (++tries < 60) setTimeout(go2, 1000); return; }
+        if (AN.user.teacher) return;
+        AN.api("assignment", { id: aid }).then(function (r) { return r.json ? r.json() : r; }).then(function (r) {
+          if (r && r.hidden) { hiddenSet(aid, true); try { localStorage.removeItem("an.asg." + aid); } catch (e) { } aHidden(); }
+          else if (r && r.assignment) { hiddenSet(aid, false); try { localStorage.setItem("an.asg." + aid, JSON.stringify(r.assignment)); } catch (e) { } }
+        }).catch(function () { });
+      })();
+      return;
+    }
     (function go() {
       if (!(window.AN && AN.enabled && AN.api && AN.user)) { if (++tries < 60) setTimeout(go, 1000); return; }
       var k = "an.asg." + PREF, before = JSON.stringify((asgRecOf(PREF) || {}).items || []);
       AN.api("assignment", { id: PREF }).then(function (r) { return r.json ? r.json() : r; }).then(function (r) {
+        if (r && r.hidden && !AN.user.teacher) { hiddenSet(PREF, true); aHidden(); return; } hiddenSet(PREF, false);
         try { if (r && r.assignment && r.assignment.items && r.assignment.items.length) localStorage.setItem(k, JSON.stringify(r.assignment)); else if (r && "assignment" in r) localStorage.removeItem(k); } catch (e) { }
         if (JSON.stringify((asgRecOf(PREF) || {}).items || []) !== before && !(m3() && QZ && QZ.step > 0)) location.reload();
       }).catch(function () { });
@@ -5353,7 +5371,8 @@
     (function go() {
       if (!(window.AN && AN.enabled && AN.api && AN.user)) { if (++tries < 60) { setTimeout(go, 500); return; } ov.textContent = "Sign in to open this assignment."; return; }
       AN.api("assignment", { id: AWAIT }).then(function (r) { return r.json ? r.json() : r; }).then(function (r) {
-        if (r && r.assignment) { try { localStorage.setItem("an.asg." + AWAIT, JSON.stringify(r.assignment)); } catch (e) { } location.reload(); }
+        if (r && r.hidden) { hiddenSet(AWAIT, true); ov.textContent = "Your teacher has hidden this assignment for now."; }
+        else if (r && r.assignment) { try { localStorage.setItem("an.asg." + AWAIT, JSON.stringify(r.assignment)); } catch (e) { } location.reload(); }
         else ov.textContent = "That assignment was not found. Check the link, or ask your teacher.";
       }).catch(function () { ov.textContent = "The assignment could not be loaded. Check the connection and reload the page."; });
     })();
@@ -15938,6 +15957,8 @@ var ESPIC = {
       var ps = Object.keys(ex).map(function (n) { return +ex[n] || 0; }), s10 = starsOf(ps), dv = rec.due && (rec.due.mine || rec.due.all), due = dueT(dv), fin = s10 >= 50, late = due != null && (fin ? (done[k] || 0) > due : Date.now() > due);
       rows.push({ id: rec.abbr || id, title: rec.title, href: "a/?id=" + encodeURIComponent(id), s10: s10, due: due, dueTx: dv || "", fin: fin, late: late, started: ps.some(function (p) { return p > 0; }), ex: ex, n: rows.length, items: asgItems(rec) });
     });
+    var teach = !!(window.AN && AN.user && AN.user.teacher);
+    rows = rows.filter(function (r) { var m = /[?&]id=([^&]*)/.exec(r.href || ""); return teach || !m || !isHidden(decodeURIComponent(m[1])); });   // (assignments the teacher hid are not listed)
     rows.sort(function (p, q) { var a = p.fin ? 2 : p.due != null ? 0 : 1, b = q.fin ? 2 : q.due != null ? 0 : 1; return a - b || (a === 0 ? p.due - q.due : 0) || p.n - q.n; });
     return rows;
   }
@@ -16022,7 +16043,7 @@ var ESPIC = {
     return out;
   };
   if (QID === "") qIndex();   // (/q/ with no question: the list of the bank)
-  if (AID === "") aWait(); else if (PREF) setTimeout(aRefresh, 2500);   // (/a/ with an assignment still to fetch, or none)
+  if (AID === "") aWait(); else if (AID) { if (isHidden(PREF || AID) && !(window.AN && AN.user && AN.user.teacher)) aHidden(); setTimeout(aRefresh, 2500); }   // (/a/ with an assignment still to fetch, or none)
   setTimeout(attFlush, 4000);   // (rows left from an earlier visit go once sign-in is back)
   try { dashRender(JSON.parse(localStorage.getItem("an:due") || "{}")); } catch (e) { }   // (the home page: the student dashboard)
   [1500, 4000].forEach(function (t) { setTimeout(function () { if (welcome && window.AN && AN.user && AN.user.teacher) try { dashRender(DASHD || JSON.parse(localStorage.getItem("an:due") || "{}")); } catch (e) { } }, t); });   // (once sign-in is known: a teacher's heading links to the builder)
