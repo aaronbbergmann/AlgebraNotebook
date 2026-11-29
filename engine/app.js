@@ -5506,7 +5506,21 @@
   var lvSeen = {};
   function lvId(l) { return progKey() + "|" + [l[0], l[1], l[2], l[4] || 1].join(","); }
   function lvMark() { var nw = []; LEVELS.forEach(function (l) { var id = lvId(l); if (!lvSeen[id] && lvDone(l)) { lvSeen[id] = 1; nw.push(l); } }); return nw; }
-  function loadProg() { try { prog = JSON.parse(localStorage.getItem(progKey()) || "{}") || {}; } catch (e) { prog = {}; } lvMark(); }   // (what is already earned is never celebrated)
+  function loadProg() { try { prog = JSON.parse(localStorage.getItem(progKey()) || "{}") || {}; } catch (e) { prog = {}; } if (progRemap()) try { localStorage.setItem(progKey(), JSON.stringify(prog)); } catch (e) { } lvMark(); }   // (quietly: not a new change, so no new "last worked on" time)
+  // an assignment's stars are kept by question place (0:demo, 1:solo …); prog._ord remembers the order they were earned in, so when the teacher moves,
+  // adds or removes questions in the builder, each question's stars move with it (older progress: the order of the activity the preset came from)
+  function asgSigs(items) { return items.map(function (it) { return [it.qid, it.act, it.lesson, it.subx ? 1 : 0].join(":"); }); }
+  function progRemap() {
+    var B = rev && BUILT[rev]; if (!B || !B.asg || !B.items) return false;
+    var cur = asgSigs(B.items), base = prog._ord, ch = false;
+    if (!Array.isArray(base)) { var m = /^P-(.+)$/.exec(B.asg), pr = m ? presetRec(m[1]) : null; base = pr ? asgSigs(asgItems(pr)) : cur; ch = true; }
+    if (base.join("|") !== cur.join("|")) {
+      var used = {}, map = base.map(function (sg) { for (var j = 0; j < cur.length; j++) if (!used[j] && cur[j] === sg) { used[j] = 1; return j; } return -1; }), np = {};
+      Object.keys(prog).forEach(function (k) { var mm = /^(\d+)(:.*)$/.exec(k); if (!mm) { np[k] = prog[k]; return; } var j = map[+mm[1]]; if (j != null && j >= 0) np[j + mm[2]] = prog[k]; });
+      prog = np; ch = true;
+    }
+    prog._ord = cur; return ch;
+  }   // (what is already earned is never celebrated)
   loadProg();
   // ---- Reviews (RevT1, RevQ2): each question runs an exercise of an original activity.  origCtx finds where that exercise's own progress is saved
   function origCtx(it) {
@@ -16035,7 +16049,7 @@ var ESPIC = {
       var T = rd("algebraProgress:time"); Object.keys(T).forEach(function (id) { if (out[id] || (BUILT[id] && BUILT[id].review)) out["_t:" + id] = +T[id] || 0; }); var D0 = rd("algebraProgress:done"); Object.keys(D0).forEach(function (id) { if (out[id] || (BUILT[id] && BUILT[id].review)) out["_d:" + id] = +D0[id] || 0; });   // (when each activity first reached 5 stars)   // when each activity last changed (a number: the Sheet script passes it by)
       Object.keys(localStorage).forEach(function (k) {   // (assignments: A:<id>, each question "1. Title" with its percent, as the activities)
         if (k.indexOf("algebraProgress:A:") !== 0) return; var id = k.slice(18), rec = asgRecOf(id); if (!rec) return;
-        BUILT["SUMA"] = { review: true, asg: id, like: rec.like, levels: [], top: 0, items: asgItems(rec) }; rev = "SUMA"; var rl = revLevels(), ex = {}; prog = rd(k);
+        BUILT["SUMA"] = { review: true, asg: id, like: rec.like, levels: [], top: 0, items: asgItems(rec) }; rev = "SUMA"; var rl = revLevels(), ex = {}; prog = rd(k); progRemap();
         BUILT.SUMA.items.forEach(function (it, i) { ex[(i + 1) + ". " + (it.full || it.q)] = best(rl, i); }); out["A:" + id] = ex;
         if (T["A:" + id]) out["_t:A:" + id] = +T["A:" + id]; if (D0["A:" + id]) out["_d:A:" + id] = +D0["A:" + id];
       });

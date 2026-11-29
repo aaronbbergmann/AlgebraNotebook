@@ -95,6 +95,8 @@ def pages():
     # the assignment builder (teacher/build/): its own page, with every bank file (step 6)
     if os.path.exists(os.path.join(ROOT, "engine/build.html")):
         out["teacher/build/index.html"] = rd("engine/build.html").replace("<!--BANK_JS-->", "".join('<script src="../../bank/%s?v=%s"></script>' % (f, v) for f in bank))
+    # Class Progress (teacher/, not built from the engine) loads the bank the same way, for each assignment's question names
+    out["teacher/bank.js"] = "// Written by tools/build_pages.py: loads every bank file (question titles for Class Progress). Do not edit.\n" + "".join('document.write(\'<script src="../bank/%s?v=%s"><\\/script>\');\n' % (f, v) for f in bank)
     return out
 
 

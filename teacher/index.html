@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function(){var p=location.pathname.replace(/index\.html$/i,"").replace(/\/+$/,"").split("/").pop().toLowerCase();document.write('<script src="'+(p===""||p==="algebranotebook"?"":"../")+'auth.js"><\/script>')})()</script>
 <script src="gc.js"></script>
+<script src="bank.js"></script>
 <title>Class Progress</title>
 <link rel="icon" href="../favicon.ico" sizes="any">
 <style>
@@ -80,6 +81,10 @@
   function msg(t) { $("wrap").innerHTML = '<div class="msg">' + esc(t) + "</div>"; }
 
   var ASG = {}, OPENA = null;   // the teacher's assignments by column (A:<id>), and the assignment whose questions are shown
+  function itemName(it) {   // a question's name, as the student sees it (its own name, or the bank's title and the exercise it runs)
+    if (it.name) return it.name; var d = (window.AN_BANK || {})[it.q], v = ((window.AN_QPLACE || {})[it.q] || [])[it.v || 0] || [];
+    return d ? d.title + (v[3] ? ": " + v[3] : "") : it.q;
+  }
   function aName(a) { return ASG[a] ? ASG[a].abbr : a.replace(/^A:/, ""); }
   function load() {
     if (!window.AN || !AN.enabled) return msg("Google sign-in is not switched on yet (auth.js needs its client ID and server address).");
@@ -104,6 +109,19 @@
             d[pa] = m; ["_d:", "_t:"].forEach(function (p) { if (d[p + ac] && !d[p + pa]) d[p + pa] = d[p + ac]; });
           });
           delete seen[ac];
+        });
+        // each assignment shows every question it has now, in its order (students' stars are kept by place: "1. …", "2. …"); a question nobody has opened yet shows –
+        Object.keys(ASG).forEach(function (a) {
+          var its = ASG[a].items || []; if (!its.length) return; var names = its.map(function (it, i) { return (i + 1) + ". " + itemName(it); });
+          rows.forEach(function (r) {
+            var d = r.detail || {}, old = d[a]; if (!old) return; var m = {};
+            var bare = function (n) { return String(n).replace(/^\d+\.\s*/, "").toLowerCase(); }, B = names.map(bare), used = {};
+            Object.keys(old).forEach(function (k) {   // (by name first, so a question moved in the builder keeps its stars; else by place)
+              var b = bare(k), i = B.indexOf(b); if (i < 0) i = B.findIndex(function (x, j) { return !used[j] && b && (x.indexOf(b) >= 0 || b.indexOf(x) >= 0); }); if (i < 0) i = parseInt(k, 10) - 1;
+              if (i >= 0 && i < names.length) { used[i] = 1; m[names[i]] = Math.max(m[names[i]] || 0, +old[k] || 0); }
+            });
+            names.forEach(function (n) { if (!(n in m)) m[n] = 0; }); d[a] = m;
+          });
         });
         var isA = function (a) { return a.indexOf("A:") === 0; }, aT = function (a) { return ASG[a] && ASG[a].created || ""; };
         var ORD = ORDER.map(function (a) { return ASG["A:P-" + a] ? "A:P-" + a : a; });   // (a converted activity keeps its place in the order)
@@ -167,7 +185,7 @@
   function slug(a) { return String(a).toLowerCase().replace(/\./g, "-").replace(/\s+/g, ""); }
   function qNames(a) { var o = {}; rows.forEach(function (r) { Object.keys((r.detail || {})[a] || {}).forEach(function (n) { o[n] = 1; }); }); return Object.keys(o).sort(function (x, y) { return parseInt(x, 10) - parseInt(y, 10); }); }
   function drawA() {   // one assignment: a column per question, each cell that question's stars (a finished question is 5.0)
-    var a = OPENA, rec = ASG[a] || {}, id = a.slice(2), qs = qNames(a), q = $("q").value.trim().toLowerCase(), site = location.href.replace(/teacher\/.*$/, "");
+    var a = OPENA, rec = ASG[a] || {}, id = a.slice(2), qs = (rec.items || []).length ? rec.items.map(function (it, i) { return (i + 1) + ". " + itemName(it); }) : qNames(a), q = $("q").value.trim().toLowerCase(), site = location.href.replace(/teacher\/.*$/, "");
     var list = rows.filter(function (r) { return !q || (r.name + " " + r.email).toLowerCase().indexOf(q) >= 0; }).sort(function (x, y) { return lastFirst(x) < lastFirst(y) ? -1 : 1; });
     var h = "<div style=\"padding:10px 12px;display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line)\"><a href=\"#\" id=\"backA\">← All assignments</a><b>" + esc(rec.abbr || id) + "</b><span class=\"sub\">" + esc(rec.title || "") + (due[a] ? " · due " + esc(dueText(due[a], true)) : "") + "</span>" +
       "<a href=\"" + esc(site + "a/?id=" + encodeURIComponent(id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\">View as student</a><a href=\"" + esc(site + "teacher/build/") + "\">Edit in the builder</a></div>";
