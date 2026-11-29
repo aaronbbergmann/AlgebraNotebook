@@ -18,7 +18,8 @@
   input[type=search] { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 180px; }
   button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; }
   button:hover { border-color: #bbb; }
-  button.ic { padding: 5px 8px; line-height: 0; } button.ic svg { width: 18px; height: 18px; }
+  button.ic { padding: 5px 8px; line-height: 0; }
+  a.btnL { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); text-decoration: none; } a.btnL:hover { border-color: #bbb; } button.ic svg { width: 18px; height: 18px; }
   .wrap { overflow: auto; margin: 0 16px 24px; border: 1px solid var(--line); border-radius: 10px; max-height: calc(100vh - 110px); width: fit-content; max-width: calc(100% - 32px); }
   table { border-collapse: separate; border-spacing: 0; }
   th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
@@ -81,6 +82,7 @@
   function msg(t) { $("wrap").innerHTML = '<div class="msg">' + esc(t) + "</div>"; }
 
   var ASG = {}, OPENA = null;   // the teacher's assignments by column (A:<id>), and the assignment whose questions are shown
+  var IC_EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;vertical-align:-5px"><circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14c1.2-1 2.8-1 4 0M3 14l1.5-6.5L7 6M21 14l-1.5-6.5L17 6"/></svg>';   // (glasses, as in the builder)
   function itemName(it) {   // a question's name, as the student sees it (its own name, or the bank's title and the exercise it runs)
     if (it.name) return it.name; var d = (window.AN_BANK || {})[it.q], v = ((window.AN_QPLACE || {})[it.q] || [])[it.v || 0] || [];
     return d ? d.title + (v[3] ? ": " + v[3] : "") : it.q;
@@ -188,7 +190,7 @@
     var a = OPENA, rec = ASG[a] || {}, id = a.slice(2), qs = (rec.items || []).length ? rec.items.map(function (it, i) { return (i + 1) + ". " + itemName(it); }) : qNames(a), q = $("q").value.trim().toLowerCase(), site = location.href.replace(/teacher\/.*$/, "");
     var list = rows.filter(function (r) { return !q || (r.name + " " + r.email).toLowerCase().indexOf(q) >= 0; }).sort(function (x, y) { return lastFirst(x) < lastFirst(y) ? -1 : 1; });
     var h = "<div style=\"padding:10px 12px;display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line)\"><a href=\"#\" id=\"backA\">← All assignments</a><b>" + esc(rec.abbr || id) + "</b><span class=\"sub\">" + esc(rec.title || "") + (due[a] ? " · due " + esc(dueText(due[a], true)) : "") + "</span>" +
-      "<a href=\"" + esc(site + "a/?id=" + encodeURIComponent(id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\">View as student</a><a href=\"" + esc(site + "teacher/build/") + "\">Edit in the builder</a></div>";
+      "<a href=\"" + esc(site + "a/?id=" + encodeURIComponent(id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" class=\"btnL\" title=\"View as student: open it as a student meets it (your own progress, with Reset progress)\">" + IC_EYE + " View as student</a><a href=\"" + esc(site + "teacher/build/") + "\">Edit in the builder</a></div>";
     if (!qs.length) { $("wrap").innerHTML = h + "<div class=\"msg\">No student has started this assignment yet.</div>"; return; }
     h += "<table><thead><tr><th>Student</th><th>Overall</th>" + qs.map(function (n) { return "<th class=\"ac\" title=\"" + esc(n) + "\">" + esc(n.length > 28 ? n.slice(0, 27) + "…" : n) + "</th>"; }).join("") + "</tr></thead><tbody>";
     list.forEach(function (r) {
