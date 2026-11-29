@@ -19,13 +19,14 @@
   button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; }
   button:hover { border-color: #bbb; } button:disabled { opacity: .55; cursor: default; }
   button.pri { background: var(--plum); color: #fff; border-color: var(--plum); }
+  a.btnL { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); text-decoration: none; } a.btnL:hover { border-color: #bbb; }
   button.ic { padding: 5px 8px; line-height: 0; } button.ic svg { width: 18px; height: 18px; }
   input, select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
   .wrap { max-width: 1360px; padding: 8px 16px 32px; }
   .bar { display: flex; gap: 10px; align-items: center; margin: 4px 0 10px; }
   .list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .row { border-bottom: 1px solid var(--line); } .row:last-child { border-bottom: 0; }
-  .rh, .thd { display: grid; grid-template-columns: 6.5rem minmax(18rem, 1fr) 21rem 5.5rem 5.5rem 3rem 8.5rem; gap: 4px 12px; padding: 10px 14px; cursor: pointer; align-items: center; }
+  .rh, .thd { display: grid; grid-template-columns: 6.5rem minmax(18rem, 1fr) 21rem 5.5rem 5.5rem 4.5rem; gap: 4px 12px; padding: 10px 14px; cursor: pointer; align-items: center; }
   .thd { cursor: default; padding-top: 8px; padding-bottom: 6px; color: var(--muted); font-size: .85em; font-weight: 600; border-bottom: 1px solid var(--line); }
   .rh .c { color: var(--muted); font-size: .9em; } .rh .ab { font-weight: 700; } .rh input { width: 100%; box-sizing: border-box; }
   .rh input.ab { font-weight: 700; } .acts { justify-content: flex-end; }
@@ -104,6 +105,7 @@
   var B = window.AN_BANK || {}, P = window.AN_QPLACE || {}, MINE = [], CLS = [], SEL = null, cur = null, editName = false;
   var SITE = location.href.replace(/teacher\/build\/.*$/, "");
   var IC_GC = '<img src="https://ssl.gstatic.com/classroom/favicon.png" alt="" width="18" height="18" style="display:block" onerror="this.outerHTML=this.dataset.f" data-f="<svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;><rect x=&quot;2&quot; y=&quot;4&quot; width=&quot;20&quot; height=&quot;15&quot; rx=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;4&quot; y=&quot;6&quot; width=&quot;16&quot; height=&quot;11&quot; rx=&quot;1&quot; fill=&quot;#fff&quot;/><circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><path d=&quot;M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;9&quot; y=&quot;19&quot; width=&quot;6&quot; height=&quot;2&quot; fill=&quot;#1e8e3e&quot;/></svg>">';   // (Google Classroom's own icon; the drawn one if it cannot load)
+  var IC_EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;vertical-align:-5px"><circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14c1.2-1 2.8-1 4 0M3 14l1.5-6.5L7 6M21 14l-1.5-6.5L17 6"/></svg>';   // (glasses)
   var IC_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function sec(id) { return id.split("-")[0]; }
@@ -160,25 +162,27 @@
   function draw() {
     var L = rows();
     if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">No assignments yet. Click New assignment.</div>"; return; }
-    $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span title=\"Visible? Students see only the assignments that are visible. Untick one to hide it from students for now.\">Visible?</span><span></span></div>" + L.map(function (a) {
+    $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span title=\"Visible? Students see only the assignments that are visible. Untick one to hide it from students for now.\">Visible?</span></div>" + L.map(function (a) {
       var key = a ? a.id : "new", on = SEL === key, c = on ? cur : a ? fromRec(a) : blank(), d = dueOf(c), cells;
       if (on) cells = "<input class=\"ab\" id=\"abbr\" value=\"" + esc(c.abbr) + "\" placeholder=\"2.4A\" aria-label=\"Abbreviation\"><input id=\"title\" value=\"" + esc(c.title) + "\" placeholder=\"Modeling with Quadratic Functions\" aria-label=\"Name\">" +
         "<span class=\"dueC\" id=\"dueCell\"></span>" +
         "<span class=\"c\" id=\"nQ\">" + c.items.length + "</span><input id=\"pts\" type=\"number\" min=\"1\" max=\"1000\" value=\"" + esc(c.points) + "\" aria-label=\"Points\" title=\"Its full stars are worth this many points in Google Classroom\">";
       else cells = "<span class=\"ab\">" + esc(c.abbr || "New") + "</span><span>" + esc(c.title || "") + "</span><span class=\"c\">" + (d ? esc(fmtT(d)) : "–") + "</span><span class=\"c\">" + c.items.length + "</span><span class=\"c\">" + c.points + "</span>";
-      var acts = on && a ? "<button data-ln title=\"Copy the students' link\">Copy link</button>" + ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GC + "</button>" : "") +
-        "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button>" : "";
       var show = a ? "<label class=\"shw\" title=\"" + (a.hidden ? "Not visible to students. Tick to make it visible to them." : "Visible to students. Untick to hide it from them for now (their work is kept).") + "\"><input type=\"checkbox\" data-show=\"" + esc(a.id) + "\"" + (a.hidden ? "" : " checked") + " aria-label=\"Visible to students?\"></label>" : "<span></span>";
-      return "<div class=\"row" + (on ? " on" : "") + (a && a.hidden ? " hid" : "") + "\" data-key=\"" + esc(key) + "\"><div class=\"rh\">" + cells + show + "<div class=\"acts\">" + acts + "</div></div>" + (on ? editorHTML() : "") + "</div>";
+      return "<div class=\"row" + (on ? " on" : "") + (a && a.hidden ? " hid" : "") + "\" data-key=\"" + esc(key) + "\"><div class=\"rh\">" + cells + show + "</div>" + (on ? editorHTML(a) : "") + "</div>";
     }).join("");
     if (cur) { drawItems(); drawCls(); drawDue(); }
     if (SEL === "new" && $("abbr") && !cur.abbr) setTimeout(function () { $("abbr").focus(); }, 0);
   }
-  function editorHTML() {
+  function editorHTML(a) {
     return "<div class=\"ed\">" +
       "<div class=\"field\"><div id=\"cls\"></div></div>" +
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ul class=\"items\" id=\"items\"></ul></div>" +
-      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button" + (cur.dirty ? " class=\"pri\"" : " disabled") + " id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\"" + (cur.dirty ? "" : " class=\"pri\"") + ">" + (cur.dirty ? "Discard Changes" : "Close") + "</button><span class=\"note\" id=\"edMsg\"></span></div></div>";
+      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button" + (cur.dirty ? " class=\"pri\"" : " disabled") + " id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\"" + (cur.dirty ? "" : " class=\"pri\"") + ">" + (cur.dirty ? "Discard Changes" : "Close") + "</button><span class=\"note\" id=\"edMsg\"></span>" +
+        (a ? "<span class=\"acts\" style=\"margin-left:auto\"><button data-ln title=\"Copy the students' link\">Copy link</button>" +
+          "<a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student: open it as a student meets it (your own progress, with Reset progress)\">" + IC_EYE + " View as student</a>" +
+          ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GC + "</button>" : "") +
+          "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button></span>" : "") + "</div></div>";
   }
   function select(key) {
     if (SEL === key) return;
