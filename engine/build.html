@@ -160,7 +160,7 @@
   function draw() {
     var L = rows();
     if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">No assignments yet. Click New assignment.</div>"; return; }
-    $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span title=\"Students see only the assignments that are shown. Untick to hide one from students for now.\">Show</span><span></span></div>" + L.map(function (a) {
+    $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span title=\"Visible? Students see only the assignments that are visible. Untick one to hide it from students for now.\">Visible?</span><span></span></div>" + L.map(function (a) {
       var key = a ? a.id : "new", on = SEL === key, c = on ? cur : a ? fromRec(a) : blank(), d = dueOf(c), cells;
       if (on) cells = "<input class=\"ab\" id=\"abbr\" value=\"" + esc(c.abbr) + "\" placeholder=\"2.4A\" aria-label=\"Abbreviation\"><input id=\"title\" value=\"" + esc(c.title) + "\" placeholder=\"Modeling with Quadratic Functions\" aria-label=\"Name\">" +
         "<span class=\"dueC\" id=\"dueCell\"></span>" +
@@ -168,7 +168,7 @@
       else cells = "<span class=\"ab\">" + esc(c.abbr || "New") + "</span><span>" + esc(c.title || "") + "</span><span class=\"c\">" + (d ? esc(fmtT(d)) : "–") + "</span><span class=\"c\">" + c.items.length + "</span><span class=\"c\">" + c.points + "</span>";
       var acts = on && a ? "<button data-ln title=\"Copy the students' link\">Copy link</button>" + ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GC + "</button>" : "") +
         "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button>" : "";
-      var show = a ? "<label class=\"shw\" title=\"" + (a.hidden ? "Hidden from students. Tick to show it to them." : "Shown to students. Untick to hide it from them for now (their work is kept).") + "\"><input type=\"checkbox\" data-show=\"" + esc(a.id) + "\"" + (a.hidden ? "" : " checked") + " aria-label=\"Show to students\"></label>" : "<span></span>";
+      var show = a ? "<label class=\"shw\" title=\"" + (a.hidden ? "Not visible to students. Tick to make it visible to them." : "Visible to students. Untick to hide it from them for now (their work is kept).") + "\"><input type=\"checkbox\" data-show=\"" + esc(a.id) + "\"" + (a.hidden ? "" : " checked") + " aria-label=\"Visible to students?\"></label>" : "<span></span>";
       return "<div class=\"row" + (on ? " on" : "") + (a && a.hidden ? " hid" : "") + "\" data-key=\"" + esc(key) + "\"><div class=\"rh\">" + cells + show + "<div class=\"acts\">" + acts + "</div></div>" + (on ? editorHTML() : "") + "</div>";
     }).join("");
     if (cur) { drawItems(); drawCls(); drawDue(); }
@@ -277,7 +277,7 @@
   $("mine").addEventListener("change", function (e) {   // Show: at once, for any row
     var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-show")) return; e.stopImmediatePropagation();
     var id = t.getAttribute("data-show"), a = MINE.filter(function (x) { return x.id === id; })[0], hid = !t.checked; if (!a) return;
-    t.disabled = true; AN.api("setHidden", { id: id, hidden: hid }).then(function () { a.hidden = hid; if (cur && cur.id === id) cur.hidden = hid; say(a.abbr + (hid ? " is hidden from students." : " is shown to students.")); }).catch(function (er) { t.checked = !hid; say(er.message || "Could not change it.", true); }).then(function () { t.disabled = false; var r = t.closest(".row"); if (r) r.classList.toggle("hid", !!a.hidden); var l = t.closest(".shw"); if (l) l.title = a.hidden ? "Hidden from students. Tick to show it to them." : "Shown to students. Untick to hide it from them for now (their work is kept)."; });
+    t.disabled = true; AN.api("setHidden", { id: id, hidden: hid }).then(function () { a.hidden = hid; if (cur && cur.id === id) cur.hidden = hid; say(a.abbr + (hid ? " is hidden from students." : " is visible to students.")); }).catch(function (er) { t.checked = !hid; say(er.message || "Could not change it.", true); }).then(function () { t.disabled = false; var r = t.closest(".row"); if (r) r.classList.toggle("hid", !!a.hidden); var l = t.closest(".shw"); if (l) l.title = a.hidden ? "Not visible to students. Tick to make it visible to them." : "Visible to students. Untick to hide it from them for now (their work is kept)."; });
   }, true);
   $("mine").addEventListener("change", function (e) {
     var t = e.target; if (!cur) return; if (t.closest(".row.on") && !(t.dataset.topic && t.value === "#again") && !(t.id === "dueSel" && t.value === "#import")) dirty();
