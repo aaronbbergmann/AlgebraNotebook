@@ -10,10 +10,10 @@
   tiers: [0, 1, 2],
   modes: ["demo", "sequence", "solo"],
   engine: "word",
-  writeRounds: 2,
+  writeRounds: 1,
   showWork: "QWA",
   patterns: {"sequence": "Try Another", "solo": "Submit"},
-  version: 2,
+  version: 3,
   build: function () {
     var C2S244 = [
       { pic: "car", s: "The table shows the fuel efficiency " + c2Y + " (in miles per gallon) of a car at different speeds " + c2X + " (in miles per hour).", xn: "Speed (mi/h)", yn: "Fuel efficiency (mi/gal)", xs: [20, 24, 30, 36, 40, 45, 50, 56, 60, 70], up: false, vx: [46, 52], vy: [24, 32], wide: 0.012, ask: "max", what: "best gas mileage", u: "miles per gallon", xw: "speed", xu: "miles per hour", yw: "fuel efficiency", q: ["vx", "vy"] },

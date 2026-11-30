@@ -33,7 +33,8 @@ const EXP = JSON.parse(fs.readFileSync(path.join(ROOT, 'migration/backup-2026-11
         const PL = levelsNow().filter(l => String(l[0]) === String(kk)).map(l => [l[1], l[2], l[4] || 1].join("/")); view = sv[0]; act = sv[1]; rev = sv[2];
         if (JSON.stringify(L) !== JSON.stringify(PL)) add(ab, e.name + ": levels " + L.join(" ") + " are not the activity page's " + PL.join(" "));
         const EL = (e.levels || []).map(l => [l.mode, l.percent, l.round || 1].join("/"));
-        if (it.act !== '1.4D' && EL.length && JSON.stringify(L) !== JSON.stringify(EL)) add(ab, e.name + ": levels " + L.join(" ") + " are not the export's " + EL.join(" "));
+        const KEPT = { "2.4B|Regression": 1 };   // (changed on purpose since the export: 2.4B Quadratic Regression needs one round of Write, 2026-11-30)
+        if (it.act !== '1.4D' && EL.length && !KEPT[ab + "|" + e.name] && JSON.stringify(L) !== JSON.stringify(EL)) add(ab, e.name + ": levels " + L.join(" ") + " are not the export's " + EL.join(" "));
       });
     });
     (EXP.reviews || []).forEach(r => {

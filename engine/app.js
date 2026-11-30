@@ -5263,6 +5263,14 @@
   BUILT["2.4"].levels = BUILT["2.4"].levels.filter(function (l) { return !(l[0] === 4 && l[1] === "solo" && l[4] === 3); }).map(function (l) { return l[0] === 4 && l[1] === "solo" ? (l[4] === 2 ? [4, "solo", 100, "Write Mode, 2nd round", 2] : [4, "solo", 70, "Write Mode"]) : l; });   // (2.4B Regression: two rounds of Write, not three)
   BUILT["2.4"].levels = BUILT["2.4"].levels.filter(function (l) { return !(l[0] >= 5 && l[1] === "solo" && l[4] === 3); }).map(function (l) { return l[0] >= 5 && l[1] === "solo" ? (l[4] === 2 ? [l[0], "solo", 100, "Write Mode, 2nd round", 2] : [l[0], "solo", 70, "Write Mode"]) : l; });   // (the equation and expression exercises, 3-Step Equations, Box Method, Square Roots, Distributing: two rounds of Write)
   BUILT["2.4"].levels = BUILT["2.4"].levels.filter(function (l) { return !(l[0] <= 2 && l[4] > 1); }).map(function (l) { return l[0] <= 2 && l[1] === "solo" ? [l[0], "solo", 100, "Write Mode"] : l; });   // (2.4A Vertex & Point, Intercepts: one round of Write)
+  // a bank question with writeRounds: 1 needs one round of Write wherever it runs (its first Write round is then worth 100%): 2.4B Quadratic Regression
+  Object.keys(window.AN_BANK || {}).forEach(function (id) {
+    if (AN_BANK[id].writeRounds !== 1) return;
+    ((window.AN_QPLACE || {})[id] || []).forEach(function (pl) {
+      var B = BUILT[pl[0]]; if (!B || !B.levels) return; var same = function (l) { return String(l[0]) === String(pl[1]); };
+      B.levels = B.levels.filter(function (l) { return !(same(l) && l[1] === "solo" && l[4] > 1); }).map(function (l) { return same(l) && l[1] === "solo" ? [l[0], "solo", 100, "Write Mode"] : l; });
+    });
+  });
   // 2.4A exercises 5 to 7 run on Play Solve's pane (3-step linear equations, multiplying binomials with the box, simplifying square roots): while one of them is open
   // the activity is a solver, not a quiz, so everything that asks BUILT[act].solver or .quiz follows the exercise
   Object.defineProperty(BUILT["2.4"], "quiz", { get: function () { return !svL(); }, configurable: true });
