@@ -40,7 +40,7 @@
   .field { display: grid; gap: 4px; margin: 10px 0; } .field > label, .lab { font-weight: 600; } .h { color: var(--muted); font-size: .9em; }
   .qhead { display: flex; align-items: center; gap: 10px; }
   ul.items { margin: 6px 0 4px; padding-left: 0; list-style: none; } ul.items li { padding: 6px 0; border-bottom: 1px solid var(--line); }
-  ul.items .it { display: flex; gap: 6px; align-items: center; justify-content: space-between; } ul.items .it span { flex: 1; } ul.items .ref { color: var(--muted); margin-right: .4em; }
+  ul.items .it { display: flex; gap: 6px; align-items: center; } ul.items .it > span { flex: 1; margin-left: 6px; } ul.items .ref { color: var(--muted); margin-right: .4em; }
   ul.items button { padding: 2px 8px; }
   .empty { color: var(--muted); padding: 8px 0; }
   .note { margin: 8px 0 0; color: var(--muted); } .note.bad { color: #8a1c1c; }
@@ -240,7 +240,7 @@
   function drawItems() {
     if (!cur || !$("items")) return; var L = cur.items; setTimeout(updRow, 0);
     $("items").innerHTML = L.length ? L.map(function (it, i) {
-      return "<li><div class=\"it\"><span><span class=\"ref\">" + esc(refOf(it.q)) + "</span>" + esc(label(it)) + "</span><button data-up=\"" + i + "\" aria-label=\"Move up\"" + (i ? "" : " disabled") + ">↑</button><button data-dn=\"" + i + "\" aria-label=\"Move down\"" + (i < L.length - 1 ? "" : " disabled") + ">↓</button><button data-rm=\"" + i + "\" aria-label=\"Remove\">✕</button></div></li>";
+      return "<li><div class=\"it\"><button data-up=\"" + i + "\" aria-label=\"Move up\"" + (i ? "" : " disabled") + ">↑</button><button data-dn=\"" + i + "\" aria-label=\"Move down\"" + (i < L.length - 1 ? "" : " disabled") + ">↓</button><button data-rm=\"" + i + "\" aria-label=\"Remove\">✕</button><span><span class=\"ref\">" + esc(refOf(it.q)) + "</span>" + esc(label(it)) + "</span></div></li>";
     }).join("") : "<div class=\"empty\">No questions yet: click Add.</div>";
   }
 
