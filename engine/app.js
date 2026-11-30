@@ -5628,7 +5628,8 @@
     var nw = lvMark().filter(function (l) { return !lvSkip(l); }); if (!nw.length || DNX) return;
     var top = nw.reduce(function (a, l) { return l[2] > a[2] ? l : a; });
     var s10 = stars10(), was = progKey() in starsSeen ? starsSeen[progKey()] : s10; starsSeen[progKey()] = s10;
-    partyShow(cheer(), top[3], { s10: s10, from: Math.min(was, s10) });
+    var done = rev && BUILT[rev] && BUILT[rev].asg && s10 >= 50 && was < 50;   // (an assignment just reached 5 stars)
+    partyShow(done ? "Assignment completed!" : cheer(), top[3], { s10: s10, from: Math.min(was, s10) });
   }
   function openProg() {
     var s10 = stars10(), ks = exKeys(), W = starW(ks.length), h = "<h2 id=\"progT\">" + (rev || view || shortOf(act)) + " Progress</h2><div class=\"progStars\">" + starsHTML(s10, 34) + "<span class=\"progN\">" + starTxt(s10) + " <small>of 5.0 stars</small></span></div>", last = rev ? -1 : 0;
