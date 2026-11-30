@@ -240,6 +240,11 @@
     }
   });
 
+  document.addEventListener("click", function (e) {   // a click outside the editor closes it, when nothing has changed
+    if (!cur || cur.dirty || !SEL || !e.target.isConnected) return;
+    if (e.target.closest("#mine, .ov, .bar, #anOutDlg, #anChip, #distBox, .dueM")) return;
+    SEL = null; cur = null; draw();
+  });
   $("mine").addEventListener("input", function (e) { edMsg(""); if (e.target.closest(".row.on")) dirty(); });
   function updRow() { if (!cur) return; if ($("nQ")) $("nQ").textContent = cur.items.length; var d = $("dueCell"); if (d && !d.contains(document.activeElement)) drawDue(); }   // (the open row follows the details)
   function drawItems() {
