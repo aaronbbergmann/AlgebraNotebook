@@ -911,8 +911,8 @@
       }
       var pwE = el.querySelector(".exPw"); if (pwE) { pwE.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); pwE.addEventListener("click", function (e) { e.stopPropagation(); if (!EXP.ask) exPw(i, false); }); }
       var kEl = el.querySelector(":scope > .exK");
-      if (kEl && !EXP.grp) kEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; drag(e, kEl, null, function (t) { exFactor(i, +t.dataset.drop.slice(3)); }, "ex:"); });
-      el.addEventListener("pointerdown", function (e) { if (EXP.ask) return; drag(e, el, its[i].k === "g" ? function () { exDistribute(i); } : its[i].k === "r" || its[i].mf ? function () { if (EXP.mfHit || (its[i].mf && its[i].k !== "r")) exMfDo(i); else exRadSimp(i, 0, EXP.rfHit); } : null, function (t) { var dd = t.dataset.drop; if (dd.indexOf("fm:") === 0) fmPlace(dd.slice(3), i); else if (dd.indexOf("gb:") === 0) grPlace(+dd.slice(3), i); else exDrop(i, +dd.slice(3)); }, EXP.grp ? ["ex:", "gb:", "fm:"] : ["ex:", "fm:"], function (dx, dy) { if (fmUp(null, i, dx, dy)) return; if (EXP.grp && !FM) grShow(); }, function (t, ev) { if (!t && fmAbove(null, i, ev)) return; if (EXP.grp) grEnd(t, ev); }); });
+      if (kEl && !EXP.grp) kEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; drag(e, kEl, null, function (t) { exFactor(i, +t.dataset.drop.slice(3)); }, "ex:", null, function (t, ev) { if (!t) fbDown(i, ev); }); });   // (dragged down, below the expression: the factor box)
+      el.addEventListener("pointerdown", function (e) { if (EXP.ask) return; drag(e, el, its[i].k === "g" ? function () { exDistribute(i); } : its[i].k === "r" || its[i].mf ? function () { if (EXP.mfHit || (its[i].mf && its[i].k !== "r")) exMfDo(i); else exRadSimp(i, 0, EXP.rfHit); } : null, function (t) { var dd = t.dataset.drop; if (dd.indexOf("fm:") === 0) fmPlace(dd.slice(3), i); else if (dd.indexOf("gb:") === 0) grPlace(+dd.slice(3), i); else exDrop(i, +dd.slice(3)); }, EXP.grp ? ["ex:", "gb:", "fm:"] : ["ex:", "fm:"], function (dx, dy) { if (fmUp(null, i, dx, dy)) return; if (EXP.grp && !FM) grShow(); }, function (t, ev) { if (!t && fmAbove(null, i, ev)) return; if (!t && fbDown(i, ev)) return; if (EXP.grp) grEnd(t, ev); }); });
     });
   }
   function exPush() { grHide(); hist.push(JSON.stringify(EXP.items)); updUndo(); }
@@ -1126,8 +1126,44 @@
     if (locked || busy || EXP.ask || i === j) return;
     var its = EXP.items, f = facBuild(its[i], its[j], i < j); if (f.err) { note(f.err); return; }
     var n = its.slice(); n[j] = f.group; n.splice(i, 1);
-    if (mode === "calculate") { exAsk("fac", i, j, "Factor out " + f.g + ": " + exSay(exPair(i, j)) + " ="); EXP.ask.f = f; EXP.ask.res = n; $("askIn").placeholder = "e.g. 3(x + 2)"; return; }
+    if (mode === "calculate") { fbOpen(f, n, exPair(i, j)); return; }   // (Calculate: the 1 x 2 factor box, filled in by the student)
     exSet(n, f.msg, f.show);
+  }
+  // ---- the factor box (factoring out the GCF of two terms): a 1 x 2 box with the terms inside. Calculate: the student types the factor on the left and what
+  // is left of each term on top (each box checked as it is typed: a right one stays, a wrong one is an error and clears); other modes: it fills itself in.
+  // A term dragged downward, below the expression, opens it too (as the box opens for multiplying and the 2 x 2 box for factoring trinomials)
+  function fbDown(i, ev) {
+    if (!EXP || EXP.eq || !EXP.fac || EXP.grp || EXP.ask || locked || !ev) return false;
+    var row = $("exRow"), its = EXP.items; if (!row || ev.clientY <= row.getBoundingClientRect().bottom + 10) return false;
+    if (its.length !== 2 || its.some(function (t) { return t.k === "g"; })) return false;
+    var xi = facCoef(its[i]) ? i : facCoef(its[1 - i]) ? 1 - i : -1; if (xi < 0) { note("Nothing in front of x to factor out."); return true; }
+    exFactor(xi, 1 - xi); return true;
+  }
+  function fbOpen(f, n, pair) {
+    distHide(); var g = f.group, term = function (t) { return "<span>" + (t.n.n < 0 ? "\u2212" : "") + exTerm(t) + "</span>"; };
+    EXP.ask = { kind: "fbox" };
+    var h = "<div class=\"dgrid\" style=\"grid-template-columns:auto repeat(" + pair.length + ",auto)\"><span></span>" + g.items.map(function (t, j) { return "<span class=\"dtop fbIn\"><input data-fb=\"t" + j + "\" autocomplete=\"off\" aria-label=\"What is left of " + exSay([pair[j]]) + "\"></span>"; }).join("") +
+      "<span class=\"dleft fbIn\"><input data-fb=\"m\" autocomplete=\"off\" aria-label=\"The greatest common factor\"></span>" + pair.map(function (t) { return "<span class=\"dcell\"><span class=\"dp show\">" + term(t) + "</span></span>"; }).join("") + "</div><div class=\"fbMsg\">Type the greatest common factor on the left, then what is left of each term on top.</div>";
+    var el = document.createElement("div"); el.id = "distBox"; el.className = "fbBox"; el.innerHTML = h; document.body.appendChild(el);
+    var st = document.querySelector(".stage").getBoundingClientRect(); el.style.left = (st.left + st.width / 2) + "px"; el.style.bottom = Math.max(10, innerHeight - st.bottom + 14) + "px";
+    distT.push(setTimeout(function () { el.classList.add("on"); }, 20));
+    var want = { m: { k: "c", n: g.m, s: g.m.s } }; g.items.forEach(function (t, j) { want["t" + j] = t; });
+    var key = function (t) { var c = JSON.parse(JSON.stringify(t)); if (c.k === "c" && c.s && !sSig(c.s)) delete c.s; return litKey(c); };
+    var ok = {}, msg = el.querySelector(".fbMsg"), tm = {};
+    var read = function (v) { var r = exParse(String(v).replace(/\u2212/g, "-")); return typeof r === "string" || r.length !== 1 ? null : r[0]; };
+    var judge = function (inp) {
+      var k = inp.dataset.fb, t = read(inp.value); clearTimeout(tm[k]); if (!inp.value.trim() || ok[k]) return;
+      if (!t) return;
+      if (key(t) === key(want[k])) { ok[k] = true; inp.disabled = true; inp.parentNode.classList.add("fbOk"); msg.textContent = ""; msg.className = "fbMsg";
+        if (Object.keys(want).every(function (q) { return ok[q]; })) { distT.push(setTimeout(function () { distHide(); closeAsk(false); if (!wkBox) bxWk(f.show); exSet(n, f.msg); }, 500)); }
+        else { var nx = el.querySelector("input:not(:disabled)"); if (nx) nx.focus(); } return; }
+      EQW++; eqwTa(); msg.className = "fbMsg bad"; msg.textContent = k === "m" ? "Not quite: that is not the greatest common factor" + (facLead(pair) < 0 ? " (the leading coefficient is negative, so take out a negative factor)" : "") + "." : "Not quite: " + exSay([want.m]) + " times that is not " + exSay([pair[+k.slice(1)]]) + "."; inp.value = ""; inp.focus();
+    };
+    [].forEach.call(el.querySelectorAll("input"), function (inp) {
+      inp.addEventListener("input", function () { var k = inp.dataset.fb, t = read(inp.value); clearTimeout(tm[k]); if (t && key(t) === key(want[k])) judge(inp); else tm[k] = setTimeout(function () { judge(inp); }, 1000); });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") judge(inp); e.stopPropagation(); });
+    });
+    setTimeout(function () { var a = el.querySelector("input[data-fb=m]"); if (a && !SIM) a.focus(); }, 60);
   }
   function polyOfTot(tot) {   // totals back into a sum, highest power first
     var deg = function (k) { var d = 0; k.replace(/([a-z])(?:\^(\d+))?/g, function (_, l, e) { d += e ? +e : 1; }); return d; }, ks = Object.keys(tot).filter(function (k) { return tot[k].n !== 0; }).sort(function (a, b) { return deg(b) - deg(a) || (a < b ? -1 : 1); });
