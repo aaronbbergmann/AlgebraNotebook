@@ -397,7 +397,7 @@ function saveAssignment(who, a) {
   if (a.post !== false && cls.length && !BOOK) {   // (another teacher's browser posts, then sends the posts back: setPosts)
     cls.forEach(function (c) {
       try {
-        var body = { title: abbr + ": " + title, description: "Open it in Algebra Notebook. Your stars are your grade (5 stars = " + pts + " points).", workType: "ASSIGNMENT", state: "PUBLISHED", maxPoints: pts,
+        var body = { title: "Algebra Notebook - " + abbr + ": " + title, description: "Open it in Algebra Notebook. Your stars are your grade (5 stars = " + pts + " points).", workType: "ASSIGNMENT", state: "PUBLISHED", maxPoints: pts,
           materials: [{ link: { url: SITE_URL + "a/?id=" + encodeURIComponent(id), title: abbr + " · " + title } }] }, d = due[c] || due.all, dd = d ? classroomDue(d) : null;
         if (dd) { body.dueDate = dd.dueDate; body.dueTime = dd.dueTime; } if (tps[c]) body.topicId = tps[c];
         if (posts[c]) Classroom.Courses.CourseWork.patch({ title: body.title, dueDate: body.dueDate, dueTime: body.dueTime, maxPoints: pts, topicId: tps[c] || null }, c, posts[c], { updateMask: "title,maxPoints,topicId" + (dd ? ",dueDate,dueTime" : "") });

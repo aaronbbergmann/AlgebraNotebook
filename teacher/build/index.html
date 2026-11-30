@@ -19,7 +19,7 @@
   button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; }
   button:hover { border-color: #bbb; } button:disabled { opacity: .55; cursor: default; }
   button.pri { background: var(--plum); color: #fff; border-color: var(--plum); }
-  a.btnL { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); text-decoration: none; } a.btnL:hover { border-color: #bbb; }
+  a.btnL { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); text-decoration: none; } a.btnL:hover { border-color: #bbb; }
   button.ic { padding: 5px 8px; line-height: 0; } button.ic svg { width: 18px; height: 18px; }
   input, select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
   .wrap { max-width: 1360px; padding: 8px 16px 32px; }
@@ -180,7 +180,7 @@
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ul class=\"items\" id=\"items\"></ul></div>" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button" + (cur.dirty ? " class=\"pri\"" : " disabled") + " id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\"" + (cur.dirty ? "" : " class=\"pri\"") + ">" + (cur.dirty ? "Discard Changes" : "Close") + "</button><span class=\"note\" id=\"edMsg\"></span>" +
         (a ? "<span class=\"acts\" style=\"margin-left:auto\"><button data-ln title=\"Copy the students' link\">Copy link</button>" +
-          "<a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student: open it as a student meets it (your own progress, with Reset progress)\">" + IC_EYE + " View as student</a>" +
+          "<a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student\" aria-label=\"View as student\">" + IC_EYE + "</a>" +
           ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GC + "</button>" : "") +
           "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button></span>" : "") + "</div></div>";
   }

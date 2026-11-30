@@ -62,7 +62,7 @@
     },
     // an assignment's post in a class: made, or (with its post id) updated; the post's id comes back
     post: function (course, workId, rec, link) {
-      var d = due((rec.due || {})[course] || (rec.due || {}).all), pts = +rec.points || 5, tp = (rec.topics || {})[course] || "", body = { title: rec.abbr + ": " + rec.title, maxPoints: pts };
+      var d = due((rec.due || {})[course] || (rec.due || {}).all), pts = +rec.points || 5, tp = (rec.topics || {})[course] || "", body = { title: "Algebra Notebook - " + rec.abbr + ": " + rec.title, maxPoints: pts };
       if (d) { body.dueDate = d.dueDate; body.dueTime = d.dueTime; } if (tp) body.topicId = tp;
       if (workId) return call("PATCH", C + "courses/" + course + "/courseWork/" + workId + "?updateMask=title,maxPoints" + (tp ? ",topicId" : "") + (d ? ",dueDate,dueTime" : ""), body).then(function (w) { return w.id || workId; });
       body.description = "Open it in Algebra Notebook. Your stars are your grade (5 stars = " + pts + " points)."; body.workType = "ASSIGNMENT"; body.state = "PUBLISHED";
