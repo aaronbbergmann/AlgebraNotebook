@@ -362,7 +362,7 @@ function asgExtra(r) { var x = {}; try { x = JSON.parse(r[9] || "{}") || {}; } c
 function asgPoints(r) { var p = +asgExtra(r).points; return p > 0 ? p : 5; }   // (an assignment's points in Google Classroom: 5 unless the teacher chose another number)
 function asgRec(r) { var items = [], due = {}; try { items = JSON.parse(r[6] || "[]"); } catch (e) { } try { due = JSON.parse(r[5] || "{}"); } catch (e) { }
   var posts = {}; try { posts = JSON.parse(r[8] || "{}"); } catch (e) { }
-  return { id: String(r[0]), title: String(r[1]), abbr: String(r[2]), owner: String(r[3]), classes: String(r[4]).split(/\s*,\s*/).filter(String), due: due, items: items, created: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ""), posted: Object.keys(posts), posts: posts, points: asgPoints(r), topics: asgExtra(r).topics || {}, hidden: !!asgExtra(r).hidden }; }
+  return { id: String(r[0]), title: String(r[1]), abbr: String(r[2]), owner: String(r[3]), classes: String(r[4]).split(/\s*,\s*/).filter(String), due: due, items: items, created: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ""), posted: Object.keys(posts), posts: posts, points: asgPoints(r), topics: asgExtra(r).topics || {}, hidden: !!asgExtra(r).hidden, post: !asgExtra(r).nopost }; }
 function listAssignments(who) {
   var me = String(who.email).toLowerCase();
   return { assignments: asgRows().rows.filter(function (r) { return String(r[3]).toLowerCase() === me; }).map(asgRec) };
@@ -389,7 +389,7 @@ function saveAssignment(who, a) {
     var due = a.due && typeof a.due === "object" ? a.due : (a.due ? { all: String(a.due) } : {}), cls = (a.classes || []).map(String).filter(String);
     var posts = {}; if (at >= 0) { try { posts = JSON.parse(rows[at][8] || "{}"); } catch (e) { } }
     var pts = Math.max(1, Math.min(1000, Math.round(+a.points || 5))), tps = {}; Object.keys(a.topics || {}).forEach(function (c) { if (cls.indexOf(c) >= 0 && a.topics[c]) tps[c] = String(a.topics[c]); });
-    var row = [id, title, abbr, me, cls.join(", "), JSON.stringify(due), JSON.stringify(items), at >= 0 ? rows[at][7] : new Date(), JSON.stringify(posts), JSON.stringify(a.hidden ? { points: pts, topics: tps, hidden: true } : { points: pts, topics: tps })];
+    var row = [id, title, abbr, me, cls.join(", "), JSON.stringify(due), JSON.stringify(items), at >= 0 ? rows[at][7] : new Date(), JSON.stringify(posts), JSON.stringify((function () { var x = { points: pts, topics: tps }; if (a.hidden) x.hidden = true; if (a.post === false) x.nopost = true; return x; })())];   // (nopost: the teacher chose not to post it in Classroom; the editor remembers)
     if (at >= 0) A.sh.getRange(at + 2, 1, 1, 10).setValues([row]); else { A.sh.getRange(A.sh.getLastRow() + 1, 1, 1, 10).setValues([row]); at = A.sh.getLastRow() - 2; }
   } finally { lock.releaseLock(); }
   // Google Classroom: a post in each chosen class (an assignment out of 5 points, the link, that class's due date); an edit updates the post
