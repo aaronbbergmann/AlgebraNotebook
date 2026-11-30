@@ -77,7 +77,7 @@
 </header>
 <div class="wrap">
   <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span>
-    <span class="flt"><input type="search" id="fq" placeholder="Find an assignment" aria-label="Find an assignment"><label title="Only assignments with a due date: due in the last 7 days or the next 7 days, or made in the last 7 days"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span></div>
+    <span class="flt"><input type="search" id="fq" placeholder="Find an assignment" aria-label="Find an assignment"><label title="Assignments with a due date: those due within 7 days of today (or made in the last 7 days), and at least the 3 due nearest today"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span></div>
   <div class="list" id="mine"><div class="empty" style="padding:10px 14px">Loading…</div></div>
 </div>
 <div class="ov" id="bankOv" hidden>
@@ -164,14 +164,19 @@
   }
   function rows() {   // the list, filtered: Find an assignment, Recent, Visible (the open assignment always stays)
     var f = $("fq").value.trim().toLowerCase(), rc = $("fRecent").checked, vs = $("fVis").checked, now = Date.now(), wk = 7 * 864e5;
+    var dates = function (a) { return Object.keys(a.due || {}).filter(function (k) { return k !== "mine"; }).map(function (k) { return Date.parse(a.due[k]) || 0; }).filter(Boolean); };
+    var near = function (a) { var ds = dates(a); return ds.length ? Math.min.apply(null, ds.map(function (t) { return Math.abs(t - now); })) : Infinity; };   // (how near its due date is to today)
     var L = MINE.filter(function (a) {
       if (a.id === SEL) return true;
       if (f && (a.abbr + " " + a.title).toLowerCase().indexOf(f) < 0) return false;
       if (vs && a.hidden) return false;
-      if (rc) { var ds = Object.keys(a.due || {}).filter(function (k) { return k !== "mine"; }).map(function (k) { return Date.parse(a.due[k]) || 0; }).filter(Boolean), cr = Date.parse(a.created) || 0;
-        if (!ds.length || (!ds.some(function (t) { return Math.abs(t - now) <= wk; }) && !(cr && now - cr <= wk))) return false; }   // (no due date: never Recent)
       return true;
     });
+    if (rc) {   // Recent: assignments with a due date, due within 7 days of today (or made in the last 7 days); at least the 3 whose due dates are nearest today
+      var dated = L.filter(function (a) { return dates(a).length; }), inWk = dated.filter(function (a) { var cr = Date.parse(a.created) || 0; return near(a) <= wk || (cr && now - cr <= wk); });
+      var keep = inWk.length >= 3 ? inWk : dated.slice().sort(function (x, y) { return near(x) - near(y); }).slice(0, 3).concat(inWk).filter(function (a, i, A) { return A.indexOf(a) === i; });
+      L = L.filter(function (a) { return a.id === SEL || keep.indexOf(a) >= 0; });
+    }
     if (SEL === "new") L.unshift(null); return L;
   }
   ["fRecent", "fVis"].forEach(function (id) { try { $(id).checked = localStorage.getItem("an.bf." + id) === "1"; } catch (e) { } $(id).addEventListener("change", function () { try { localStorage.setItem("an.bf." + id, this.checked ? "1" : "0"); } catch (e) { } keepFields(); draw(); }); });
