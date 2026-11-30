@@ -1926,7 +1926,8 @@
   }
   // Calculate: no wheel. "What two numbers multiply to ac?" with two boxes. A pair that multiplies to ac and adds to b splits the middle term (as the wheel
   // does); another factor pair of ac goes into the list of pairs tried (not an error: it is the work); two numbers that do not multiply to ac are an error.
-  // A right pair is taken as soon as it is typed; any other pair once the typing stops (so 1 is not judged before 10 is finished)
+  // A right pair is taken as soon as it is typed; any other pair once the typing stops (so 1 is not judged before 10 is finished). The error counts
+  // as one (EQW): that problem then earns no Progress and does not move the student on to Write
   function grAskUpd(S) {
     var gp = GRP.gp, ac = gp.a * gp.c, T = GRP.tried || (GRP.tried = []), sgn = function (v) { return v < 0 ? "\u2212" + -v : String(v); };
     if (!S.querySelector(".gsAsk")) {
@@ -1936,7 +1937,7 @@
       var judge = function () {
         clearTimeout(tm); if (!GRP || !grSelOn()) return; var p = num(ins[0].value), q = num(ins[1].value); if (p == null || q == null) return;
         var clr = function () { ins[0].value = ""; ins[1].value = ""; ins[0].focus(); };
-        if (p * q !== ac) { GRP.msg = (p < 0 ? "(" + sgn(p) + ")" : sgn(p)) + " \u00b7 " + (q < 0 ? "(" + sgn(q) + ")" : sgn(q)) + " = " + sgn(p * q) + ", not " + sgn(ac) + ". Try two numbers that multiply to " + sgn(ac) + "."; GRP.bad = true; grFill(); clr(); return; }
+        if (p * q !== ac) { EQW++; eqwTa(); GRP.msg = (p < 0 ? "(" + sgn(p) + ")" : sgn(p)) + " \u00b7 " + (q < 0 ? "(" + sgn(q) + ")" : sgn(q)) + " = " + sgn(p * q) + ", not " + sgn(ac) + ". Try two numbers that multiply to " + sgn(ac) + "."; GRP.bad = true; grFill(); clr(); return; }
         if (p + q === gp.b) { GRP.msg = ""; grSplit(p, q); return; }
         var a0 = Math.abs(p) <= Math.abs(q) ? [p, q] : [q, p];
         if (!T.some(function (t) { return t[0] === a0[0] && t[1] === a0[1]; })) T.push(a0);
