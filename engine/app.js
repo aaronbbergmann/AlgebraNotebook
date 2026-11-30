@@ -1217,6 +1217,15 @@
     var wr = svWr() && !locked; exCheckSolo0();
     if (wr && !locked && $("exMsg").className === "bad" && /^Not quite/.test($("exMsg").textContent)) svWrong();
   }
+  // a wrong answer in Write: the message offers an easier mode (the mode just below Write, and Demo), each a link that switches to it
+  function modeTip(el) {
+    if (!el || mode !== "solo" || !BUILT[act]) return; var B = BUILT[act], ml = ((B.modesFor ? B.modesFor(lesson) : B.modes) || ["demo", "sequence", "calculate", "solo"]).filter(function (m) { return m !== "create" && m !== "solo"; });
+    if (!ml.length) return; var lo = ml[ml.length - 1], links = [lo].concat(lo !== "demo" && ml.indexOf("demo") >= 0 ? ["demo"] : []);
+    var sp = document.createElement("span"); sp.className = "modeTip";
+    sp.innerHTML = " Want help? " + links.map(function (m, i) { return (i ? ", or " : "") + "<a href=\"#\" data-mt=\"" + m + "\">" + (m === "demo" ? (i ? "watch one in Demo mode" : "Watch one in Demo mode") : (i ? "try one in " : "Try one in ") + MODES[m] + " mode") + "</a>"; }).join("") + ".";
+    sp.addEventListener("click", function (e) { var a = e.target.closest("[data-mt]"); if (!a) return; e.preventDefault(); setMode(a.getAttribute("data-mt")); });
+    el.appendChild(sp);
+  }
   function svWrong() {
     EQW++; if (EXP.eq) wkSim();   // (Show work: the whole solution, worked out from the start)
     var last = steps.length ? steps[steps.length - 1] : null, ans = EXP.eq && last && last.eqs && last.eqs.length ? last.eqs.map(function (e) { var t = plain(String(e)), m = /^(.+?)\s*=\s*([a-z])$/.exec(t); return m ? m[2] + " = " + m[1] : t; }).join(" or ") : "";   // (every solution, each written x = …)
@@ -1229,7 +1238,7 @@
     tally(true); up = { label: "Try Another", go: function () { solverGo(0, mode); } }; nxShow();
     var nx = $("next"); nx.textContent = "Try Another"; nx.hidden = false; nx.disabled = false; $("again").hidden = true;
     document.body.classList.add("swErr"); $("show").hidden = false;
-    var m = $("exNote"); m.className = "exNote bad"; m.textContent = "Not quite." + (ans ? " The answer is " + ans + "." : "") + " Show Work has every step; Try Another gives a new problem.";
+    var m = $("exNote"); m.className = "exNote bad"; m.textContent = "Not quite." + (ans ? " The answer is " + ans + "." : "") + " Show Work has every step; Try Another gives a new problem."; modeTip(m);
   }
   function exCheckSolo0() {
     if (EXP.eq && !$("exSolo2").hidden) {   // (two boxes: read together, in either order)
@@ -6484,7 +6493,7 @@
       up = { label: "Try Another", go: function () { newProblem(); } }; nxShow();
       var nx = $("next"); nx.textContent = "Try Another"; nx.hidden = false; nx.disabled = false; $("again").hidden = true;
       document.body.classList.add("swErr"); $("show").hidden = false; $("show").style.visibility = "";
-      m.className = "bad"; m.textContent = "Not quite. The answer is " + say + ". Show Work has every step; Try Another gives a new problem."; return;
+      m.className = "bad"; m.textContent = "Not quite. The answer is " + say + ". Show Work has every step; Try Another gives a new problem."; modeTip(m); return;
     }
     if (!ok) { EQW++; eqwTa(); m.className = "bad"; m.textContent = "Not quite. Check your work and try again."; return; }
     m.className = "ok"; m.textContent = mode === "solo" ? cheer() : "Correct!";
@@ -13144,7 +13153,7 @@ var ESPIC = {
     });
     if (L.every(function (st) { return W.ok[st.id]; })) { QZ.m3i = L.length; QZ.m3done = true; }
     m3wKey = "";
-    if (bad.length) { QZ.wrong++; if (vpWrTa()) { if (QZ.ww) QZ.ww.fin = true; drawPlay(); m3Redraw(); pqPanel(); var ansW = m3L().filter(function (q) { return !QZ.m3w.ok[q.id] && m3AnsTx(q); }).map(function (q) { return m3wLab(q) + ": " + m3AnsTx(q); }); pqMsg(m3Plain("Not quite." + (ansW.length ? " " + ansW.join("; ") + "." : "") + " Show work has every step; Try Another gives a new problem.")); return; } drawPlay(); m3Redraw(); var ansM = c2cOn() ? m3L().filter(function (q) { return !QZ.m3w.ok[q.id] && m3AnsTx(q); }).map(function (q) { return m3wLab(q) + ": " + m3AnsTx(q); }) : []; pqMsg(m3Plain("Not quite. Check " + wsList(bad) + ", then press Submit again." + (ansM.length ? " The answers: " + ansM.join("; ") + "." : ""))); return; }
+    if (bad.length) { QZ.wrong++; if (vpWrTa()) { if (QZ.ww) QZ.ww.fin = true; drawPlay(); m3Redraw(); pqPanel(); var ansW = m3L().filter(function (q) { return !QZ.m3w.ok[q.id] && m3AnsTx(q); }).map(function (q) { return m3wLab(q) + ": " + m3AnsTx(q); }); pqMsg(m3Plain("Not quite." + (ansW.length ? " " + ansW.join("; ") + "." : "") + " Show work has every step; Try Another gives a new problem.")); modeTip($("pgQmsg")); return; } drawPlay(); m3Redraw(); var ansM = c2cOn() ? m3L().filter(function (q) { return !QZ.m3w.ok[q.id] && m3AnsTx(q); }).map(function (q) { return m3wLab(q) + ": " + m3AnsTx(q); }) : []; pqMsg(m3Plain("Not quite. Check " + wsList(bad) + ", then press Submit again." + (ansM.length ? " The answers: " + ansM.join("; ") + "." : ""))); return; }
     pqMsg(""); drawPlay(); pqEval();
   }
   $("wfSteps").addEventListener("mousedown", function (e) { if (e.target.closest && e.target.closest(".m3RtK")) e.preventDefault(); });   // (the cursor stays in the box)
