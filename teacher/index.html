@@ -119,8 +119,9 @@
           rows.forEach(function (r) {
             var d = r.detail || {}, old = d[a]; if (!old) return; var m = {};
             var bare = function (n) { return String(n).replace(/^\d+\.\s*/, "").toLowerCase(); }, B = names.map(bare), used = {};
+            var AKA = its.map(function (it) { var d = (window.AN_BANK || {})[it.q]; return (d && d.aka || []).map(function (x) { return x.toLowerCase(); }); });   // (a question's earlier names)
             Object.keys(old).forEach(function (k) {   // (by name first, so a question moved in the builder keeps its stars; else by place)
-              var b = bare(k), i = B.indexOf(b); if (i < 0) i = B.findIndex(function (x, j) { return !used[j] && b && (x.indexOf(b) >= 0 || b.indexOf(x) >= 0); }); if (i < 0) i = parseInt(k, 10) - 1;
+              var b = bare(k), i = B.indexOf(b); if (i < 0) i = AKA.findIndex(function (L, j) { return !used[j] && L.some(function (x) { return b === x || b.indexOf(x + ":") === 0; }); }); if (i < 0) i = B.findIndex(function (x, j) { return !used[j] && b && (x.indexOf(b) >= 0 || b.indexOf(x) >= 0); }); if (i < 0) i = parseInt(k, 10) - 1;
               if (i >= 0 && i < names.length) { used[i] = 1; m[names[i]] = Math.max(m[names[i]] || 0, +old[k] || 0); }
             });
             names.forEach(function (n) { if (!(n in m)) m[n] = 0; }); d[a] = m;
