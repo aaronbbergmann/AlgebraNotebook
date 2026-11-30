@@ -1912,7 +1912,7 @@
     });
     var st = document.querySelector(".stage").getBoundingClientRect(), bx = $("exBox").getBoundingClientRect(), h = el.getBoundingClientRect().height + 20;
     el.style.left = (st.left + st.width / 2) + "px";
-    if (st.bottom - bx.bottom >= h - 40) el.style.bottom = Math.max(10, innerHeight - st.bottom + 14) + "px"; else if (bx.top - st.top >= h) el.style.top = (st.top + 10) + "px"; else el.style.bottom = Math.max(10, innerHeight - st.bottom + 14) + "px";
+    el.style.bottom = Math.max(10, innerHeight - st.bottom + 14) + "px";   // (always at the bottom of the screen, under the expression)
     grFill(); requestAnimationFrame(function () { if ($("grpBox") === el) el.classList.add("on"); });
   }
   function grFill() {
