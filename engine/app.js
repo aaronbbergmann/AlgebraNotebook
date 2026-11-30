@@ -734,7 +734,9 @@
     if (t.k === "g") { var gm = !t.b && facMono({ n: t.m, s: t.m.s }); return gm && gm.n && t.items.every(function (u) { return u.k !== "g" && facMono(u); }) ? gm : null; }
     var m = t.k === "x" || t.k === "c" ? facMono(t) : null; return m && m.n ? m : null;
   }
-  function facSay(m) { return m.n === 1 && sSig(m.s) ? sSig(m.s) : (m.n > 1 || !sSig(m.s) ? String(m.n) : "") + (m.n > 1 ? sSig(m.s) : ""); }
+  function facDeg(t) { if (t.k !== "x") return 0; var m = /\^(\d+)/.exec(t.v || ""); return (m ? +m[1] : 1) + Object.keys(t.s || {}).reduce(function (d, l) { return d + (t.s[l] > 0 ? t.s[l] : 0); }, 0); }
+  function facLead(its) { var L = null; its.forEach(function (t) { if (t.k !== "g" && t.n && (!L || facDeg(t) > facDeg(L))) L = t; }); return L ? L.n.n : 0; }   // (the sign of the leading coefficient: the term with the highest power)
+  function facSay(m) { if (m.n < 0) return "\u2212" + facSay({ n: -m.n, s: m.s }); return m.n === 1 && sSig(m.s) ? sSig(m.s) : (m.n > 1 || !sSig(m.s) ? String(m.n) : "") + (m.n > 1 ? sSig(m.s) : ""); }
   function facDiv(t, G) {   // t divided by the monomial G
     var u = JSON.parse(JSON.stringify(t)); u.n = mul(t.n, mk(1, G.n)); var ns = sMul(t.s || {}, G.s, -1); if (sSig(ns)) u.s = ns; else delete u.s; return u;
   }
@@ -749,15 +751,18 @@
     if (!mb) return { err: "That term can't be factored with " + facSay(ma) + "." };
     var G = { n: gcd(ma.n, mb.n), s: {} }; Object.keys(ma.s).forEach(function (l) { if (mb.s[l] > 0) G.s[l] = Math.min(ma.s[l], mb.s[l]); });
     if (G.n < 2 && !sSig(G.s)) return { err: facSay(ma) + " and " + facSay(mb) + " have no common factor to take out." };
+    if (a.k !== "g" && b.k !== "g" && facLead(aFirst ? [a, b] : [b, a]) < 0) G.n = -G.n;   // (a negative leading coefficient: the factor taken out is negative, −10 − 4x = −2(5 + 2x))
     var gm = mk(G.n); if (sSig(G.s)) gm.s = G.s;
     var ia = facScale(a, G), ib = facScale(b, G);
     var group = { k: "g", m: gm, items: aFirst ? ia.concat(ib) : ib.concat(ia) }, gs = facSay({ n: G.n, s: G.s });
-    return { g: gs, group: group, show: Object.assign({}, group, { fac: true }), msg: "Factor out " + gs + (G.n !== ma.n || sSig(G.s) !== sSig(ma.s) ? ", the biggest factor of both " + facSay(ma) + " and " + facSay(mb) : "") + ": " + exSay(aFirst ? [a, b] : [b, a]) + " = " + exSay([group]) + "." };
+    return { g: gs, group: group, show: Object.assign({}, group, { fac: true }), msg: "Factor out " + gs + (Math.abs(G.n) !== ma.n || sSig(G.s) !== sSig(ma.s) ? ", the biggest factor of both " + facSay(ma) + " and " + facSay(mb) : "") + ": " + exSay(aFirst ? [a, b] : [b, a]) + " = " + exSay([group]) + "." };
   }
   function facKeys(its) { return JSON.stringify(its.map(litKey).sort()); }
   function facOK(r, group) { return r.length === 1 && r[0].k === "g" && same(r[0].m, group.m) && sSig(r[0].m.s) === sSig(group.m.s) && facKeys(r[0].items) === facKeys(group.items); }
+  function facNeg(its) { var g = its.length === 1 && its[0].k === "g" ? its[0] : null; return !!g && !g.b && !!g.m && g.m.n > 0 && facLead(g.items) < 0; }   // (a(…) with a positive a and a negative leading term inside: −2 should have been taken out)
   function facDone(its) {   // one group, and nothing more (number or letter) to take out of it
     if (its.length !== 1 || its[0].k !== "g") return false;
+    if (facNeg(its)) return false;   // (the negative still to take out)
     var g = 0, ms = its[0].items.map(function (t) { return facMono(t); }); if (ms.some(function (m) { return !m; })) { its[0].items.forEach(function (t) { g = gcd(g, t.n.d === 1 ? t.n.n : 1); }); return g <= 1; }
     ms.forEach(function (m) { g = gcd(g, m.n); });
     return g <= 1 && !Object.keys(ms[0].s).some(function (l) { return ms.every(function (m) { return m.s[l] > 0; }); });
@@ -1213,7 +1218,7 @@
     }
     if (!exSame(exTot(r), exTot(EXP.items))) { m.className = "bad"; m.textContent = "Not quite. Check your work and try again."; return; }
     if (EXP.grp && exProd(r)) { if (!grPrim(r[0].items) || !grPrim(r[0].b)) { m.className = "bad"; m.textContent = "That is the same value, but one of the parentheses can still be factored."; return; } EXP.items = r; exEnd(); $("exSolo").hidden = true; return; }
-    if (EXP.fac) { if (!facDone(r)) { m.className = "bad"; m.textContent = "That is the same value, but it is not fully factored yet."; return; } EXP.items = r; exEnd(); $("exSolo").hidden = true; return; }
+    if (EXP.fac) { if (facNeg(r)) { m.className = "bad"; m.textContent = "That is the same value, but the leading coefficient is negative: factor out a negative number."; return; } if (!facDone(r)) { m.className = "bad"; m.textContent = "That is the same value, but it is not fully factored yet."; return; } EXP.items = r; exEnd(); $("exSolo").hidden = true; return; }
     if (!exFin(r)) { m.className = "bad"; m.textContent = "That is the same value, but it is not fully simplified yet."; return; }
     var gi0 = EXP.items.findIndex(function (t) { return t.k === "g" && bxFac(t); }); if (gi0 >= 0) { var g0 = EXP.items[gi0], it0 = EXP.items.slice(); it0.splice.apply(it0, [gi0, 1].concat(exDist(g0))); bxWk(g0); EXP.items = it0; exRender(); }   // (Show work: the box, then the answer)
     EXP.items = r; exEnd(); $("exSolo").hidden = true;
