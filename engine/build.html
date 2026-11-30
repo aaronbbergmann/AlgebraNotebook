@@ -107,7 +107,8 @@
   var SITE = location.href.replace(/teacher\/build\/.*$/, "");
   var IC_GC = '<img src="https://ssl.gstatic.com/classroom/favicon.png" alt="" width="18" height="18" style="display:block" onerror="this.outerHTML=this.dataset.f" data-f="<svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;><rect x=&quot;2&quot; y=&quot;4&quot; width=&quot;20&quot; height=&quot;15&quot; rx=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;4&quot; y=&quot;6&quot; width=&quot;16&quot; height=&quot;11&quot; rx=&quot;1&quot; fill=&quot;#fff&quot;/><circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2&quot; fill=&quot;#1e8e3e&quot;/><path d=&quot;M8.5 16c.6-2 2-3 3.5-3s2.9 1 3.5 3&quot; fill=&quot;#1e8e3e&quot;/><rect x=&quot;9&quot; y=&quot;19&quot; width=&quot;6&quot; height=&quot;2&quot; fill=&quot;#1e8e3e&quot;/></svg>">';   // (Google Classroom's own icon; the drawn one if it cannot load)
   var IC_EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;vertical-align:-5px"><circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14c1.2-1 2.8-1 4 0M3 14l1.5-6.5L7 6M21 14l-1.5-6.5L17 6"/></svg>';   // (glasses)
-  var IC_GRADES = '<span class="trio"><b>100%</b><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M4 12h15M13 6l6 6-6 6"/></svg>' + IC_GC + '</span>';   // (grades go to Google Classroom: 100% → Classroom)
+  var IC_ARW = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+  var IC_GRADES = '<span class="trio"><b>100%</b>' + IC_ARW + IC_GC + '</span>';   // (grades go to Google Classroom: 100% → Classroom)
   var IC_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function sec(id) { return id.split("-")[0]; }
@@ -269,7 +270,7 @@
     }
   }
   function postTip() { return cur.post ? "On: saving posts it in Google Classroom (with the link and each section's due date). Click to turn it off: saving will then only save it here." : "Off: saving only saves it here, without posting it in Google Classroom. Click to turn it on: saving will post it (with the link and each section's due date)."; }
-  function postHTML() { return "<label class=\"gcPost\" title=\"" + esc(postTip()) + "\"><input type=\"checkbox\" id=\"post\" aria-label=\"Post it in Google Classroom\"" + (cur.post ? " checked" : "") + "><span>" + IC_GC + "</span></label>"; }
+  function postHTML() { return "<label class=\"gcPost\" title=\"" + esc(postTip()) + "\"><input type=\"checkbox\" id=\"post\" aria-label=\"Post it in Google Classroom\"" + (cur.post ? " checked" : "") + "><span class=\"trio\"><img src=\"../../favicon-32.png\" alt=\"\" width=\"18\" height=\"18\">" + IC_ARW + IC_GC + "</span></label>"; }
   function drawCls() {   // each section on one line: its name (the link to choose sections), the Classroom icon, its Topic
     if (!cur || !$("cls")) return; setTimeout(updRow, 0);
     var on = onCls(), pick = function (t) { return "<a href=\"#\" class=\"cn\" data-pick=\"\" title=\"Choose its sections, or send a copy\">" + esc(t) + "</a>"; };
