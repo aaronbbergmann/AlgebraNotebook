@@ -5063,7 +5063,7 @@
     var st = (w.steps || []).filter(function (x, i) { return !(pic && x.tbl && i); }), fin = !!(w.ans || w.fin) && st.length > 1, useLast = !w.ans && fin;
     var mid = st.slice(1, useLast ? st.length - 1 : st.length), lastH = useLast ? workHTML([st[st.length - 1]]) : "";
     var W = []; if (mid.length) W.push([workHTML(mid), null]); if (pic) W.push(["<div class=\"wpic\" style=\"display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start\">" + pic + "</div>", null]);
-    return { qwa: { Q: [[st.length ? workHTML(st.slice(0, 1)) : "", null]].concat(w.unk ? [[w.unk, null]] : []), W: W, A: w.ans ? [[wkMath(w.ans), null]] : useLast ? [[lastH, null]] : [] } };
+    return { qwa: { Q: [[st.length ? workHTML(st.slice(0, 1)) : "", null]].concat(w.unk ? [[w.unk, null]] : []), W: W, A: w.ans ? [["<div class=\"r\"><span class=\"m\"></span><span>" + wkMath(w.ans) + "</span></div>", null]] : useLast ? [[lastH, null]] : [] } };   // (the answer in the same column as the Question and Work)
   }
   // the answer of the equation exercise on the screen, kept with its record when it is solved
   function workAns(t) { works.forEach(function (w) { if (w.steps === steps) { w.ans = t; w.fin = true; } }); }
