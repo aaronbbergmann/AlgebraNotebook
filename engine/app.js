@@ -2186,6 +2186,7 @@
       if (!EXP || !DM4.run || DM4.paused || locked) return;
       var S = EXP.eq ? (fmFits(EXP.L) ? "L" : fmFits(EXP.R) ? "R" : "L") : null, its = fmSideOf(S || "L"), f = fmFits(its), sel = function (i) { return (EXP.eq ? "#exRow .exT[data-s=\"" + S + "\"]" : "#exRow .exT") + "[data-i=\"" + i + "\"]"; }, more = function () { fmDemoStep(700); };
       if (!f) return; if (FM && FM.done) return;
+      if (dnOne()) return;   // (Demo next step: one move, then the work goes back)
       var ia = f.ia;
       if (!FM) { dmCap("Factor with a formula."); exMoveDemo(sel(ia), fmAnchor(), function () { fmShow(S); }, more); return; }
       if (FM.kind !== f.kind) { dmCap(f.kind === "dos" ? "Two terms, one subtracted: a difference of squares." : "Three terms: a perfect square trinomial."); exTapDemo("#fmTogBtn", function () { fmToggle(); }, more); return; }
@@ -2274,17 +2275,18 @@
       var alive = function () { return EXP && DM4.run && !DM4.paused && !locked; }, more = function () { grDemoStep(600); };
       if (!GRP) { exRender(); grShow(); dmCap("Fill the box with the terms."); grDemoStep(1200); return; }
       if (GRP.done) return;
+      if (dnOne()) return;   // (Demo next step: one move in the box, then the work goes back)
       if (gp.tri) {   // the AC method: x^2 top left, the middle term top right, the number bottom right; then turn the wheel to the pair that adds to b and click the circle
         var plan = [gp.ia, gp.ib, null, gp.ic];
         for (var c3 = 0; c3 < 4; c3++) if (plan[c3] != null && (!GRP.cells[c3] || GRP.cells[c3].i !== plan[c3])) {
           (function (c, i) { dmCap("Put " + exSay([its[i]]) + " in the box."); exMoveDemo((EXP.eq ? ".exT[data-s=\"L\"]" : ".exT") + "[data-i=\"" + i + "\"]", "#grpBox .gcell[data-k=\"" + c + "\"]", function () { grPlace(c, i); if (EXP.eq) eqRender(); else exRender(); }, more); })(c3, plan[c3]);
           return;
         }
-        if (GRP.split) { grDemoStep(600); return; }   // the middle term is splitting: wait for it
+        if (GRP.split) { if (EXONE) EXONE.gd = false; grDemoStep(600); return; }   // the middle term is splitting: wait for it
         if (!grSelOn()) return;
         var P3 = grPairs(gp.a * gp.c), want3 = P3.findIndex(function (q) { return q[0] === gp.p && q[1] === gp.q; }), dirn = want3 > GRP.si ? 1 : -1;
         if (want3 === GRP.si && !GRP.touched) { dmCap("The first pair already works."); exTapDemo("#grpBox .gsDial [data-g=\"go\"]", function () { grSelPick(); }, function () { grDemoStep(900); }); return; }
-        if (want3 === GRP.si) { dmCap("This pair multiplies to " + sg(mk(gp.a * gp.c)) + " and adds to " + sg(mk(gp.b)) + "."); grDemoStep(900); return; }   // it is taken on its own
+        if (want3 === GRP.si) { dmCap("This pair multiplies to " + sg(mk(gp.a * gp.c)) + " and adds to " + sg(mk(gp.b)) + "."); if (EXONE) EXONE.gd = false; grDemoStep(900); return; }   // it is taken on its own
         dmCap("Turn the wheel: find two numbers that multiply to " + sg(mk(gp.a * gp.c)) + " and add to " + sg(mk(gp.b)) + ".");
         exTapDemo("#grpBox .gsDial [data-g=\"" + (dirn > 0 ? "dn" : "up") + "\"]", function () { grSelMove(dirn); }, function () { grDemoStep(700); });
         return;
@@ -5667,9 +5669,11 @@
   // Demo next step on an expression (Box Method, Distributing, Square Roots, Play Solve's expressions): the demo itself plays one step with the hand,
   // which sits a moment, then the work is put back.  EXONE counts the demo's steps; nothing is awarded while it runs
   var EXONE = null;
+  function dnOne() { if (!EXONE) return false; if (EXONE.gd) { exOneEnd(); return true; } EXONE.gd = true; return false; }   // (a box's demo: its first move is the one step)
+  function boxSnap(B) { if (!B) return null; var c = {}; Object.keys(B).forEach(function (k) { if (k !== "t") c[k] = JSON.parse(JSON.stringify(B[k] === undefined ? null : B[k])); }); return c; }
   function exOneStart() {
     var h = $("hint"); DNX = true; h.disabled = true;
-    EXONE = { n: 0, h0: hist.length, m0: mode, g0: MS.gen, ended: false }; mode = EXP.rad ? "demo" : "sequence";   // (played as the Demo plays it: Calculate would ask for the arithmetic, and a square root in Sequence would open the factor wheel)
+    EXONE = { n: 0, h0: hist.length, m0: mode, g0: MS.gen, ended: false, grp: boxSnap(typeof GRP !== "undefined" ? GRP : null), fm: boxSnap(typeof FM !== "undefined" ? FM : null), fmS: typeof FM !== "undefined" && FM ? FM.S : null }; mode = EXP.rad ? "demo" : "sequence";   // (played as the Demo plays it: Calculate would ask for the arithmetic, and a square root in Sequence would open the factor wheel)
     DM4.run = true; DM4.paused = false; exDemoStep(150);
   }
   function exOneEnd() {
@@ -5677,7 +5681,10 @@
     setTimeout(function () {
       handHide(); mode = o.m0; EXONE = null; DNX = false; $("hint").disabled = false;
       if (o.g0 !== MS.gen || !EXP) return;   // (the student moved on meanwhile)
-      if (BX) distHide(); while (hist.length > o.h0) exUndo(); locked = false; closeAsk(false); exRender(); updUndo(); note("Your turn.");
+      if (BX) distHide(); while (hist.length > o.h0) exUndo(); locked = false; closeAsk(false);
+      if (GRP || o.grp) { grHide(); if (o.grp) { grShow(); if (GRP) { Object.assign(GRP, o.grp); grFill(); } } }   // (the grouping box as it was: its moves are not in the undo history)
+      if (FM || o.fm) { fmHide(); if (o.fm) { fmShow(o.fmS); if (FM) { Object.assign(FM, o.fm); fmDraw(); } } }
+      exRender(); grMark(); updUndo(); note("Your turn.");
     }, 1500);
   }
   function exDemoNext() {   // play the student's next step, let it sit a moment, then put the work back
