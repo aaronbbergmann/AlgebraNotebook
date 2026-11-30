@@ -1264,6 +1264,7 @@
     if (!exSame(exTot(r), exTot(EXP.items))) { m.className = "bad"; m.textContent = "Not quite. Check your work and try again."; return; }
     if (EXP.grp && exProd(r)) { if (!grPrim(r[0].items) || !grPrim(r[0].b)) { m.className = "bad"; m.textContent = "That is the same value, but one of the parentheses can still be factored."; return; } EXP.items = r; exEnd(); $("exSolo").hidden = true; return; }
     if (EXP.fac) { if (facNeg(r)) { m.className = "bad"; m.textContent = "That is the same value, but the leading coefficient is negative: factor out a negative number."; return; } if (!facDone(r)) { m.className = "bad"; m.textContent = "That is the same value, but it is not fully factored yet."; return; } EXP.items = r; exEnd(); $("exSolo").hidden = true; return; }
+    if (EXP.goal === "factor" && !exProd(r) && !(r.length === 1 && r[0].k === "g")) { m.className = "bad"; m.textContent = "That is the same value, but it is not factored. Type it as a product, like (x + 3)(x + 5)."; return; }   // (Factor: the answer is the factored form, never the expression as it was)
     if (!exFin(r)) { m.className = "bad"; m.textContent = "That is the same value, but it is not fully simplified yet."; return; }
     var gi0 = EXP.items.findIndex(function (t) { return t.k === "g" && bxFac(t); }); if (gi0 >= 0) { var g0 = EXP.items[gi0], it0 = EXP.items.slice(); it0.splice.apply(it0, [gi0, 1].concat(exDist(g0))); bxWk(g0); EXP.items = it0; exRender(); }   // (Show work: the box, then the answer)
     EXP.items = r; exEnd(); $("exSolo").hidden = true;
@@ -1290,7 +1291,7 @@
     $("exBox").hidden = false; $("exSolo").hidden = mode !== "solo"; $("exMsg").textContent = ""; $("exSoloIn").value = "";
     var two = !deOn() && !!(EXP.eq && !eqIneq() && svWr() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {})));   // (the Drag Equation, decision 15: one box everywhere, which takes "3, -2")   // (a quadratic equation: up to two solutions, a box for each)
     $("exSolo2").hidden = !two; if (two) { $("exSolo2").firstElementChild.textContent = (EXP.vk || "x") + " ="; $("exSoloIn2").value = ""; $("exSoloIn2").placeholder = "the other, if any"; }
-    $("exSolo").firstElementChild.textContent = EXP.eq ? (eqIneq() ? "Answer:" : (EXP.vk || "x") + " =") : EXP.fac ? "Factored:" : EXP.grp ? "Answer:" : "Simplified:"; $("exSoloIn").placeholder = EXP.eq ? (EXP.cmp ? (EXP.cmp.join === "or" ? "e.g. x < -1 or x > 4" : "e.g. -2 < x <= 3") : EXP.av && eqIneq() ? "e.g. -2 < x < 4 or x < -2 or x > 4" : EXP.zpq || EXP.grq || (deOn() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {}))) ? "e.g. 3, -2" : EXP.lit ? "e.g. b/a" : eqIneq() ? "e.g. x < 3 or no solution" : "e.g. 3 or no solution") : "";
+    $("exSolo").firstElementChild.textContent = EXP.eq ? (eqIneq() ? "Answer:" : (EXP.vk || "x") + " =") : EXP.fac || EXP.goal === "factor" ? "Factored:" : EXP.grp ? "Answer:" : "Simplified:"; $("exSoloIn").placeholder = EXP.eq ? (EXP.cmp ? (EXP.cmp.join === "or" ? "e.g. x < -1 or x > 4" : "e.g. -2 < x <= 3") : EXP.av && eqIneq() ? "e.g. -2 < x < 4 or x < -2 or x > 4" : EXP.zpq || EXP.grq || (deOn() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {}))) ? "e.g. 3, -2" : EXP.lit ? "e.g. b/a" : eqIneq() ? "e.g. x < 3 or no solution" : "e.g. 3 or no solution") : "";
     exRender(); updUndo();
     if (EXP.eq) {
       if (mode === "demo") { dmUI("idle"); dmCap(BUILT[act].solver ? "" : "Press Start Demo to watch this equation solved."); }
@@ -1303,7 +1304,7 @@
     }
     if (mode === "demo") { dmUI("idle"); dmCap(BUILT[act].solver ? "" : "Press Start Demo to watch this expression " + (EXP.rad ? "simplified." : EXP.fac ? "factored." : EXP.grp ? "factored by grouping." : "simplified.")); }
     else if (svL()) { }   /* (no instructions on mechanics) */
-    else if (mode === "solo") note(EXP.rad ? "Simplify the square root on your own, then type your answer, like 10\u221a2 (use the \u221a key, or type sqrt)." : EXP.fac ? "Factor it on your own, then type your answer, like 3(x + 2)." : EXP.grp ? "Simplify it or factor it on your own, then type your answer, like (x + 3)(x + 5)." : "Simplify it on your own, then type your answer.");
+    else if (mode === "solo") note(EXP.rad ? "Simplify the square root on your own, then type your answer, like 10\u221a2 (use the \u221a key, or type sqrt)." : EXP.fac ? "Factor it on your own, then type your answer, like 3(x + 2)." : EXP.grp ? (EXP.goal === "factor" ? "Factor it on your own, then type your answer, like (x + 3)(x + 5)." : "Simplify it or factor it on your own, then type your answer, like (x + 3)(x + 5).") : "Simplify it on your own, then type your answer.");
     else if (EXP.rad) note("Click the square root to take out a perfect square factor. Product Property of Square Roots: \u221a(a \u00b7 b) = \u221aa \u00b7 \u221ab." + (mode === "calculate" ? " You will be asked for the factor pair." : ""));
     else if (EXP.grp) note("Drag a term down into the square to factor by grouping, or drop it on a like term to combine them." + (mode === "calculate" ? " You will be asked for each result." : ""));
     else if (EXP.fac) note("Drag the number in front of x onto another term to factor out the biggest number they share." + (mode === "calculate" ? " You will be asked for each result." : ""));
@@ -5886,7 +5887,7 @@
   var SV = "x", SVL = ["x", "y", "z", "m", "n", "p", "t", "u", "v", "w"];
   function svRand() { return window.__SV || SVL[Math.floor(RNG() * SVL.length)]; }
   function svOn() { return SV !== "x" && !!BUILT[act] && !!BUILT[act].solver; }
-  function svTitle() { return !(EXP && !EXP.eq) ? "Solve for " + SV : "Simplify"; }   // (an expression is simplified, an equation solved)
+  function svTitle() { return !(EXP && !EXP.eq) ? "Solve for " + SV : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
     var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = ".ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
     function fixText(n) {
