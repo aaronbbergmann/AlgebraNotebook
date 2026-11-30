@@ -5714,6 +5714,7 @@
   // while paused earns nothing (1.4: the demo is still running when the problem is solved; 1.1: the whole demo script has played out)
   function demoCredit() { return quiz() ? !!PG.demoFin : !!(DM4.run && !DM4.paused) || locked; }   // a finished demo, or the student took over a paused demo and solved it correctly alone
   function tally(quiet) {
+    msFin();   // (a finished problem: the other modes deal new ones when the student comes back to them)
     logAttempt(!(EQW > 0) && !(pq() && QZ && QZ.wrong > 0));   // (an assignment's or practice's finished problem: one row for the teacher's Sheet)
     if (!quiz() && BUILT[act] && ((BUILT[act].sub && !BUILT[act].solver) || svL()) && mode !== "create" && mode !== "demo" && EQW > 0) {   // the equation pane: any error message along the way means no Progress for this problem
       if (!counted) { counted = true; var npT = mode === "demo" ? "No Progress for this demo: there were error messages along the way." : "No Progress for this problem: there were error messages along the way. Try another with none.", npM = !$("exBox").hidden ? $("exNote") : $("ansMsg") && $("ansMsg").offsetParent ? $("ansMsg") : null; if (npM && npM.id === "exNote" && $("exMsg").className === "ok") $("exMsg").textContent = "";   /* (no cheer when there were errors) */
@@ -5998,6 +5999,7 @@
   function probSig() {
     try {
       if (quiz()) { var Q = QZ || {}, p0 = (Q.m3p && Q.m3p[0]) || null; return JSON.stringify({ tr: Q.tr && Q.tr[0], wf: Q.wfp && Q.wfp[0], m3: p0 ? (p0.head || "") + "|" + (typeof p0.story === "string" ? p0.story : "") + "|" + JSON.stringify(p0.vf || p0.mx || p0.dsm && [p0.dsm.D1, p0.dsm.D2] || null) : null }); }
+      if (EXP && $("exBox") && !$("exBox").hidden) return JSON.stringify(EXP.eq ? { L: EXP.orig && EXP.orig.L, R: EXP.orig && EXP.orig.R } : EXP.orig || null);   // (the Play Solve engine: the expression or equation it started as)
       return JSON.stringify(orig || null);
     } catch (e) { return ""; }
   }
@@ -6030,7 +6032,7 @@
   }
   function setMode0(m) {
     var down = m !== mode && carryTake(m);
-    var sig0 = m !== mode && mode !== "create" && !down ? probSig() : null;   // (Create's own problem may carry into the next mode on purpose)
+    var sig0 = m !== mode && mode !== "create" && (!down || msDone(MS.cur || {})) ? probSig() : null;   // (Create's own problem may carry into the next mode on purpose)
     msSave();   // the work in the mode being left is kept, to come back to (see "Switching modes keeps the work")
     syncPane();
     if (!BUILT[act].solver) $("nxHard").hidden = true;   // Level Up belongs to Play Solve alone; nothing is left over from the activity we came from
@@ -6060,7 +6062,11 @@
   // and whether it has already been counted, so a switch can neither earn nor lose Progress.  Demo always starts a fresh demo.
   // A problem that is already finished is not kept (the mode deals a new one), and a problem the student typed in Create, carried into a mode,
   // takes the place of what was there.  Each start of a problem records which exercise and mode it belongs to (msMark).
-  var MS = { cur: null, box: {}, gen: 0 };
+  var MS = { cur: null, box: {}, gen: 0, fin: {} };
+  // a problem finished in one mode makes the problems the other modes were keeping stale: coming back to a mode then deals a new problem (never the one
+  // the student started with and took down to an easier mode, nor the one just finished there)
+  function msEx() { return [rev || "", rev ? revI : "", act, lesson, subx ? "s" : ""].join("|"); }
+  function msFin() { var k = msEx(); MS.fin[k] = (MS.fin[k] || 0) + 1; }
   function msKey() { return [rev || "", rev ? revI : "", act, lesson, subx ? "s" : "", mode].join("|"); }
   function msOn() { return !welcome && !!BUILT[act] && !BUILT[act].play; }
   function msMark() { MS.gen++; MS.cur = msOn() ? { k: msKey(), q: quiz(), pq: quiz() && pq(), m: mode } : null; }
@@ -6106,11 +6112,13 @@
       if (KQ) s.KQ = { q: KQ, t: $("kindT").textContent };
       if (mode === "create") s.creator = { hidden: $("creator").hidden, pick: !$("modePick").hidden, crT: $("crT").textContent };
     }
+    s.fin = MS.fin[msEx()] || 0;   // (how many problems this exercise had finished when the work was filed away)
     MS.box[c.k] = s;
   }
   function msLoad() {
     if (!msOn() || mode === "demo") return false;
     var k = msKey(), s = MS.box[k]; if (!s) return false;
+    if ((s.fin || 0) !== (MS.fin[msEx()] || 0)) { delete MS.box[k]; return false; }   // (a problem was finished in another mode since: a new problem)
     if (s.q !== quiz()) { delete MS.box[k]; return false; }
     if (s.q) {
       if ((gdCustom || wfCustom || null) !== s.cust) { delete MS.box[k]; return false; }   // the student's own Create problem comes in instead
