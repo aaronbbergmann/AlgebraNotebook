@@ -174,6 +174,10 @@
   #grpBox.withSel .gsel{border-left:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);padding-left:1em}
   #grpBox .gsel{display:flex;align-items:center;gap:.35em;font-size:.8em;overflow:hidden;max-width:0;opacity:0;transition:max-width .4s,opacity .4s}
   #grpBox.withSel .gsel{max-width:12em;opacity:1}
+  #grpBox .gsAsk{display:flex;flex-direction:column;gap:.45em;font-size:1.05rem;min-width:11em}#grpBox .gsAsk,#grpBox .gsAsk *{-webkit-user-select:auto;user-select:auto}#grpBox .gsQ{font-weight:600}
+  #grpBox .gsIn{display:flex;align-items:center;gap:.4em}#grpBox .gsIn input{width:3.4em;font:inherit;text-align:center;padding:.25em;border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:8px;background:var(--bg);color:var(--ink)}
+  #grpBox .gsTried{font-size:.9em;opacity:.8}#grpBox .gsTried .gsTh{font-size:.85em;font-weight:600;margin-top:.2em}#grpBox .gsTried .gsRow{display:flex;gap:.4em;justify-content:flex-start;width:auto;transform:none;opacity:1}
+  #grpBox.withSel .gsel:has(.gsAsk){max-width:16em}
   #grpBox .gsH{font:600 .5em system-ui,sans-serif;text-align:center;margin-bottom:.2em;white-space:nowrap}
   #grpBox .gsWin,#radWheel .gsWin{position:relative;height:5.5em;width:5.4em;overflow:hidden;border-top:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);border-bottom:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);cursor:ns-resize;touch-action:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
   #grpBox .gsList,#radWheel .gsList{position:absolute;left:0;right:0;transition:transform .25s ease-out}

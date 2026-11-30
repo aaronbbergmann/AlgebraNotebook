@@ -1903,6 +1903,8 @@
   function grSelUpd() {
     var el = $("grpBox"); if (!el || !GRP) return; var on = grSelOn(), S = el.querySelector(".gsel"); el.classList.toggle("withSel", on); if (!S) return;
     if (!on) { if (!GRP.split) S.innerHTML = ""; return; }
+    if (mode === "calculate") { grAskUpd(S); return; }   // (Calculate: the student finds the pairs; no wheel)
+    if (S.querySelector(".gsAsk")) S.innerHTML = "";
     var gp = GRP.gp, P = grPairs(gp.a * gp.c); if (GRP.si == null) GRP.si = 0; GRP.si = Math.max(0, Math.min(P.length - 1, GRP.si));
     var sgn = function (v) { return v < 0 ? "\u2212" + -v : String(v); };
     if (!S.firstChild) {
@@ -1921,6 +1923,33 @@
     var L = S.querySelector(".gsList"); L.innerHTML = P.map(function (q, k) { return "<div class=\"gsRow" + (k === GRP.si ? " cur" : "") + "\"><span>" + sgn(q[0]) + "</span><span>\u00b7</span><span>" + sgn(q[1]) + "</span></div>"; }).join("");
     var rh2 = L.firstChild ? L.firstChild.getBoundingClientRect().height || 1.1 * parseFloat(getComputedStyle(L).fontSize) : 20; L.style.transform = "translateY(" + (2 * rh2 - GRP.si * rh2) + "px)";
     grSelPreview(P[GRP.si]);
+  }
+  // Calculate: no wheel. "What two numbers multiply to ac?" with two boxes. A pair that multiplies to ac and adds to b splits the middle term (as the wheel
+  // does); another factor pair of ac goes into the list of pairs tried (not an error: it is the work); two numbers that do not multiply to ac are an error.
+  // A right pair is taken as soon as it is typed; any other pair once the typing stops (so 1 is not judged before 10 is finished)
+  function grAskUpd(S) {
+    var gp = GRP.gp, ac = gp.a * gp.c, T = GRP.tried || (GRP.tried = []), sgn = function (v) { return v < 0 ? "\u2212" + -v : String(v); };
+    if (!S.querySelector(".gsAsk")) {
+      S.innerHTML = "<div class=\"gsAsk\"><div class=\"gsQ\">What two numbers multiply to " + sgn(ac) + "?</div><div class=\"gsIn\"><input inputmode=\"numeric\" autocomplete=\"off\" aria-label=\"First number\" data-n=\"0\"><span>\u00b7</span><input inputmode=\"numeric\" autocomplete=\"off\" aria-label=\"Second number\" data-n=\"1\"></div><div class=\"gsTried\"></div></div>";
+      var ins = S.querySelectorAll(".gsIn input"), tm = null;
+      var num = function (v) { v = String(v).replace(/\u2212/g, "-").replace(/\s+/g, ""); return /^-?\d+$/.test(v) ? +v : null; };
+      var judge = function () {
+        clearTimeout(tm); if (!GRP || !grSelOn()) return; var p = num(ins[0].value), q = num(ins[1].value); if (p == null || q == null) return;
+        var clr = function () { ins[0].value = ""; ins[1].value = ""; ins[0].focus(); };
+        if (p * q !== ac) { GRP.msg = (p < 0 ? "(" + sgn(p) + ")" : sgn(p)) + " \u00b7 " + (q < 0 ? "(" + sgn(q) + ")" : sgn(q)) + " = " + sgn(p * q) + ", not " + sgn(ac) + ". Try two numbers that multiply to " + sgn(ac) + "."; GRP.bad = true; grFill(); clr(); return; }
+        if (p + q === gp.b) { GRP.msg = ""; grSplit(p, q); return; }
+        var a0 = Math.abs(p) <= Math.abs(q) ? [p, q] : [q, p];
+        if (!T.some(function (t) { return t[0] === a0[0] && t[1] === a0[1]; })) T.push(a0);
+        T.sort(function (x, y) { return Math.abs(x[0]) - Math.abs(y[0]) || x[0] - y[0]; });
+        var pr = function (v) { return v < 0 ? "(" + sgn(v) + ")" : sgn(v); }; GRP.msg = pr(p) + " \u00b7 " + pr(q) + " = " + sgn(ac) + ", but " + pr(p) + " + " + pr(q) + " = " + sgn(p + q) + ", not " + sgn(gp.b) + ". Try another pair."; GRP.bad = false; grFill(); clr();
+      };
+      [].forEach.call(ins, function (el) {
+        el.addEventListener("input", function () { clearTimeout(tm); var p = num(ins[0].value), q = num(ins[1].value); if (p == null || q == null) return; if (p * q === ac && p + q === gp.b) judge(); else tm = setTimeout(judge, 900); });
+        el.addEventListener("keydown", function (e) { if (e.key === "Enter") judge(); if (e.key === "Tab" || e.key === "Enter") return; e.stopPropagation(); });
+      });
+      setTimeout(function () { if (ins[0].isConnected && !SIM) ins[0].focus(); }, 50);
+    }
+    var tl = S.querySelector(".gsTried"); tl.innerHTML = T.length ? "<div class=\"gsTh\">Tried</div>" + T.map(function (t) { return "<div class=\"gsRow\"><span>" + sgn(t[0]) + "</span><span>\u00b7</span><span>" + sgn(t[1]) + "</span></div>"; }).join("") : "";
   }
   function grSelPreview(q) {   // as the wheel turns, the middle term shows the pair under the line at once: 5x reads 1x + 6x, 2x + 3x ...; the pair that adds to b is taken on its own
     var el = $("grpBox"), gp = GRP.gp; if (!el || !q) return;
