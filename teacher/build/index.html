@@ -24,7 +24,8 @@
   .trio { display: inline-flex; align-items: center; gap: 4px; line-height: 1; } .trio b { font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1e8e3e; } .trio img, .trio > svg:not([style*="14px"]) { width: 18px; height: 18px; display: block; } button.ic svg { width: 18px; height: 18px; }
   input, select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
   .wrap { max-width: 1360px; padding: 8px 16px 32px; }
-  .bar { display: flex; gap: 10px; align-items: center; margin: 4px 0 10px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 10px; }
+  .flt { margin-left: auto; display: flex; gap: 12px; align-items: center; } .flt input[type=search] { min-width: 200px; } .flt label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; } .flt input[type=checkbox] { accent-color: #111; }
   .list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .row { border-bottom: 1px solid var(--line); } .row:last-child { border-bottom: 0; }
   .rh, .thd { display: grid; grid-template-columns: 6.5rem minmax(18rem, 1fr) 21rem 5.5rem 5.5rem 4.5rem; gap: 4px 12px; padding: 10px 14px; cursor: pointer; align-items: center; }
@@ -75,7 +76,8 @@
   <h1>Assignment Builder</h1>
 </header>
 <div class="wrap">
-  <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span></div>
+  <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span>
+    <span class="flt"><input type="search" id="fq" placeholder="Find an assignment" aria-label="Find an assignment"><label title="Only assignments due in the last 7 days or the next 7 days, or made in the last 7 days"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span></div>
   <div class="list" id="mine"><div class="empty" style="padding:10px 14px">Loading…</div></div>
 </div>
 <div class="ov" id="bankOv" hidden>
@@ -160,11 +162,24 @@
     (a.classes || []).forEach(function (k) { c.cls[k] = true; }); Object.keys(a.due || {}).forEach(function (k) { if (k !== "all" && k !== "mine") c.due[k] = a.due[k]; });
     return c;
   }
-  function rows() { var L = MINE.slice(); if (SEL === "new") L.unshift(null); return L; }
+  function rows() {   // the list, filtered: Find an assignment, Recent, Visible (the open assignment always stays)
+    var f = $("fq").value.trim().toLowerCase(), rc = $("fRecent").checked, vs = $("fVis").checked, now = Date.now(), wk = 7 * 864e5;
+    var L = MINE.filter(function (a) {
+      if (a.id === SEL) return true;
+      if (f && (a.abbr + " " + a.title).toLowerCase().indexOf(f) < 0) return false;
+      if (vs && a.hidden) return false;
+      if (rc) { var ds = Object.keys(a.due || {}).filter(function (k) { return k !== "mine"; }).map(function (k) { return Date.parse(a.due[k]) || 0; }).filter(Boolean), cr = Date.parse(a.created) || 0;
+        if (!ds.some(function (t) { return Math.abs(t - now) <= wk; }) && !(cr && now - cr <= wk)) return false; }
+      return true;
+    });
+    if (SEL === "new") L.unshift(null); return L;
+  }
+  ["fRecent", "fVis"].forEach(function (id) { try { $(id).checked = localStorage.getItem("an.bf." + id) === "1"; } catch (e) { } $(id).addEventListener("change", function () { try { localStorage.setItem("an.bf." + id, this.checked ? "1" : "0"); } catch (e) { } keepFields(); draw(); }); });
+  $("fq").addEventListener("input", function () { keepFields(); draw(); });
   function dueOf(c) { var ks = Object.keys(c.cls).filter(function (k) { return c.cls[k] && c.due[k]; }).map(function (k) { return c.due[k]; }).sort(); return ks[0] || c.dueAll || ""; }   // (the earliest of its classes' dates)
   function draw() {
     var L = rows();
-    if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">No assignments yet. Click New assignment.</div>"; return; }
+    if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">" + (MINE.length ? "No assignments match the filters." : "No assignments yet. Click New assignment.") + "</div>"; return; }
     $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span title=\"Visible? Students see only the assignments that are visible. Untick one to hide it from students for now.\">Visible?</span></div>" + L.map(function (a) {
       var key = a ? a.id : "new", on = SEL === key, c = on ? cur : a ? fromRec(a) : blank(), d = dueOf(c), cells;
       if (on) cells = "<input class=\"ab\" id=\"abbr\" value=\"" + esc(c.abbr) + "\" placeholder=\"2.4A\" aria-label=\"Abbreviation\"><input id=\"title\" value=\"" + esc(c.title) + "\" placeholder=\"Modeling with Quadratic Functions\" aria-label=\"Name\">" +
