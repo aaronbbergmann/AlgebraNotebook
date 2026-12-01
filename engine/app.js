@@ -5052,12 +5052,13 @@
   }
 
   // ---- show work: "Make One Change And Recopy" (just the equations) ----
-  function workHTML(st) {   // once an equation splits, its rows become side-by-side columns, each solved down its own column
-    var out = [], q = 0, esc = wkMath;
+  function wkSolved(e) { var t = String(e).replace(/\u2212/g, "-").replace(/\s+/g, ""); return /^[a-z]=[^a-z=<>\u2264\u2265]+$/.test(t) || /^[^a-z=<>\u2264\u2265]+=[a-z]$/.test(t); }   // (x = 4, x = −1, x = 3 + √2: a final value)
+  function workHTML(st, hide) {   // once an equation splits, its rows become side-by-side columns, each solved down its own column. hide: the final values
+    var out = [], q = 0, esc = wkMath;   // (x = 2) are left out, for the Answer to give them (a column keeps its first line)
     while (q < st.length) {
-      if (!st[q].split) { out.push(workHTML0([st[q]])); q++; continue; }
+      if (!st[q].split) { if (!(hide && st[q].eqs && st[q].eqs.length && st[q].eqs.every(wkSolved))) out.push(workHTML0([st[q]])); q++; continue; }
       var n = st[q].eqs.length, blk = []; while (q < st.length && st[q].split && st[q].eqs.length === n) blk.push(st[q++]);
-      var cols = []; for (var c = 0; c < n; c++) { var col = []; blk.forEach(function (w) { if (col[col.length - 1] !== w.eqs[c]) col.push(w.eqs[c]); }); cols.push(col); }
+      var cols = []; for (var c = 0; c < n; c++) { var col = []; blk.forEach(function (w) { if (col.indexOf(w.eqs[c]) < 0 && !(hide && col.length && wkSolved(w.eqs[c]))) col.push(w.eqs[c]); }); cols.push(col); }
       out.push("<section><div class=\"wcols\" style=\"display:grid;grid-template-columns:repeat(" + n + ",auto);justify-content:start;column-gap:2.5em;margin-left:4.2em\">" + cols.map(function (col) { return "<div class=\"wcol\" style=\"border-left:" + "1px solid #ccd;padding-left:.8em\">" + col.map(function (e) { return "<div class=\"r\" style=\"padding:.35rem 0\"><span>" + esc(e) + "</span></div>"; }).join("") + "</div>"; }).join("").replace("border-left:1px solid #ccd;padding-left:.8em", "padding-left:0") + "</div></section>");
       var last = blk[blk.length - 1]; if (last.fin) out.push("<section><div class=\"r\"><span class=\"m\"></span><span>" + esc(last.fin) + "</span></div></section>");
     }
@@ -5118,7 +5119,7 @@
   function stepQwa(w, pic) {
     var st = (w.steps || []).filter(function (x, i) { return !(pic && x.tbl && i); }), fin = !!(w.ans || w.fin) && st.length > 1, useLast = !w.ans && fin;
     var mid = st.slice(1, useLast ? st.length - 1 : st.length), lastH = useLast ? workHTML([st[st.length - 1]]) : "";
-    var W = []; if (mid.length) W.push([workHTML(mid), null]); if (pic) W.push(["<div class=\"wpic\" style=\"display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start\">" + pic + "</div>", null]);
+    var W = []; if (mid.length) W.push([workHTML(mid, fin), null]);   // (a finished problem: its values only in the Answer) if (pic) W.push(["<div class=\"wpic\" style=\"display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start\">" + pic + "</div>", null]);
     return { qwa: { Q: [[st.length ? workHTML(st.slice(0, 1)) : "", null]].concat(w.unk ? [[w.unk, null]] : []), W: W, A: w.ans ? [["<div class=\"r\"><span class=\"m\"></span><span>" + wkMath(w.ans) + "</span></div>", null]] : useLast ? [[lastH, null]] : [] } };   // (the answer in the same column as the Question and Work)
   }
   // the answer of the equation exercise on the screen, kept with its record when it is solved
