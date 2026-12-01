@@ -1560,9 +1560,12 @@
     if (!o.a) return { bad: "There is no x² term, so this is not a quadratic equation." };
     return o;
   }
+  // the bank question the student is on, and the method it asks for (method: "factoring" in its bank file: "Solve for x by factoring", no Quadratic Formula)
+  function curQid() { var it = rev && BUILT[rev] && BUILT[rev].items && BUILT[rev].items[revI]; if (it && it.qid) return it.qid; if (QID) return QID; for (var id in QPLACE) if (QPLACE[id].some(function (p) { return p[0] === act && +p[1] === +lesson && !p[2] === !subx; })) return id; return null; }
+  function qMethod() { var id = svL() ? curQid() : null; return id && AN_BANK[id] && AN_BANK[id].method || ""; }
   function quBtnUpd() {
     var b = $("quBtn"); if (!b) return;
-    b.hidden = !(EXP && EXP.eq && (deOn() ? deQuad() : (EXP.qd || EXP.grq)) && !EXP.qu && !EXP.qf && !EXP.zp && !EXP.zpq && !locked && (mode === "sequence" || mode === "calculate" || mode === "demo"));
+    b.hidden = qMethod() === "factoring" || !(EXP && EXP.eq && (deOn() ? deQuad() : (EXP.qd || EXP.grq)) && !EXP.qu && !EXP.qf && !EXP.zp && !EXP.zpq && !locked && (mode === "sequence" || mode === "calculate" || mode === "demo"));
   }
   function quNs(n) { return (n < 0 ? "−" : "") + Math.abs(n); }
   function quPn(n) { return n < 0 ? "(" + quNs(n) + ")" : quNs(n); }
@@ -5889,7 +5892,7 @@
   var SV = "x", SVL = ["x", "y", "z", "m", "n", "p", "t", "u", "v", "w"];
   function svRand() { return window.__SV || SVL[Math.floor(RNG() * SVL.length)]; }
   function svOn() { return SV !== "x" && !!BUILT[act] && !!BUILT[act].solver; }
-  function svTitle() { return !(EXP && !EXP.eq) ? "Solve for " + SV : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
+  function svTitle() { return !(EXP && !EXP.eq) ? "Solve for " + SV + (qMethod() ? " by " + qMethod() : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
     var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = ".ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
     function fixText(n) {
