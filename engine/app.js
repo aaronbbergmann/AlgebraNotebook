@@ -4014,6 +4014,7 @@
   }
   // ---- 2.4A exercises 5 to 7, in the format of Play Solve: one kind of problem each, no Level Up ----
   // Chapter 3 exercises on the Play Solve engine: each draws its problems from Play Solve's own levels (ladder rungs for equations, EXLAD levels for expressions)
+  var CS31 = { 24: 1, 26: 1, 28: 1, 30: 1, 31: 1 };   // the 3.1 lessons that are card sorts (3.1F's matching and Big Idea questions; csL)
   var C3SV = {
     2: { rad: 1 },                                                                            // 3.1B simplify a square root: √200 = 10√2
     3: AN_BANK["3.1B-square-roots"].solve,   // 3.1B Solving with Square Roots: bank/3.1B-square-roots.js
@@ -4029,7 +4030,11 @@
     17: AN_BANK["3.1B-square-roots-simplify"].solve,   // 3.1B Square Roots: Simplify: bank/3.1B-square-roots-simplify.js
     20: AN_BANK["3.1D-factor-gcf"].solve,   // 3.1D Factoring Out the GCF: bank/3.1D-factor-gcf.js (split from Factoring)
     21: AN_BANK["3.1E-solve-factored-form"].solve,   // 3.1E Solve Factored Form: bank/3.1E-solve-factored-form.js (split from Solve by Factoring)
-    22: AN_BANK["3.1E-solve-zero"].solve   // 3.1E Solve by Setting Equal to Zero: bank/3.1E-solve-zero.js (split from Solve by Factoring)
+    22: AN_BANK["3.1E-solve-zero"].solve,   // 3.1E Solve by Setting Equal to Zero: bank/3.1E-solve-zero.js (split from Solve by Factoring)
+    23: AN_BANK["3.1F-foil-dos"].solve,   // 3.1F FOIL a Difference of Squares: bank/3.1F-foil-dos.js (skill building for Example 3)
+    25: AN_BANK["3.1F-factor-dos"].solve,   // 3.1F Factor a Difference of Squares: bank/3.1F-factor-dos.js
+    27: AN_BANK["3.1F-foil-square"].solve,   // 3.1F FOIL a Perfect Square: bank/3.1F-foil-square.js
+    29: AN_BANK["3.1F-factor-pst"].solve   // 3.1F Factor a Perfect Square Trinomial: bank/3.1F-factor-pst.js
   };
   function svL() { return (act === "2.4" && lesson >= 5) || (act === "3.1" && !!C3SV[lesson]) || (act === "1.4D" && lesson === 1 && !subx && deOn()) || !!DE_SYS || !!DE_WP; }   // (and a system's one-variable equation, or a word problem's equation, while the Drag Equation solves it)   // (1.4 One Variable: the Drag Equation, step 5)
   function svAct() { return act === "2.4" || act === "3.1" || (act === "1.4D" && deOn()); }   // (a section whose exercises switch between the quiz engine and the Play Solve engine)
@@ -5302,8 +5307,10 @@
     ] },
     "2.1": c2Built("2.1", ["Translations", "Reflections and Stretches", "Writing a Transformed Quadratic", "Using a Transformed Quadratic"], ["Translations", "Reflect & Stretch", "Write g", "Real Life"], function (l) { return l <= 3 ? ["demo", "sequence", "calculate", "solo", "create"] : ["demo", "sequence", "calculate", "solo"]; }, 3),
     "2.2": c2Built("2.2", ["Graphing Vertex Form", "Graphing Standard Form", "Minimum and Maximum Values", "Graphing Intercept Form", "Comparing Different Forms", "Interval Notation", "Domain", "Range", "Increasing", "Decreasing", "Memorize", "Characteristics of a Parabola"], ["Vertex Form", "Standard Form", "Min & Max", "Intercept Form", "Compare", "Interval", "Domain", "Range", "Increasing", "Decreasing", "Memorize", "Characteristics"], function (l) { return l === 11 ? ["demo", "sequence", "calculate"] : l === 1 ? ["demo", "sequence", "calculate", "solo", "create"] : ["demo", "sequence", "calculate", "solo"]; }),
-    "3.1": c2Built("3.1", ["Solving by Graphing", "Simplifying Square Roots", "Solving with Square Roots", "Real Life", "Multiplying (Box Method)", "Factoring", "Solving by Factoring", "Special Products", "Factoring ax\u00b2 + bx + c", "Completing the Square", "Vertex Form by Completing the Square", "The Quadratic Formula", "The Discriminant", "4-Step Linear Equations", "Multiplying Binomials (Box Method)", "Simplifying Square Roots", "Solving with Square Roots (Simplify)", "Vertex and a Point", "Real Life Desmos", "Factoring Out the GCF", "Solve Factored Form", "Solve by Setting Equal to Zero"],
-      ["Graphing", "Simplify Roots", "Square Roots", "Real Life", "Box Method", "Factoring", "Solve by Factoring", "Special Products", "Factor ax\u00b2 + bx + c", "Complete the Square", "Vertex Form", "Quadratic Formula", "Discriminant", "4-Step Equations", "Binomials", "Simplify Roots", "Square Roots: Simplify", "Vertex & Point", "Real Life Desmos", "Factor the GCF", "Solve Factored Form", "Set Equal to Zero"]),
+    "3.1": c2Built("3.1", ["Solving by Graphing", "Simplifying Square Roots", "Solving with Square Roots", "Real Life", "Multiplying (Box Method)", "Factoring", "Solving by Factoring", "Special Products", "Factoring ax\u00b2 + bx + c", "Completing the Square", "Vertex Form by Completing the Square", "The Quadratic Formula", "The Discriminant", "4-Step Linear Equations", "Multiplying Binomials (Box Method)", "Simplifying Square Roots", "Solving with Square Roots (Simplify)", "Vertex and a Point", "Real Life Desmos", "Factoring Out the GCF", "Solve Factored Form", "Solve by Setting Equal to Zero",
+      "FOIL a Difference of Squares", "Match: FOIL a Difference of Squares", "Factor a Difference of Squares", "Big Idea: Difference of Squares", "FOIL a Perfect Square", "Match: FOIL a Perfect Square", "Factor a Perfect Square Trinomial", "Big Idea: Perfect Square Trinomials", "Match Each Equation with a Method"],
+      ["Graphing", "Simplify Roots", "Square Roots", "Real Life", "Box Method", "Factoring", "Solve by Factoring", "Special Products", "Factor ax\u00b2 + bx + c", "Complete the Square", "Vertex Form", "Quadratic Formula", "Discriminant", "4-Step Equations", "Binomials", "Simplify Roots", "Square Roots: Simplify", "Vertex & Point", "Real Life Desmos", "Factor the GCF", "Solve Factored Form", "Set Equal to Zero",
+      "FOIL DoS", "Match DoS", "Factor DoS", "Big Idea DoS", "FOIL Square", "Match Squares", "Factor PST", "Big Idea PST", "Match Methods"]),
     "2.4": c2Built("2.4", ["Vertex and a Point", "Point and x-Intercepts", "Three Points", "Quadratic Regression", "3-Step Linear Equations", "Multiplying Binomials (Box Method)", "Simplifying Square Roots", "Distributing"], ["Vertex & Point", "Intercepts", "Three Points", "Regression", "3-Step Equations", "Box Method", "Square Roots", "Distributing"]),
     "Play Solve": { solver: true, title: "Solve", top: 1, modes: ["demo", "sequence", "calculate", "solo", "create"], key: "algebraProgress:PlaySolver", levels: [] },   // a Playground whose pane is the equation pane of 1.4 > One Variable > Create
     "Play Graph": { play: true, top: 1, key: "algebraProgress:Playground", levels: [] },
@@ -5321,6 +5328,8 @@
     ] }
   };
   BUILT["3.1"].levels = BUILT["3.1"].levels.filter(function (l) { return !(l[1] === "solo" && (l[4] === 3 || (l[4] === 2 && !C3SV[l[0]]))); }).map(function (l) { return l[1] === "solo" && !C3SV[l[0]] ? [l[0], "solo", 100, "Write Mode"] : l; }).map(function (l) { return l[1] === "solo" && C3SV[l[0]] ? (l[4] === 2 ? [l[0], "solo", 100, "Write Mode, 2nd round", 2] : [l[0], "solo", 70, "Write Mode"]) : l; });   // (Chapter 3: two rounds of Write)
+  BUILT["3.1"].modesFor = function (l) { return CS31[l] ? ["demo", "sequence", "calculate"] : ["demo", "sequence", "calculate", "solo"]; };   // (3.1F's card sorts: no Write, like 2.2C Memorize)
+  BUILT["3.1"].levels = BUILT["3.1"].levels.filter(function (l) { return !CS31[l[0]]; }).concat([].concat.apply([], Object.keys(CS31).map(function (k) { k = +k; return [[k, "demo", 20, "Demo Mode"], [k, "sequence", 50, "Sequence Mode"], [k, "calculate", 100, "Calculate Mode"]]; })));
   BUILT["2.4"].modesFor = function (l) { return l === 4 ? ["demo", "sequence", "solo"] : ["demo", "sequence", "calculate", "solo"]; };   // (2.4B Regression: no Calculate mode)
   BUILT["2.4"].levels = BUILT["2.4"].levels.filter(function (l) { return !(l[0] === 4 && l[1] === "calculate"); });
   BUILT["2.4"].levels = BUILT["2.4"].levels.filter(function (l) { return !(l[0] === 4 && l[1] === "solo" && l[4] === 3); }).map(function (l) { return l[0] === 4 && l[1] === "solo" ? (l[4] === 2 ? [4, "solo", 100, "Write Mode, 2nd round", 2] : [4, "solo", 70, "Write Mode"]) : l; });   // (2.4B Regression: two rounds of Write, not three)
@@ -9795,7 +9804,21 @@ var ESPIC = {
   function csqCtrOk(t) { var x = String(t || "").replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/[*·]/g, "").replace(/^x=/i, "").replace(/[()]/g, ""); return x === "-b/2a"; }
   function csqCur() { var s = csSt(); return s.Q ? s.Q[s.q[0]] : null; }
   function csqSt() { var s = csSt(); if (!s.Q) { s.Q = m3Cur().cs.qs; s.q = s.Q.map(function (o, i) { return i; }); s.fb = null; s.txt = ""; s.n = 0; } return s; }
-  function csqRight(it) { return it.k === "type" ? CSQ_F[it.f].ans : it.k === "ctr" ? "<i>x</i> = −<i>b</i>/(2<i>a</i>)" : CSQ_F[it.a].nm; }
+  function csqRight(it) { if (it.ans) return it.ans; if (it.opts) return it.opts.filter(function (o) { return o.v === it.a; })[0].h; return it.k === "type" ? CSQ_F[it.f].ans : it.k === "ctr" ? "<i>x</i> = −<i>b</i>/(2<i>a</i>)" : CSQ_F[it.a].nm; }
+  // a bank question's own items (3.1F's matching and Big Idea questions): { k: "mc", a, opts: [{ v, h }] } chosen with buttons, or { k: "form", ans, plain, vars, fn,
+  // shape, keys, ph, a, opts } typed with the equation keyboard (right when it equals fn for random values of vars and its shape, a RegExp on the typed text with
+  // spaces removed and ² written ^2, matches: (a + b)(a − b), not a² − b² again). Outside Calculate a typed item is chosen from its opts instead.
+  function csqOn() { return mode === "calculate" || !!csD().qOnly; }
+  function csqMc(it) { return it.k === "mc" || (!!it.opts && mode !== "calculate"); }
+  function csqFmOk(it, t) {
+    var x = String(t || "").trim().replace(/^[^=]*=\s*/, ""), sh = x.replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/²/g, "^2").replace(/[·×*]/g, ""); if (!x) return false;
+    if (it.shape && !it.shape.test(sh)) return false;
+    for (var n = 0; n < 6; n++) {
+      var V = {}; it.vars.split("").forEach(function (c) { V[c] = (rnd(2) ? 1 : -1) * (1.3 + RNG() * 4); });
+      var y = csqEval(x, V), z = it.fn(V); if (!isFinite(y) || Math.abs(y - z) > 1e-6 * Math.max(1, Math.abs(z))) return false;
+    }
+    return true;
+  }
   function csqAnswer(ok) {   // the question in hand: right (on to the next), or wrong (show the right answer; it comes back at the end)
     var s = csqSt(), it = csqCur(); if (!it || s.fb || s.ok) return;
     if (ok) { s.q.shift(); s.txt = ""; s.n++; pqMsg(""); if (!s.q.length) { s.ok = true; if (pgRun && pgPaused && !DN) { csnSync(); PG.demoFin = true; pgStop(); return; } if (!pgRun) drawPlay(); else csnSync(); return; } csnSync(); csqFocus(); return; }
@@ -9805,8 +9828,8 @@ var ESPIC = {
   function csqNext() { var s = csqSt(); if (!s.fb) return; s.fb = null; s.q.push(s.q.shift()); s.txt = ""; pqMsg(""); csnSync(); csqFocus(); }
   function csqFocus() { setTimeout(function () { var e = $("csqIn"); if (e && !pgRun) e.focus(); }, 0); }
   function csqTyped(enter) {
-    var s = csqSt(), it = csqCur(); if (!it || s.fb || it.k === "mc") return;
-    var ok = it.k === "ctr" ? csqCtrOk(s.txt) : csqFormOk(it.f, s.txt);
+    var s = csqSt(), it = csqCur(); if (!it || s.fb || csqMc(it)) return;
+    var ok = it.k === "form" ? csqFmOk(it, s.txt) : it.k === "ctr" ? csqCtrOk(s.txt) : csqFormOk(it.f, s.txt);
     if (ok) { csqAnswer(true); return; }
     if (enter && String(s.txt).trim()) csqAnswer(false);
   }
@@ -9815,23 +9838,24 @@ var ESPIC = {
     if (done || !it) return "<div class=\"csq\"><div class=\"csqDone\"><span class=\"cueOk\">✓</span> All " + tot + " answered.</div></div>";
     var h = "<div class=\"csq\"><div class=\"csqN\">Question " + Math.min(s.n + 1, tot) + " of " + tot + (s.q.length > tot - s.n ? " · " + (s.q.length - (tot - s.n)) + " to answer again" : "") + "</div><div class=\"csqAsk\">" + it.ask + "</div>";
     if (it.show) h += "<div class=\"csqShow\">" + it.show + "</div>";
-    if (it.k === "mc") h += "<div class=\"csqBtns\">" + ["i", "v", "s"].map(function (f) { return "<button type=\"button\" class=\"btn csqB" + (s.fb && f === it.a ? " right" : "") + "\" data-csq=\"" + f + "\"" + (s.fb ? " disabled" : "") + ">" + CSQ_F[f].nm + "</button>"; }).join("") + "</div>";
-    else h += "<div class=\"csqRow\"><input id=\"csqIn\" class=\"csqIn\" autocomplete=\"off\" spellcheck=\"false\" autocapitalize=\"off\" aria-label=\"Your answer\" placeholder=\"" + (it.k === "ctr" ? "x = ..." : "f(x) = ...") + "\"" + (s.fb ? " disabled" : "") + "></div>" +
-      (s.fb ? "" : "<div class=\"ivKeys csqKeys\" role=\"group\" aria-label=\"Equation keyboard\">" + (it.k === "ctr" ? ["x", "=", "−", "/", "(", ")", "2", "a", "b"] : ["f(x) =", "x", "²", "(", ")", "+", "−", "a", "b", "c", "h", "k", "p", "q"]).map(function (k) { return "<button type=\"button\" data-csk=\"" + k + "\">" + (k.length === 1 && /[a-z]/.test(k) ? "<i>" + k + "</i>" : k === "f(x) =" ? "<i>f</i>(<i>x</i>) =" : k) + "</button>"; }).join("") + "</div>");
-    if (s.fb) h += "<div class=\"csqFb\">The answer is <b class=\"" + (it.k === "mc" ? "" : "lm") + "\">" + s.fb.right + "</b>. You'll see this one again.</div><button type=\"button\" class=\"btn csqGo\" id=\"csqGo\">Next question</button>";
+    if (it.opts && csqMc(it)) h += "<div class=\"csqBtns" + (it.opts.some(function (o) { return o.m; }) ? " lmB" : "") + "\">" + it.opts.map(function (o) { return "<button type=\"button\" class=\"btn csqB" + (s.fb && o.v === it.a ? " right" : "") + "\" data-csq=\"" + o.v + "\"" + (s.fb ? " disabled" : "") + ">" + (o.m ? "<span class=\"lm\">" + o.h + "</span>" : o.h) + "</button>"; }).join("") + "</div>";
+    else if (it.k === "mc") h += "<div class=\"csqBtns\">" + ["i", "v", "s"].map(function (f) { return "<button type=\"button\" class=\"btn csqB" + (s.fb && f === it.a ? " right" : "") + "\" data-csq=\"" + f + "\"" + (s.fb ? " disabled" : "") + ">" + CSQ_F[f].nm + "</button>"; }).join("") + "</div>";
+    else h += "<div class=\"csqRow\"><input id=\"csqIn\" class=\"csqIn\" autocomplete=\"off\" spellcheck=\"false\" autocapitalize=\"off\" aria-label=\"Your answer\" placeholder=\"" + (it.ph || (it.k === "ctr" ? "x = ..." : "f(x) = ...")) + "\"" + (s.fb ? " disabled" : "") + "></div>" +
+      (s.fb ? "" : "<div class=\"ivKeys csqKeys\" role=\"group\" aria-label=\"Equation keyboard\">" + (it.keys || (it.k === "ctr" ? ["x", "=", "−", "/", "(", ")", "2", "a", "b"] : ["f(x) =", "x", "²", "(", ")", "+", "−", "a", "b", "c", "h", "k", "p", "q"])).map(function (k) { return "<button type=\"button\" data-csk=\"" + k + "\">" + (k.length === 1 && /[a-z]/.test(k) ? "<i>" + k + "</i>" : k === "f(x) =" ? "<i>f</i>(<i>x</i>) =" : k) + "</button>"; }).join("") + "</div>");
+    if (s.fb) h += "<div class=\"csqFb\">The answer is <b class=\"" + (it.k === "mc" && !(it.opts && it.opts.some(function (o) { return o.m; })) ? "" : "lm") + "\">" + s.fb.right + "</b>. You'll see this one again.</div><button type=\"button\" class=\"btn csqGo\" id=\"csqGo\">Next question</button>";
     return h + "</div>";
   }
   (function () {
     var G = $("csnG");
     G.addEventListener("mousedown", function (e) { if (e.target.closest && e.target.closest("[data-csk]")) e.preventDefault(); });
     G.addEventListener("click", function (e) {
-      if (!csN() || mode !== "calculate" || !e.target.closest) return; if (e.isTrusted) pgUser();
+      if (!csN() || !csqOn() || !e.target.closest) return; if (e.isTrusted) pgUser();
       var b = e.target.closest("[data-csq]"); if (b) { var it = csqCur(); if (it) csqAnswer(b.dataset.csq === it.a); return; }
       if (e.target.closest("#csqGo")) { csqNext(); return; }
       var k = e.target.closest("[data-csk]"); if (k) { var el = $("csqIn"); if (!el || el.disabled) return; kbIns(el, k.dataset.csk); }
     });
     G.addEventListener("input", function (e) { if (e.target.id !== "csqIn" || !csN()) return; if (e.isTrusted) pgUser(); csqSt().txt = e.target.value; csqTyped(false); });
-    G.addEventListener("keydown", function (e) { if (e.key !== "Enter" || !csN() || mode !== "calculate") return; if (e.target.id === "csqIn") { e.preventDefault(); csqTyped(true); } });
+    G.addEventListener("keydown", function (e) { if (e.key !== "Enter" || !csN() || !csqOn()) return; if (e.target.id === "csqIn") { e.preventDefault(); csqTyped(true); } });
   })();
   // ---- 2.2C Memorize (2.2's eleventh exercise): a card sort, like Amplify's. Twelve cards for the three forms of a quadratic are shuffled in a deck; the student
   // drags each into one of three piles (a click on a card, then on a pile, works too). A pile takes its form from its first card; a card that belongs to another
@@ -9842,24 +9866,28 @@ var ESPIC = {
     i0: { t: "Intercept Form", hd: 1 }, i1: { h: "<i>f</i>(<i>x</i>) = <i>a</i>(<i>x</i> − <i>p</i>)(<i>x</i> − <i>q</i>)", m: 1 }, i2: { h: "<i>p</i> and <i>q</i> are the <i>x</i>-intercepts" }, i3: { img: "card-intercept-table.png", alt: "A blank table with rows 2 and 4 of the x column ready for p and q" }
   };
   var CS_N = { s: 4, v: 4, i: 4 }, CS_NM = { s: "Standard Form", v: "Vertex Form", i: "Intercept Form" };
-  function csL() { return act === "2.2" && lesson === 11; }
+  // a bank question can bring its own deck in its problem's cs: { cards: { <group letter><n>: { h (html), m (math font), t + hd (a heading) } }, n: { <group>: cards },
+  // pairs (piles of two, laid out smaller), say: { <card id>: caption }, intro, outro (the Demo's first and last captions), qs (Calculate's questions),
+  // qOnly (no sort: the questions in every mode) }. 3.1F's matching and Big Idea questions (3.1 lessons 24, 26, 28, 30, 31).
+  function csD() { var c = QZ && QZ.m3p && m3Cur() && m3Cur().cs; return c && c.cards ? c : { cards: CS_CARDS, n: CS_N }; }
+  function csL() { return (act === "2.2" && lesson === 11) || (act === "3.1" && !!CS31[lesson]); }
   function csN() { return pq() && csL() && !!QZ && !!QZ.m3p && !!m3Cur() && !!m3Cur().cs && (mode === "demo" || mode === "sequence" || mode === "calculate"); }
   // Memorizing the Forms: moved to the question bank, bank/2.2C-memorize.js
-  function csSt() { if (!QZ.cs || QZ.cs.pi !== QZ.pi) QZ.cs = { pi: QZ.pi, deck: m3Cur().cs.order.slice(), piles: [[], [], []], sel: null, ok: false, hist: [] }; return QZ.cs; }
+  function csSt() { if (!QZ.cs || QZ.cs.pi !== QZ.pi) QZ.cs = { pi: QZ.pi, deck: m3Cur().cs.order.slice(), piles: Object.keys(csD().n).map(function () { return []; }), sel: null, ok: false, hist: [] }; return QZ.cs; }
   function csG(id) { return id.charAt(0); }
   function csPileG(P) { return P.length ? csG(P[0]) : null; }
   function csCard(id, inPile) {
-    var c = CS_CARDS[id], g = csG(id), h = c.hd ? "<b>" + c.t + "</b>" : c.img ? "<img src=\"../assets/" + c.img + "\" alt=\"" + c.alt + "\" draggable=\"false\">" : "<span class=\"" + (c.m ? "lm" : "") + "\">" + c.h + "</span>";
+    var c = csD().cards[id], g = csG(id), h = c.hd ? "<b>" + c.t + "</b>" : c.img ? "<img src=\"../assets/" + c.img + "\" alt=\"" + c.alt + "\" draggable=\"false\">" : "<span class=\"" + (c.m ? "lm" : "") + "\">" + c.h + "</span>";
     return "<div class=\"csCard" + (c.hd ? " csHd csHd-" + g : "") + (c.img ? " csImg" : "") + (csSt().sel === id ? " sel" : "") + "\" data-csc=\"" + id + "\" role=\"button\" tabindex=\"0\" aria-label=\"" + (c.t || c.alt || c.h.replace(/<[^>]+>/g, "")) + "\">" + h + "</div>";
   }
-  function csnQ() { return mode === "calculate" ? "" : "<div class=\"m3Top\"><div class=\"estP w5\">" + m3Cur().story + "</div></div>"; }
+  function csnQ() { return csqOn() ? "" : "<div class=\"m3Top\"><div class=\"estP w5\">" + m3Cur().story + "</div></div>"; }
   function csnSync() {
     var on = csN(); document.body.classList.toggle("csN", on); if (!on) return;
     var s = csSt(), done = QZ.step >= 4 || s.ok, el = $("csnG");
-    $("wfSteps").hidden = true; $("show").hidden = true; $("undo").hidden = mode !== "sequence" || done;
-    if (mode === "calculate") { var hq = csqHTML(); if (el.dataset.k !== hq) { el.dataset.k = hq; el.innerHTML = hq; var ci = $("csqIn"); if (ci) ci.value = csqSt().txt || ""; } return; }
-    var h = "<div class=\"csPiles\">" + s.piles.map(function (P, k) {
-      var g = csPileG(P), fin = g && P.length === CS_N[g], cards = P.slice().sort(function (a, b) { return (CS_CARDS[b].hd ? 1 : 0) - (CS_CARDS[a].hd ? 1 : 0); });
+    $("wfSteps").hidden = true; $("show").hidden = true; $("undo").hidden = mode !== "sequence" || done || csqOn();
+    if (csqOn()) { var hq = csqHTML(); if (el.dataset.k !== hq) { el.dataset.k = hq; el.innerHTML = hq; var ci = $("csqIn"); if (ci) ci.value = csqSt().txt || ""; } return; }
+    var D = csD(), h = "<div class=\"csPiles" + (D.pairs ? " csPairs" : "") + "\">" + s.piles.map(function (P, k) {
+      var g = csPileG(P), fin = g && P.length === D.n[g], cards = P.slice().sort(function (a, b) { return (D.cards[b].hd ? 1 : 0) - (D.cards[a].hd ? 1 : 0); });
       return "<div class=\"csPile" + (fin ? " fin" : "") + "\" data-csp=\"" + k + "\" aria-label=\"Pile " + (k + 1) + "\">" + (P.length ? "" : "<span class=\"csEmpty\">Pile " + (k + 1) + "</span>") + cards.map(function (id) { return csCard(id, true); }).join("") + (fin ? "<span class=\"csOk\">✓</span>" : "") + "</div>";
     }).join("") + "</div><div class=\"csDeck\" aria-label=\"Cards to sort\">" + s.deck.map(function (id) { return csCard(id, false); }).join("") + "</div>";
     if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; }
@@ -9902,17 +9930,24 @@ var ESPIC = {
   })();
   // the demo: the hand drags every card to its pile, each form's name first (ONE, for Demo next step: one card)
   function csnDemo(run, ONE, cap) {
-    if (mode === "calculate") {   // Demo next step: the hand answers the question in hand
-      var it = csqCur(), sq = csqSt(); if (!it || sq.fb) { pgStop(); return; }
-      if (it.k === "mc") { cap("It is " + CSQ_F[it.a].nm + " Form."); var bt = document.querySelector("#csnG [data-csq=" + it.a + "]"); handGo(ctr(bt), 650); pgWait(800, function () { if (pgRun !== run) return; handTap(); csqAnswer(true); pgWait(900, function () { if (pgRun === run) pgStop(); }); }); return; }
-      var val = it.k === "ctr" ? "x = −b/(2a)" : CSQ_F[it.f].plain.replace(/ /g, ""), e0 = $("csqIn"), j = 0; cap("The answer: " + (it.k === "ctr" ? "x = −b/(2a)" : CSQ_F[it.f].plain) + ".");
-      handGo(ctr(e0), 650); pgWait(800, function () { if (pgRun !== run) return; handTap(); sq.txt = ""; (function ch() { if (pgRun !== run) return; if (j >= val.length) { csqTyped(false); pgWait(900, function () { if (pgRun === run) pgStop(); }); return; } sq.txt += val.charAt(j++); var e1 = $("csqIn"); if (e1) e1.value = sq.txt; pgWait(70, ch); })(); });
+    var D = csD();
+    if (csqOn()) {   // Demo next step (Calculate): the hand answers the question in hand; a question-only deck's Demo answers them all
+      var stop = function () { pgWait(900, function () { if (pgRun === run) pgStop(); }); };
+      var ans = function (then) {
+        var it = csqCur(), sq = csqSt(); if (!it || sq.fb) { pgStop(); return; }
+        if (csqMc(it)) { cap(it.say || "It is " + CSQ_F[it.a].nm + " Form."); var bt = document.querySelector("#csnG [data-csq=\"" + it.a + "\"]"); handGo(ctr(bt), 650); pgWait(800, function () { if (pgRun !== run) return; handTap(); csqAnswer(true); then(); }); return; }
+        var val = it.plain ? it.plain.replace(/ /g, "") : it.k === "ctr" ? "x = −b/(2a)" : CSQ_F[it.f].plain.replace(/ /g, ""), e0 = $("csqIn"), j = 0; cap(it.say || "The answer: " + (it.plain || (it.k === "ctr" ? "x = −b/(2a)" : CSQ_F[it.f].plain)) + ".");
+        handGo(ctr(e0), 650); pgWait(800, function () { if (pgRun !== run) return; handTap(); sq.txt = ""; (function ch() { if (pgRun !== run) return; if (j >= val.length) { csqTyped(false); then(); return; } sq.txt += val.charAt(j++); var e1 = $("csqIn"); if (e1) e1.value = sq.txt; pgWait(70, ch); })(); });
+      };
+      if (ONE || mode === "calculate") { ans(stop); return; }
+      QZ.cs = null; csqSt(); csnSync(); cap(D.intro || "Answer each question.");
+      pgWait(1400, function loop() { if (pgRun !== run) return; if (csqSt().ok || !csqCur()) { cap(D.outro || "All answered."); pgWait(1800, function () { if (pgRun !== run) return; PG.demoFin = true; pgStop(); }); return; } ans(function () { pgWait(900, loop); }); });
       return;
     }
     if (!ONE) QZ.cs = null; var s = csSt(); s.ok = false; csnSync();
-    var SAY = { s0: "Standard Form gets its own pile.", s1: "Standard Form: f(x) = ax² + bx + c.", s2: "In Standard Form the vertex is at x = −b/(2a).", s3: "That value of x goes in the centre row of the table.", v0: "Vertex Form starts a second pile.", v1: "Vertex Form: f(x) = a(x − h)² + k.", v2: "In Vertex Form, (h, k) is the vertex.", v3: "The parent table's centre row is the vertex.", i0: "Intercept Form starts the third pile.", i1: "Intercept Form: f(x) = a(x − p)(x − q).", i2: "In Intercept Form, p and q are the x-intercepts.", i3: "Their table starts with p and q in rows 2 and 4." };
+    var SAY = D.say || { s0: "Standard Form gets its own pile.", s1: "Standard Form: f(x) = ax² + bx + c.", s2: "In Standard Form the vertex is at x = −b/(2a).", s3: "That value of x goes in the centre row of the table.", v0: "Vertex Form starts a second pile.", v1: "Vertex Form: f(x) = a(x − h)² + k.", v2: "In Vertex Form, (h, k) is the vertex.", v3: "The parent table's centre row is the vertex.", i0: "Intercept Form starts the third pile.", i1: "Intercept Form: f(x) = a(x − p)(x − q).", i2: "In Intercept Form, p and q are the x-intercepts.", i3: "Their table starts with p and q in rows 2 and 4." };
     function next() {
-      for (var g in CS_N) { var have = s.piles.filter(function (P) { return csPileG(P) === g; })[0]; for (var n = 0; n < CS_N[g]; n++) { var id = g + n; if (s.deck.indexOf(id) >= 0) return { id: id, k: have ? s.piles.indexOf(have) : s.piles.findIndex(function (P) { return !P.length; }) }; } }
+      for (var g in D.n) { var have = s.piles.filter(function (P) { return csPileG(P) === g; })[0]; for (var n = 0; n < D.n[g]; n++) { var id = g + n; if (s.deck.indexOf(id) >= 0) return { id: id, k: have ? s.piles.indexOf(have) : s.piles.findIndex(function (P) { return !P.length; }) }; } }
       return null;
     }
     function one(then) {
@@ -9927,8 +9962,8 @@ var ESPIC = {
       });
     }
     if (ONE) { one(function () { pgWait(500, function () { if (pgRun === run) pgStop(); }); }); return; }
-    cap("Sort into three piles: one for each form of a quadratic.");
-    pgWait(1400, function loop() { if (pgRun !== run) return; if (s.ok || !next()) { cap("Three piles: Standard Form, Vertex Form and Intercept Form."); pgWait(1800, function () { if (pgRun !== run) return; PG.demoFin = true; pgStop(); }); return; } one(loop); });
+    cap(D.intro || "Sort into three piles: one for each form of a quadratic.");
+    pgWait(1400, function loop() { if (pgRun !== run) return; if (s.ok || !next()) { cap(D.outro || "Three piles: Standard Form, Vertex Form and Intercept Form."); pgWait(1800, function () { if (pgRun !== run) return; PG.demoFin = true; pgStop(); }); return; } one(loop); });
   }
   // ---- 2.2C Compare: an embedded Desmos graphing calculator (the Desmos API). Both paths' equations are in the question; the student graphs them in
   // Desmos (the first step checks the expression list), then answers questions read off the graphs (clicking a curve in Desmos shows its intercepts and
@@ -14343,7 +14378,7 @@ var ESPIC = {
     return pb;
   }
   function c2Make0(tier) {
-    var pb = act === "3.1" ? c3Nums(({ 1: bankGen("3.1A-graphing"), 4: bankGen("3.1C-real-life"), 11: bankGen("3.3B-vertex-form"), 13: bankGen("3.4B-discriminant"), 16: bankGen("3.1B-simplify-roots"), 18: bankGen("2.4A-vertex-point"), 19: bankGen("3.1C-real-life-desmos") }[lesson] || bankGen("3.4B-discriminant"))(tier)) : act === "2.1" ? bankGen("2.1B-real-life")(tier) : act === "2.2" ? [bankGen("2.2A-vertex-form"), bankGen("2.2A-standard-form"), bankGen("2.2C-min-max"), bankGen("2.2C-intercept-form"), bankGen("2.2C-compare"), bankGen("2.2B-interval-notation"), bankGen("2.2B-domain"), bankGen("2.2B-range"), bankGen("2.2B-increasing"), bankGen("2.2B-decreasing"), bankGen("2.2C-memorize"), bankGen("2.2C-characteristics")][lesson - 1](tier)
+    var pb = act === "3.1" ? c3Nums(({ 1: bankGen("3.1A-graphing"), 4: bankGen("3.1C-real-life"), 11: bankGen("3.3B-vertex-form"), 13: bankGen("3.4B-discriminant"), 16: bankGen("3.1B-simplify-roots"), 18: bankGen("2.4A-vertex-point"), 19: bankGen("3.1C-real-life-desmos"), 24: bankGen("3.1F-match-dos"), 26: bankGen("3.1F-big-dos"), 28: bankGen("3.1F-match-square"), 30: bankGen("3.1F-big-pst"), 31: bankGen("3.1F-match-method") }[lesson] || bankGen("3.4B-discriminant"))(tier)) : act === "2.1" ? bankGen("2.1B-real-life")(tier) : act === "2.2" ? [bankGen("2.2A-vertex-form"), bankGen("2.2A-standard-form"), bankGen("2.2C-min-max"), bankGen("2.2C-intercept-form"), bankGen("2.2C-compare"), bankGen("2.2B-interval-notation"), bankGen("2.2B-domain"), bankGen("2.2B-range"), bankGen("2.2B-increasing"), bankGen("2.2B-decreasing"), bankGen("2.2C-memorize"), bankGen("2.2C-characteristics")][lesson - 1](tier)
       : ([bankGen("2.4A-vertex-point"), bankGen("2.4A-point-intercepts"), null, bankGen("2.4B-quadratic-regression")][lesson - 1] || bankGen("2.4B-quadratic-regression"))(tier);   // (2.4 exercise 3, Three Points with first and second differences, was taken out)
     return pb;
   }

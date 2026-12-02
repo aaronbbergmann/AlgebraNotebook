@@ -14,5 +14,7 @@ window.AN_QPLACE = {
   "2.4A-box-method": [["2.4", 6], ["3.1", 15, 0, "", 1], ["3.1", 5, 0, "", 1]], "2.4A-square-roots": [["2.4", 7]], "2.4B-distributing": [["2.4", 8]],
   "3.1A-graphing": [["3.1", 1]], "3.1B-square-roots": [["3.1", 3]], "3.1C-real-life": [["3.1", 4]], "3.1D-factoring": [["3.1", 6]], "3.1D-factor-gcf": [["3.1", 20]], "3.1E-solve-factoring": [["3.1", 7]], "3.1E-solve-factored-form": [["3.1", 21]], "3.1E-solve-zero": [["3.1", 22]],
   "3.1F-special-products": [["3.1", 8]], "3.1G-factor-ac": [["3.1", 9]], "3.3A-complete-square": [["3.1", 10]], "3.3B-vertex-form": [["3.1", 11]], "3.4A-quadratic-formula": [["3.1", 12]],
-  "3.4B-discriminant": [["3.1", 13]], "3.1A-4step-equations": [["3.1", 14]], "3.1B-simplify-roots": [["3.1", 16]], "3.1B-square-roots-simplify": [["3.1", 17]], "3.1C-real-life-desmos": [["3.1", 19]]
+  "3.4B-discriminant": [["3.1", 13]], "3.1A-4step-equations": [["3.1", 14]], "3.1B-simplify-roots": [["3.1", 16]], "3.1B-square-roots-simplify": [["3.1", 17]], "3.1C-real-life-desmos": [["3.1", 19]],
+  "3.1F-foil-dos": [["3.1", 23]], "3.1F-match-dos": [["3.1", 24]], "3.1F-factor-dos": [["3.1", 25]], "3.1F-big-dos": [["3.1", 26]], "3.1F-foil-square": [["3.1", 27]],
+  "3.1F-match-square": [["3.1", 28]], "3.1F-factor-pst": [["3.1", 29]], "3.1F-big-pst": [["3.1", 30]], "3.1F-match-method": [["3.1", 31]]
 };

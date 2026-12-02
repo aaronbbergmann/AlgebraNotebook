@@ -421,13 +421,16 @@
   .csCard .lm{font:400 1.35rem "LM","Latin Modern Roman","CMU Serif",Georgia,serif}
   .csCard.sel{outline:3px solid #2D70B3;outline-offset:2px}
   .csCard.csLift{opacity:.25}
-  .csHd{font-size:1.35rem;color:#fff;border-color:transparent}.csHd b{font-weight:800}
+  .csHd{font-size:1.35rem;color:#fff;border-color:transparent;background:#8E1F4F}.csPairs .csHd{font-size:1.1rem}.csHd b{font-weight:800}
   .csHd-s{background:#2D70B3}.csHd-v{background:#E07B22}.csHd-i{background:#2E9E4F}
   .csImg{padding:.3rem}.csImg img{display:block;width:12rem;max-width:100%;height:auto;border-radius:6px;pointer-events:none}
   .csPile .csImg img{width:100%}
   .csFr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .1em}.csFr>span:first-child{border-bottom:.08em solid currentColor;padding:0 .15em}
   .csGhost{position:fixed;z-index:9999;transform:translate(-50%,-50%) rotate(-2deg);pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.2);cursor:grabbing}
+  .csPiles.csPairs{grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}.csPairs .csPile{min-height:8.5rem}.csPairs .csCard .lm,.csDeck .csCard .lm{white-space:nowrap}
+  .csqBtns.lmB .csqB{font-size:1.1rem}.csqB .lm{font:400 1.35rem "LM","Latin Modern Roman","CMU Serif",Georgia,serif}
   @media (max-width:760px){.csPiles{grid-template-columns:1fr}.csPile{min-height:6rem}}
+  @media (max-width:760px){.csPiles.csPairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .ivnG{display:none}
   body.ivN #pgGraphWrap,body.ivN .pgSide,body.ivN #qzTools,body.ivN #ptTog,body.ivN #wfSteps{display:none!important}
   body.ivN .ivnG{display:flex;flex-direction:column;align-items:center;gap:.7rem;width:100%;max-width:44rem;margin:.4rem auto 0}
