@@ -188,6 +188,8 @@
   #fmBox .fmBtn{font:inherit;font-size:.75em;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:.15em .7em;cursor:pointer}
   #fmBox .fmBtn:hover{background:color-mix(in srgb,var(--plus) 18%,transparent)}
   #fmBox #fmS,#fmKept #fmS{width:11em;-webkit-user-select:text;user-select:text}
+  #fmBox .fmKeys{display:flex;justify-content:center;gap:.4em;margin-top:.3em}
+  #fmBox .fmKeys button{font:inherit;font-size:.6em;min-width:2.2em;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:8px;padding:.1em .4em;cursor:pointer}
   #grpBox .grow{display:flex;align-items:center;justify-content:center;gap:0;transition:gap .35s}
   #grpBox.withSel .grow{gap:2.2em}
   #grpBox .gsel,#grpBox .gsel *{-webkit-user-select:none;user-select:none}
