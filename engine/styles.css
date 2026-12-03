@@ -152,22 +152,22 @@
   @keyframes nlIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   #grpBox{position:fixed;z-index:4;font-family:"LM","Latin Modern Roman","CMU Serif","STIX Two Text",Georgia,"Times New Roman",serif;font-size:clamp(1.3rem,3.2vw,2.1rem);padding:.6rem 1rem .5rem;background:var(--bg);border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:16px;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.2);opacity:0;transform:translate(-50%,18px);transition:opacity .3s,transform .3s;touch-action:none}
   #grpBox.on{opacity:1;transform:translate(-50%,0)}
-  #fmBox{position:fixed;z-index:4;font-family:"LM","Latin Modern Roman","CMU Serif",Georgia,serif;font-size:clamp(1.2rem,2.8vw,1.8rem);padding:.6rem 1rem .5rem;background:var(--bg);border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:16px;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.2);opacity:0;transform:translate(-50%,-18px);transition:opacity .3s,transform .3s;text-align:center;-webkit-user-select:none;user-select:none}
-  #fmBox.on{opacity:1;transform:translate(-50%,0)}
-  #fmBox .fmTop{display:flex;align-items:center;gap:1.4em;justify-content:center}
-  #fmBox .fmForm{display:flex;align-items:flex-start;gap:.35em}
-  #fmBox .fmT{display:inline-flex;flex-direction:column;align-items:center;min-width:2.2em;padding:.1em .25em;border-radius:8px}
-  #fmBox .fmV{font-size:.75em;min-height:1.2em;opacity:.8}
-  #fmBox .fmO{padding-top:.1em}
+  #fmBox,#fmKept{position:fixed;z-index:4;font-family:"LM","Latin Modern Roman","CMU Serif",Georgia,serif;font-size:clamp(1.2rem,2.8vw,1.8rem);padding:.6rem 1rem .5rem;background:var(--bg);border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:16px;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.2);opacity:0;transform:translate(-50%,-18px);transition:opacity .3s,transform .3s;text-align:center;-webkit-user-select:none;user-select:none}
+  #fmBox.on,#fmKept.on{opacity:1;transform:translate(-50%,0)}
+  #fmBox .fmTop,#fmKept .fmTop{display:flex;align-items:center;gap:1.4em;justify-content:center}
+  #fmBox .fmForm,#fmKept .fmForm{display:flex;align-items:flex-start;gap:.35em}
+  #fmBox .fmT,#fmKept .fmT{display:inline-flex;flex-direction:column;align-items:center;min-width:2.2em;padding:.1em .25em;border-radius:8px}
+  #fmBox .fmV,#fmKept .fmV{font-size:.75em;min-height:1.2em;opacity:.8}
+  #fmBox .fmO,#fmKept .fmO{padding-top:.1em;display:inline-flex;flex-direction:column;align-items:center}
   #fmTogBtn,#quBtn{width:auto!important;min-width:0;max-width:100%;white-space:nowrap;padding-left:1em;padding-right:1em}
   .quS .fr>span:first-child{padding:0 .25em}.quOr{margin:0 .8em;font-style:italic}.quK.grab{cursor:pointer;border-radius:6px}.quK.grab:hover{background:color-mix(in srgb,var(--plus) 25%,transparent)}
-  #fmBox .fmAB0{font-size:.8em;margin-top:.15em;white-space:nowrap;min-height:1.2em}
-  #fmBox .fmRow{margin-top:.25em}
-  #fmBox input{font:600 .6em system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:8px;padding:.25em .4em;text-align:center;width:6em}
-  #fmBox #fmF,#fmBox #fmK{width:11em;-webkit-user-select:text;user-select:text}
-  #fmBox .fmRes{margin-top:.35em;font-size:1.05em}
-  #fmBox .fmMsg{font:600 .45em system-ui,sans-serif;max-width:24em;margin:.6em auto 0;min-height:1.2em}
-  #fmBox .fmMsg.bad{color:var(--no)}
+  #fmBox .fmAB0,#fmKept .fmAB0{font-size:.8em;margin-top:.15em;white-space:nowrap;min-height:1.2em}
+  #fmBox .fmRow,#fmKept .fmRow{margin-top:.25em}
+  #fmBox input,#fmKept input{font:600 .6em system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:8px;padding:.25em .4em;text-align:center;width:6em}
+  #fmBox #fmF,#fmBox #fmK,#fmKept #fmF,#fmKept #fmK{width:11em;-webkit-user-select:text;user-select:text}
+  #fmBox .fmRes,#fmKept .fmRes{margin-top:.35em;font-size:1.05em}
+  #fmBox .fmMsg,#fmKept .fmMsg{font:600 .45em system-ui,sans-serif;max-width:24em;margin:.6em auto 0;min-height:1.2em}
+  #fmBox .fmMsg.bad,#fmKept .fmMsg.bad{color:var(--no)}
   #grpBox .grow{display:flex;align-items:center;justify-content:center;gap:0;transition:gap .35s}
   #grpBox.withSel .grow{gap:2.2em}
   #grpBox .gsel,#grpBox .gsel *{-webkit-user-select:none;user-select:none}

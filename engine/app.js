@@ -2149,7 +2149,7 @@
     if (!its || !fmCand(its)) return false; var m = fmMono(its[i]); if (!m || !fmDeg(m) || !fmSq(m)) return false;
     fmShow(S); return true;
   }
-  function fmHide() { if (FM && FM.t) FM.t.forEach(clearTimeout); FM = null; var b = $("fmBox"); if (b) b.remove(); var tb = $("fmTogBtn"); if (tb) tb.hidden = true; }
+  function fmHide() { if (FM && FM.t) FM.t.forEach(clearTimeout); FM = null; var b = $("fmBox"); if (b) b.remove(); fmKeptOff(); var tb = $("fmTogBtn"); if (tb) tb.hidden = true; }
   function fmShow(S) {
     grHide(); var its0 = fmSideOf(EXP.eq ? S || "L" : null) || []; FM = { S: EXP.eq ? S || "L" : null, kind: its0.length === 2 ? "dos" : "pst", slots: {}, A: null, B: null, okF: mode !== "calculate", okFac: false, t: [], msg: "" };
     var el = document.createElement("div"); el.id = "fmBox"; el.setAttribute("aria-label", "Factoring with a formula"); (document.querySelector(".app") || document.body).appendChild(el);
@@ -2171,17 +2171,20 @@
       if (!FM.slots[w + "2"]) return "<span class=\"fmAB0\">&nbsp;</span>"; var v = FM[w];
       return "<span class=\"fmAB0\"><i>" + w + "</i> = " + (v ? grTermHtml(fmTerm(v)) : "<input class=\"fmAB\" data-w=\"" + w + "\" autocomplete=\"off\" placeholder=\"?\" aria-label=\"" + w + " =\">") + "</span>";
     };
-    var slot = function (k, lab) { var c = FM.slots[k]; return "<span class=\"fmT\" data-drop=\"fm:" + k + "\"><span class=\"fmL\">" + lab + "</span><span class=\"fmV\">" + (c ? grTermHtml(c.t) : "&nbsp;") + "</span>" + (k === "A2" || k === "B2" ? abOf(k[0]) : k === "AB" ? "<span class=\"fmAB0\">&nbsp;</span>" : "") + "</span>"; };
+    var op = function (sym, k, v) { return "<span class=\"fmO\"><span>" + sym + "</span><span class=\"fmV\">" + (FM.slots[k] ? v : "&nbsp;") + "</span></span>"; };   // (the operation, and under it the same operation between the problem's terms)
+    var absT = function (t) { t = JSON.parse(JSON.stringify(t)); if (t.n) t.n = mk(Math.abs(t.n.n), t.n.d); return t; };   // (the term under B² or 2AB without its sign: the sign is the operation between the terms, as in A² − B²)
+    var signed = function (k) { return (k === "B2" && !pst) || k === "AB"; };
+    var slot = function (k, lab) { var c = FM.slots[k]; return "<span class=\"fmT\" data-drop=\"fm:" + k + "\"><span class=\"fmL\">" + lab + "</span><span class=\"fmV\">" + (c ? grTermHtml(signed(k) ? absT(c.t) : c.t) : "&nbsp;") + "</span>" + (k === "A2" || k === "B2" ? abOf(k[0]) : k === "AB" ? "<span class=\"fmAB0\">&nbsp;</span>" : "") + "</span>"; };
     var form = !FM.okF ? "<span class=\"fmIn\"><input id=\"fmF\" autocomplete=\"off\" placeholder=\"Type the formula\" aria-label=\"Type the formula\"></span>"
-      : pst ? slot("A2", A + "<sup>2</sup>") + "<span class=\"fmO\">±</span>" + slot("AB", "2" + A + B) + "<span class=\"fmO\">+</span>" + slot("B2", B + "<sup>2</sup>")
-      : slot("A2", A + "<sup>2</sup>") + "<span class=\"fmO\">−</span>" + slot("B2", B + "<sup>2</sup>");
+      : pst ? slot("A2", A + "<sup>2</sup>") + op("±", "AB", FM.slots.AB && FM.slots.AB.t.n && FM.slots.AB.t.n.n < 0 ? "−" : "+") + slot("AB", "2" + A + B) + op("+", "B2", "+") + slot("B2", B + "<sup>2</sup>")
+      : slot("A2", A + "<sup>2</sup>") + op("−", "B2", "−") + slot("B2", B + "<sup>2</sup>");
     var ab = "";
     var all = FM.okF && fmNeed().every(function (k) { return FM.slots[k]; }) && FM.A && FM.B && FM.slotsOK, fac = "", res = "";
     if (all) {
       fac = FM.okFac ? "<div class=\"fmRow fmFac\">" + (pst ? "(" + A + " ± " + B + ")<sup>2</sup>" : "(" + A + " + " + B + ")(" + A + " − " + B + ")") + "</div>" : "<div class=\"fmRow fmFac\"><input id=\"fmK\" autocomplete=\"off\" placeholder=\"the factored half\" aria-label=\"The factored half of the formula\"></div>";
       if (FM.okFac) { var gq0 = fmGroup(); res = "<div class=\"fmRes\">" + exHtml(its) + " = " + (pst ? parW(exHtml(gq0.items)) + "<sup>2</sup>" : exHtml([gq0])) + "</div>"; }
     }
-    var tb = $("fmTogBtn"); if (tb) { tb.hidden = false; tb.textContent = pst ? "Difference of Squares" : "Perfect Square Trinomial"; }   // the formula button sits in the right panel
+    var tb = $("fmTogBtn"); if (tb) { tb.hidden = qMethod() === "formula"; tb.textContent = pst ? "Difference of Squares" : "Perfect Square Trinomial"; }   // the formula button sits in the right panel
     el.innerHTML = "<div class=\"fmTop\"><div class=\"fmForm\">" + form + "</div></div>" + ab + fac + res + "<div class=\"fmMsg" + (FM.bad ? " bad" : "") + "\">" + (FM.msg || fmHint()) + "</div>";
     var R = $("exRow").getBoundingClientRect(); el.style.left = (R.left + R.width / 2) + "px"; el.style.bottom = (innerHeight - R.top + 18) + "px";
     var f = el.querySelector("#fmF"); if (f) { f.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") fmCheckF(f.value, true); }); f.addEventListener("input", function () { fmCheckF(f.value, false); }); if (!FM.typing) f.focus(); }
@@ -2190,10 +2193,10 @@
     var first = el.querySelector(".fmAB"); if (first && !el.querySelector("#fmK") && !f) first.focus();
   }
   function fmHint() {
-    if (!FM.okF) return FM.kind === "pst" ? "Type the perfect square trinomial formula from memory (± can be typed +-)." : "Type the difference of squares formula from memory.";
+    if (!FM.okF) return FM.kind === "pst" ? "Formula? (± can be typed +-)" : "Formula?";
     var miss = fmNeed().filter(function (k) { return !FM.slots[k]; }); if (miss.length) return "Drag each term of the problem onto its part of the formula.";
     if (!FM.A || !FM.B) return "Type A and B.";
-    if (!FM.okFac) return "Type the factored half of the formula from memory.";
+    if (!FM.okFac) return "Factored part?";
     return "Factored!";
   }
   function fmNorm(t) { return String(t).toLowerCase().replace(/\s+/g, "").replace(/²/g, "^2").replace(/[−–]/g, "-").replace(/±|\+\/-|\+-/g, "±").replace(/\*/g, ""); }
@@ -2249,12 +2252,15 @@
     if (FM.kind === "dos") return { k: "g", m: mk(1), items: [A, B], b: [JSON.parse(JSON.stringify(A)), nB] };
     var sB = FM.sgn < 0 ? nB : B; return { k: "g", m: mk(1), items: [A, sB], b: [JSON.parse(JSON.stringify(A)), JSON.parse(JSON.stringify(sB))], pw: true };
   }
+  // a finished formula box stays on the screen (the formula typed, A and B, the factoring) until the student clicks anywhere; the Demo still puts it away itself
+  function fmKeptOff() { var k = $("fmKept"); if (k) k.remove(); document.removeEventListener("pointerdown", fmKeptOff, true); }
+  function fmKeep() { var b = $("fmBox"); if (!b) return; fmKeptOff(); b.id = "fmKept"; var tb = $("fmTogBtn"); if (tb) tb.hidden = true; setTimeout(function () { document.addEventListener("pointerdown", fmKeptOff, true); }, 0); }
   function fmFinish() {
     FM.done = true; var g = fmGroup(), its = fmSideOf(FM.S || "L").slice(), demo = mode === "demo" && DM4.run && !DM4.paused, S = FM.S;
     wkBox = { fm: FM.kind, A2: FM.slots.A2 ? exSay([FM.slots.A2.t]) : "", B2: FM.slots.B2 ? exSay([(function (t) { t = JSON.parse(JSON.stringify(t)); t.n = mk(Math.abs(t.n.n), t.n.d); return t; })(FM.slots.B2.t)]) : "", A: fmTxt(FM.A), B: fmTxt(FM.B), res: exSay([g]) };
     var msg = (FM.kind === "pst" ? "A perfect square trinomial: A² ± 2AB + B² = (A ± B)², with A = " : "A difference of squares: A² − B² = (A + B)(A − B), with A = ") + fmTxt(FM.A) + " and B = " + fmTxt(FM.B) + ". " + exSay(its) + " = " + exSay([g]) + ".";
     FM.t.push(setTimeout(function () {
-      fmHide();
+      if (demo) fmHide(); else { fmKeep(); FM = null; }
       if (EXP.eq) {
         var O9 = S === "L" ? "R" : "L", zero = EXP[O9].length === 1 && EXP[O9][0].k === "c" && !EXP[O9][0].n.n;
         hist.push(JSON.stringify({ L: EXP.L, R: EXP.R, rel: EXP.rel || "=", z: null })); updUndo(); EXP[S] = [g];
@@ -3041,7 +3047,8 @@
     if (red) { eqSet(N, "Divide both sides by " + sg(a) + ": " + sg(EXP[s.O][0].n) + " \u00f7 " + sg(a) + " = " + (c.u.n < 0 ? "\u2212" : "") + Math.abs(c.u.n) + "/" + c.u.d + ". Simplify the fraction."); return; }
     var b = { N: N, msg: "Divide both sides by " + sg(a) + ": " + sg(EXP[s.O][0].n) + " ÷ " + sg(a) + " = " + sg(q) + ".", want: { k: "c", n: q } };
     if (a.n < 0 && N.rel !== "=") { N.rel = relRev(N.rel); b.msg += " Dividing by a negative number turns the sign around: " + EXP.rel + " becomes " + N.rel + "."; }
-    if (mode === "calculate") { eqAsk({ kind: "term", b: b }, sg(EXP[s.O][0].n) + " ÷ " + sg(a) + " ="); return; }
+    var c0 = EXP[s.O][0].n, plainF = a.d === 1 && c0.d === 1 && Math.abs(a.n) > 1 && gcd(Math.abs(c0.n), Math.abs(a.n)) === 1;   // (−1 ÷ 2 = −1/2: the fraction is already simplified, so there is nothing to ask)
+    if (mode === "calculate" && !plainF) { eqAsk({ kind: "term", b: b }, sg(EXP[s.O][0].n) + " ÷ " + sg(a) + " ="); return; }
     eqSet(N, b.msg);
   }
   // click the = (or the equation's box): multiply every term on both sides
@@ -3105,6 +3112,7 @@
     EXP.L.concat(EXP.R).forEach(function (t) {
       if (t.k === "g") { if (t.ov || t.abs || t.pm || t.b || (t.m.s && sSig(t.m.s)) || same(t.m, mk(1)) || same(t.m, mk(-1))) return; var nm = mul(t.m, fac); if (same(nm, mk(1)) || same(nm, mk(-1))) return; qs.push({ label: cqN(t.m) + " " + sym + " =", want: { k: "c", n: nm } }); return; }
       if ((t.k !== "c" && t.k !== "x") || (hasS(t) && !deOn()) || t.co || t.pm) return;
+      if (t.k === "c" && t.n.d === 1 && Math.abs(fac.n) === 1 && fac.d > 1 && gcd(Math.abs(t.n.n), fac.d) === 1) return;   // (−1 ÷ 2 is just −1/2, a fraction already simplified: nothing to work out, so it is not asked)
       var w = { k: t.k, n: mul(t.n, fac) }; if (t.k === "x") w.v = t.v || "x"; if (hasS(t)) w.s = JSON.parse(JSON.stringify(t.s)); if (same(w.n, t.n)) return;   // (decision 14: letters are asked one term at a time too)
       qs.push({ label: exSay([t]) + " " + sym + " =", want: w });
     });
@@ -6218,7 +6226,7 @@
     if (quiz()) { $("next").hidden = true; $("nxHard").hidden = true; $("again").hidden = true; qzStart(); return; }   // (nothing left over from the activity we came from)
     $("qzNext").hidden = true; $("qzAgain").hidden = true;
     exHide();
-    if (svL()) { document.body.classList.add("svEx"); if (!EXP || EXP.svk !== lesson || locked) svMake(); exBegin(); EQW = 0; return; }   // 2.4A exercises 5 to 7: the problem in hand (a new one once it is finished)
+    if (svL()) { document.body.classList.add("svEx"); if (!EXP || EXP.svk !== lesson || locked) svMake(); else if (EXP.seed != null && (hist.length || EXP.ask)) { var sd0 = EXP.seed; withSeed(sd0, svMake0); if (EXP) EXP.seed = sd0; } exBegin(); EQW = 0; return; }   // (a problem carried into another mode starts again from the beginning, never part-way through: a factored equation is never the start)   // 2.4A exercises 5 to 7: the problem in hand (a new one once it is finished)
     if (EXP && BUILT[act].solver && lesson === 1 && mode !== "create") { exBegin(); return; }
     EXP = null;
     $("modePick").hidden = true; calc = null; hinted = false; mulNote = null; pend = null; stopParty(); stopDemo(); closeAsk(false); busy = false;
