@@ -2246,7 +2246,7 @@
     var nC = cols.length, G = "<div class=\"fmGrid\" style=\"grid-template-columns:repeat(" + nC + ",auto)\">" + cols.join("");   // lines 1 to 3 share one grid, so each part of the formula sits under its term, and A and B under A² and B²
     // line 2: the formula's polynomial part
     var full = function (x) { return "<div class=\"fmFull\">" + x + "</div>"; };
-    if (FM.st === "form") G += typed ? full("<div class=\"fmAsk\">Formula?</div><input id=\"fmF\" autocomplete=\"off\" aria-label=\"Formula?\">")
+    if (FM.st === "form") G += typed ? full("<div class=\"fmAsk\">Formula? (first part only)</div><input id=\"fmF\" autocomplete=\"off\" aria-label=\"Formula? (first part only)\">")
       : full("<div class=\"fmAsk\">Which formula?</div><div class=\"fmLine fmPick\">" + ["dos", "pp", "pm"].map(function (k) { return "<button class=\"fmBtn\" data-fp=\"" + k + "\">" + FMF[k].p + "</button>"; }).join("") + "</div>");
     else if (FM.form) {
       var parts = FM.form === "dos" ? [A + "<sup>2</sup>", "−", B + "<sup>2</sup>"] : [A + "<sup>2</sup>", FM.form === "pm" ? "−" : "+", "2" + A + B, "+", B + "<sup>2</sup>"];
@@ -2267,7 +2267,7 @@
     }
     h += G + "</div>";
     // line 4: the formula's factored part
-    if (FM.st === "fac") h += typed ? "<div class=\"fmAsk\">Factored part?</div><div class=\"fmLine\"><input id=\"fmK\" autocomplete=\"off\" aria-label=\"Factored part?\"></div>"
+    if (FM.st === "fac") h += typed ? "<div class=\"fmAsk\">Formula? (factored part only)</div><div class=\"fmLine\"><input id=\"fmK\" autocomplete=\"off\" aria-label=\"Formula? (factored part only)\"></div>"
       : "<div class=\"fmAsk\">Factored part?</div><div class=\"fmLine fmPick\">" + ["dos", "pp", "pm"].map(function (k) { return "<button class=\"fmBtn\" data-ff=\"" + k + "\">" + FMF[k].f + "</button>"; }).join("") + "</div>";
     else if (FM.fac) h += "<div class=\"fmLine\"><span>" + FMF[FM.fac].f + "</span></div>";
     // line 5: A and B put into the factored part
