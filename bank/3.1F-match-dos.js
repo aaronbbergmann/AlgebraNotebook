@@ -2,7 +2,7 @@
 // A card sort like 2.2C Memorizing the Forms (Amplify 4.3C slide 7, "FOIL to find the pairs"): six products of a sum and a difference, (x + 10)(x − 10), (1 + 3x)(1 − 3x),
 // and their answers, x² − 100, 1 − 9x², shuffled; the student drags each card onto its partner's pile (piles of two). Calculate: one product at a time, choose its answer.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-match-dos"] = {
-  id: "3.1F-match-dos", version: 1, ref: "3.1.3.S2", title: "Match: FOIL a Difference of Squares", section: "3.1", example: 24,
+  id: "3.1F-match-dos", version: 2, ref: "3.1.3.S2", title: "Match: FOIL a Difference of Squares", section: "3.1", example: 24,
   skills: ["FOIL", "difference of squares"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {
@@ -29,7 +29,7 @@
       });
       return { kind: 30, cs: { cards: cards, n: n, pairs: true, say: say, order: sh(Object.keys(cards)), qs: sh(qs), intro: "FOIL to find the pairs: each product goes with its answer.", outro: "Each product of a sum and a difference is a difference of squares." },
         head: "FOIL to find the pairs", pic: "", story: "FOIL to find the pairs. Drag each card onto its partner.", fig: function () { return ""; }, steps: [{ id: "cs" }],
-        ex: "(a + b)(a − b) = a² − ab + ab − b² = a² − b²: the middle terms cancel, so the product of a sum and a difference is a difference of squares." };
+        ex: "(A + B)(A − B) = A² − AB + AB − B² = A² − B²: the middle terms cancel, so the product of a sum and a difference is a difference of squares." };
     }
     return { generate: gen };
   }

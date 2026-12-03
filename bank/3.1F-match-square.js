@@ -2,7 +2,7 @@
 // A card sort like 2.2C Memorizing the Forms (Amplify 4.3C slide 11, "FOIL to find the pairs"): six squares of binomials, (x + 4)², (1 − 3x)², and their answers,
 // x² + 8x + 16, 1 − 6x + 9x², shuffled; the student drags each card onto its partner's pile (piles of two). Calculate: one square at a time, choose its answer.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-match-square"] = {
-  id: "3.1F-match-square", version: 1, ref: "3.1.3.S6", title: "Match: FOIL a Perfect Square", section: "3.1", example: 28,
+  id: "3.1F-match-square", version: 2, ref: "3.1.3.S6", title: "Match: FOIL a Perfect Square", section: "3.1", example: 28,
   skills: ["FOIL", "perfect square trinomials"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {
@@ -28,7 +28,7 @@
       });
       return { kind: 30, cs: { cards: cards, n: n, pairs: true, say: say, order: sh(Object.keys(cards)), qs: sh(qs), intro: "FOIL to find the pairs: each square goes with its answer.", outro: "The square of a binomial is a perfect square trinomial." },
         head: "FOIL to find the pairs", pic: "", story: "FOIL to find the pairs. Drag each card onto its partner.", fig: function () { return ""; }, steps: [{ id: "cs" }],
-        ex: "(a + b)² = (a + b)(a + b) = a² + 2ab + b², and (a − b)² = a² − 2ab + b²: the first term squared, twice the product of the two terms, the last term squared." };
+        ex: "(A + B)² = (A + B)(A + B) = A² + 2AB + B², and (A − B)² = A² − 2AB + B²: the first term squared, twice the product of the two terms, the last term squared." };
     }
     return { generate: gen };
   }

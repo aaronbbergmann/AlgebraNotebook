@@ -9882,7 +9882,8 @@ var ESPIC = {
   function csqOn() { return mode === "calculate" || !!csD().qOnly; }
   function csqMc(it) { return it.k === "mc" || (!!it.opts && mode !== "calculate"); }
   function csqFmOk(it, t) {
-    var x = String(t || "").trim().replace(/^[^=]*=\s*/, ""), sh = x.replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/²/g, "^2").replace(/[·×*]/g, ""); if (!x) return false;
+    var x = String(t || "").trim().replace(/^[^=]*=\s*/, ""); if (it.caps) x = x.replace(/A/g, "a").replace(/B/g, "b");   // (caps: the formula is written with capital A and B)
+    var sh = x.replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/²/g, "^2").replace(/[·×*]/g, ""); if (!x) return false;
     if (it.shape && !it.shape.test(sh)) return false;
     for (var n = 0; n < 6; n++) {
       var V = {}; it.vars.split("").forEach(function (c) { V[c] = (rnd(2) ? 1 : -1) * (1.3 + RNG() * 4); });

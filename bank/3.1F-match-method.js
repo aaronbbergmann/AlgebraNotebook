@@ -3,7 +3,7 @@
 // Factor GCF first, then split the middle; Difference of Squares (using complex numbers); Perfect Square Trinomial) and one equation for each, 27x² − 48x + 5 = 0,
 // 45x² − 5x = 0, 10x² + 25x − 15 = 0, x² + 81 = 0, 16x² + 8x + 1 = 0, made new each time. Calculate: one equation at a time, choose its method.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-match-method"] = {
-  id: "3.1F-match-method", version: 1, ref: "3.1.3.S9", title: "Match Each Equation with a Method", section: "3.1", example: 31,
+  id: "3.1F-match-method", version: 2, ref: "3.1.3.S9", title: "Match Each Equation with a Method", section: "3.1", example: 31,
   skills: ["factoring", "choosing a method", "greatest common factor", "difference of squares", "perfect square trinomials"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {
@@ -23,8 +23,8 @@
     var M = [{ t: "Split the middle", say: "no common factor and not a perfect square, so split the middle (ac method)." },
       { t: "Factor out GCF (only)", say: "there is no constant term: factor out the GCF and both factors are done." },
       { t: "Factor GCF first, then split the middle", say: "every term shares a common factor: factor it out first, then split the middle." },
-      { t: "Difference of Squares (using complex numbers)", say: "a sum of two squares: write it as a² − (bi)² and use the difference of squares." },
-      { t: "Perfect Square Trinomial: a² + 2ab + b² = (a + b)²", say: "the first and last terms are squares and the middle term is twice their product." }];
+      { t: "Difference of Squares (using complex numbers)", say: "a sum of two squares: write it as A² − (Bi)² and use the difference of squares." },
+      { t: "Perfect Square Trinomial: A² + 2AB + B² = (A + B)²", say: "the first and last terms are squares and the middle term is twice their product." }];
     function gen() {
       var t = tri(false), g = 2 + rnd(8), m = 1 + rnd(9), k = nz(9); while (gcd(m, k) > 1) k = nz(9);
       var h = 2 + rnd(4), u = tri(true), pa = 1 + rnd(4), qa = 1 + rnd(9); while (gcd(pa, qa) > 1) qa = 1 + rnd(9);
