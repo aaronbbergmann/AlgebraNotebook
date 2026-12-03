@@ -1,23 +1,24 @@
 // Bank question 3.1F-factor-formulas: Memorize and Recognize Factoring Formulas (Algebra 2, 3.1F, exercise 33). Supporting skill 3.1.S4.
 // Questions one at a time, in random order, with "Circle Back" (a miss shows the answer and the question comes back after the others), as in the Big Idea questions:
-// the three factoring formulas, a² − b² = (a + b)(a − b), a² + 2ab + b² = (a + b)², a² − 2ab + b² = (a − b)², each with one side given and the other to fill in
+// the three factoring formulas, A² − B² = (A + B)(A − B), A² + 2AB + B² = (A + B)², A² − 2AB + B² = (A − B)² (capital A and B), each with one side given and the other to fill in.
+// Sequence mode only (chosen from four, or from the three formulas); no Demo or Calculate
 // (6 questions: typed with the equation keyboard in Calculate, chosen from four in Demo and Sequence), then which formula factors or solves a given
 // expression or equation (6 questions: one expression and one equation for each formula, the three formulas as the choices).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-factor-formulas"] = {
-  id: "3.1F-factor-formulas", version: 1, ref: "3.1.S4", title: "Memorize and Recognize Factoring Formulas", section: "3.1", example: 33,
-  skills: ["difference of squares", "perfect square trinomials", "formulas", "choosing a method"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
+  id: "3.1F-factor-formulas", version: 2, ref: "3.1.S4", title: "Memorize and Recognize Factoring Formulas", section: "3.1", example: 33,
+  skills: ["difference of squares", "perfect square trinomials", "formulas", "choosing a method"], tiers: [0], modes: ["sequence"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {
     function sh(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
     function gcd(a, b) { return b ? gcd(b, a % b) : Math.abs(a); }
-    var I = function (c) { return "<i>" + c + "</i>"; }, A = I("a"), B = I("b"), X = I("x");
+    var I = function (c) { return "<i>" + c + "</i>"; }, A = I("A"), B = I("B"), X = I("x");
     var BIN = /^\(-?[ab][+-][ab]\)(\^2|\(-?[ab][+-][ab]\))$/, POLY = /^[^()]+$/;   // (factored: a binomial squared or two binomials multiplied; multiplied out: no parentheses)
     var KEYS = ["a", "b", "2", "(", ")", "+", "−", "²"];
     // the three formulas: [name, multiplied-out side, factored side, plain text of each, the value of each side]
     var F = [
-      { v: "d", name: "Difference of Squares", poly: A + "² − " + B + "²", fac: "(" + A + " + " + B + ")(" + A + " − " + B + ")", pp: "a² − b²", pf: "(a + b)(a − b)", fn: function (v) { return v.a * v.a - v.b * v.b; } },
-      { v: "p", name: "Perfect Square Trinomial (addition)", poly: A + "² + 2" + A + B + " + " + B + "²", fac: "(" + A + " + " + B + ")²", pp: "a² + 2ab + b²", pf: "(a + b)²", fn: function (v) { return (v.a + v.b) * (v.a + v.b); } },
-      { v: "m", name: "Perfect Square Trinomial (subtraction)", poly: A + "² − 2" + A + B + " + " + B + "²", fac: "(" + A + " − " + B + ")²", pp: "a² − 2ab + b²", pf: "(a − b)²", fn: function (v) { return (v.a - v.b) * (v.a - v.b); } }
+      { v: "d", name: "Difference of Squares", poly: A + "² − " + B + "²", fac: "(" + A + " + " + B + ")(" + A + " − " + B + ")", pp: "A² − B²", pf: "(A + B)(A − B)", fn: function (v) { return v.a * v.a - v.b * v.b; } },
+      { v: "p", name: "Perfect Square Trinomial (addition)", poly: A + "² + 2" + A + B + " + " + B + "²", fac: "(" + A + " + " + B + ")²", pp: "A² + 2AB + B²", pf: "(A + B)²", fn: function (v) { return (v.a + v.b) * (v.a + v.b); } },
+      { v: "m", name: "Perfect Square Trinomial (subtraction)", poly: A + "² − 2" + A + B + " + " + B + "²", fac: "(" + A + " − " + B + ")²", pp: "A² − 2AB + B²", pf: "(A − B)²", fn: function (v) { return (v.a - v.b) * (v.a - v.b); } }
     ];
     var WRONGF = ["(" + A + " − " + B + ")(" + B + " − " + A + ")", "(" + A + " + " + B + ")(" + A + " − " + B + ")", "(" + A + " + " + B + ")²", "(" + A + " − " + B + ")²"];
     var WRONGP = [A + "² + " + B + "²", A + "² − " + B + "²", A + "² + 2" + A + B + " + " + B + "²", A + "² − 2" + A + B + " + " + B + "²", A + "² + 2" + A + B + " − " + B + "²"];
@@ -43,9 +44,9 @@
         });
       });
       return { kind: 30, cs: { cards: {}, n: {}, order: [], qOnly: true, qs: sh(qs), intro: "Memorize the three factoring formulas, then recognize when to use each one.",
-          outro: "a² − b² = (a + b)(a − b); a² + 2ab + b² = (a + b)²; a² − 2ab + b² = (a − b)²." },
+          outro: "A² − B² = (A + B)(A − B); A² + 2AB + B² = (A + B)²; A² − 2AB + B² = (A − B)²." },
         head: "Memorize and Recognize Factoring Formulas", pic: "", story: "Memorize the three factoring formulas, then recognize when to use each one.", fig: function () { return ""; }, steps: [{ id: "cs" }],
-        ex: "Difference of Squares: a² − b² = (a + b)(a − b). Perfect Square Trinomials: a² + 2ab + b² = (a + b)² and a² − 2ab + b² = (a − b)²." };
+        ex: "Difference of Squares: A² − B² = (A + B)(A − B). Perfect Square Trinomials: A² + 2AB + B² = (A + B)² and A² − 2AB + B² = (A − B)²." };
     }
     return { generate: gen };
   }

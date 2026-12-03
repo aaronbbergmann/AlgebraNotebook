@@ -4081,7 +4081,7 @@
   }
   // ---- 2.4A exercises 5 to 7, in the format of Play Solve: one kind of problem each, no Level Up ----
   // Chapter 3 exercises on the Play Solve engine: each draws its problems from Play Solve's own levels (ladder rungs for equations, EXLAD levels for expressions)
-  var CS31 = { 24: 1, 26: 1, 28: 1, 30: 1, 31: 1, 33: 1 };   // the 3.1 lessons that are card sorts (3.1F's matching and Big Idea questions; csL)
+  var CS31 = { 24: 1, 26: 1, 28: 1, 30: 1, 31: 1, 33: "seq" };   // ("seq": Sequence only, 100%: Memorize and Recognize Factoring Formulas)   // the 3.1 lessons that are card sorts (3.1F's matching and Big Idea questions; csL)
   var C3SV = {
     2: { rad: 1 },                                                                            // 3.1B simplify a square root: √200 = 10√2
     3: AN_BANK["3.1B-square-roots"].solve,   // 3.1B Solving with Square Roots: bank/3.1B-square-roots.js
@@ -5399,8 +5399,8 @@
     ] }
   };
   BUILT["3.1"].levels = BUILT["3.1"].levels.filter(function (l) { return !(l[1] === "solo" && (l[4] === 3 || (l[4] === 2 && !C3SV[l[0]]))); }).map(function (l) { return l[1] === "solo" && !C3SV[l[0]] ? [l[0], "solo", 100, "Write Mode"] : l; }).map(function (l) { return l[1] === "solo" && C3SV[l[0]] ? (l[4] === 2 ? [l[0], "solo", 100, "Write Mode, 2nd round", 2] : [l[0], "solo", 70, "Write Mode"]) : l; });   // (Chapter 3: two rounds of Write)
-  BUILT["3.1"].modesFor = function (l) { return CS31[l] ? ["demo", "sequence", "calculate"] : ["demo", "sequence", "calculate", "solo"]; };   // (3.1F's card sorts: no Write, like 2.2C Memorize)
-  BUILT["3.1"].levels = BUILT["3.1"].levels.filter(function (l) { return !CS31[l[0]]; }).concat([].concat.apply([], Object.keys(CS31).map(function (k) { k = +k; return [[k, "demo", 20, "Demo Mode"], [k, "sequence", 50, "Sequence Mode"], [k, "calculate", 100, "Calculate Mode"]]; })));
+  BUILT["3.1"].modesFor = function (l) { return CS31[l] === "seq" ? ["sequence"] : CS31[l] ? ["demo", "sequence", "calculate"] : ["demo", "sequence", "calculate", "solo"]; };   // (3.1F's card sorts: no Write, like 2.2C Memorize)
+  BUILT["3.1"].levels = BUILT["3.1"].levels.filter(function (l) { return !CS31[l[0]]; }).concat([].concat.apply([], Object.keys(CS31).map(function (k) { k = +k; return CS31[k] === "seq" ? [[k, "sequence", 100, "Sequence Mode"]] : [[k, "demo", 20, "Demo Mode"], [k, "sequence", 50, "Sequence Mode"], [k, "calculate", 100, "Calculate Mode"]]; })));
   BUILT["2.4"].modesFor = function (l) { return l === 4 ? ["demo", "sequence", "solo"] : ["demo", "sequence", "calculate", "solo"]; };   // (2.4B Regression: no Calculate mode)
   BUILT["2.4"].levels = BUILT["2.4"].levels.filter(function (l) { return !(l[0] === 4 && l[1] === "calculate"); });
   BUILT["2.4"].levels = BUILT["2.4"].levels.filter(function (l) { return !(l[0] === 4 && l[1] === "solo" && l[4] === 3); }).map(function (l) { return l[0] === 4 && l[1] === "solo" ? (l[4] === 2 ? [4, "solo", 100, "Write Mode, 2nd round", 2] : [4, "solo", 70, "Write Mode"]) : l; });   // (2.4B Regression: two rounds of Write, not three)
