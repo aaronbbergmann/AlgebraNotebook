@@ -18,7 +18,7 @@ const EXP = JSON.parse(fs.readFileSync(path.join(ROOT, 'migration/backup-2026-11
     const place = (base, k) => base === '1.4D' ? { act: '1.4D', lesson: k === 's' ? 2 : +k, subx: k === 's' } : { act: base, lesson: +k, subx: false };
     EXP.views.forEach(v => {
       if (!v.exercises.length) return;
-      const ab = v.abbreviation, rec = presetRec(ab); if (!rec) { add(ab, "no preset"); return; }
+      const ab = v.abbreviation, rec = presetRec(ab, true);   // (an activity given new questions since the export, 3.1F on 2026-12-03, is compared as it was before: VIEWS' fifth entry) if (!rec) { add(ab, "no preset"); return; }
       const title = (ACTS.filter(x => x[0] === ab)[0] || [])[1]; if (title !== v.title) add(ab, "title " + JSON.stringify(title) + " is not " + JSON.stringify(v.title));
       const its = asgItems(rec); if (its.length !== v.exercises.length) add(ab, its.length + " questions, the activity has " + v.exercises.length);
       v.exercises.forEach((e, i) => {

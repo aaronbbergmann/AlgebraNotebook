@@ -1563,9 +1563,11 @@
   // the bank question the student is on, and the method it asks for (method: "factoring" in its bank file: "Solve for x by factoring", no Quadratic Formula)
   function curQid() { var it = rev && BUILT[rev] && BUILT[rev].items && BUILT[rev].items[revI]; if (it && it.qid) return it.qid; if (QID) return QID; for (var id in QPLACE) if (QPLACE[id].some(function (p) { return p[0] === act && +p[1] === +lesson && !p[2] === !subx; })) return id; return null; }
   function qMethod() { var id = svL() ? curQid() : null; return id && AN_BANK[id] && AN_BANK[id].method || ""; }
+  var Q_METHOD = { factoring: "by factoring", formula: "using a formula" };   // (method: "formula": "Solve for x using a formula", the special-product formulas, e.g. 3.1F Special Products)
+  function qNoQF() { var id = svL() ? curQid() : null, q = id && AN_BANK[id]; return !!q && (q.method === "factoring" || q.method === "formula" || !!q.noQF); }   // (noQF: true in a bank file hides the Quadratic Formula button without retitling)
   function quBtnUpd() {
     var b = $("quBtn"); if (!b) return;
-    b.hidden = qMethod() === "factoring" || !(EXP && EXP.eq && (deOn() ? deQuad() : (EXP.qd || EXP.grq)) && !EXP.qu && !EXP.qf && !EXP.zp && !EXP.zpq && !locked && (mode === "sequence" || mode === "calculate" || mode === "demo"));
+    b.hidden = qNoQF() || !(EXP && EXP.eq && (deOn() ? deQuad() : (EXP.qd || EXP.grq)) && !EXP.qu && !EXP.qf && !EXP.zp && !EXP.zpq && !locked && (mode === "sequence" || mode === "calculate" || mode === "demo"));
   }
   function quNs(n) { return (n < 0 ? "−" : "") + Math.abs(n); }
   function quPn(n) { return n < 0 ? "(" + quNs(n) + ")" : quNs(n); }
@@ -4034,7 +4036,8 @@
     23: AN_BANK["3.1F-foil-dos"].solve,   // 3.1F FOIL a Difference of Squares: bank/3.1F-foil-dos.js (skill building for Example 3)
     25: AN_BANK["3.1F-factor-dos"].solve,   // 3.1F Factor a Difference of Squares: bank/3.1F-factor-dos.js
     27: AN_BANK["3.1F-foil-square"].solve,   // 3.1F FOIL a Perfect Square: bank/3.1F-foil-square.js
-    29: AN_BANK["3.1F-factor-pst"].solve   // 3.1F Factor a Perfect Square Trinomial: bank/3.1F-factor-pst.js
+    29: AN_BANK["3.1F-factor-pst"].solve,   // 3.1F Factor a Perfect Square Trinomial: bank/3.1F-factor-pst.js
+    32: AN_BANK["3.1F-factor-special"].solve   // 3.1F Factor Special Products: bank/3.1F-factor-special.js
   };
   function svL() { return (act === "2.4" && lesson >= 5) || (act === "3.1" && !!C3SV[lesson]) || (act === "1.4D" && lesson === 1 && !subx && deOn()) || !!DE_SYS || !!DE_WP; }   // (and a system's one-variable equation, or a word problem's equation, while the Drag Equation solves it)   // (1.4 One Variable: the Drag Equation, step 5)
   function svAct() { return act === "2.4" || act === "3.1" || (act === "1.4D" && deOn()); }   // (a section whose exercises switch between the quiz engine and the Play Solve engine)
@@ -5249,7 +5252,7 @@
     ["3.1C", "3.1", ["4", "19", "17", "15", "18"], "Solving Quadratic Equations: Real Life"],
     ["3.1D", "3.1", ["5", "6"], "Solving Quadratic Equations: Factoring"],
     ["3.1E", "3.1", ["7"], "Solving Quadratic Equations: Solving by Factoring"],
-    ["3.1F", "3.1", ["8"], "Solving Quadratic Equations: Formulas"],
+    ["3.1F", "3.1", ["32", "8"], "Solving Quadratic Equations: Formulas", ["8"]],   // (Factor Special Products, lesson 32, added first on 2026-12-03; the fifth entry is the order before, for stars saved without an order)
     ["3.1G", "3.1", ["9"], "Solving Quadratic Equations: Factor ax\u00b2 + bx + c"],
     ["3.3A", "3.1", ["10"], "Complete the Square (Solve)"],
     ["3.3B", "3.1", ["11"], "Complete the Square (Vertex Form)"],
@@ -5257,7 +5260,7 @@
     ["3.4B", "3.1", ["13"], "Use the Quadratic Formula and the Discriminant: The Discriminant"],
   ];
   var VW = {}, VBASE = {};
-  VIEWS.forEach(function (v, i) { VW[v[0]] = { id: v[0], base: v[1], ls: v[2], title: v[3], i: i }; VBASE[v[1]] = 1; });
+  VIEWS.forEach(function (v, i) { VW[v[0]] = { id: v[0], base: v[1], ls: v[2], title: v[3], i: i, old: v[4] }; VBASE[v[1]] = 1; });
   function vwOf(b, k) { for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i][1] === b && VIEWS[i][2].indexOf(String(k)) >= 0) return VIEWS[i][0]; return null; }   // the subsection holding exercise k of section b
   var ACTS = [
     ["Play Solve", "Playground: Equation Solver", "Playground: Equation Solver"],
@@ -5307,10 +5310,10 @@
     ] },
     "2.1": c2Built("2.1", ["Translations", "Reflections and Stretches", "Writing a Transformed Quadratic", "Using a Transformed Quadratic"], ["Translations", "Reflect & Stretch", "Write g", "Real Life"], function (l) { return l <= 3 ? ["demo", "sequence", "calculate", "solo", "create"] : ["demo", "sequence", "calculate", "solo"]; }, 3),
     "2.2": c2Built("2.2", ["Graphing Vertex Form", "Graphing Standard Form", "Minimum and Maximum Values", "Graphing Intercept Form", "Comparing Different Forms", "Interval Notation", "Domain", "Range", "Increasing", "Decreasing", "Memorize", "Characteristics of a Parabola"], ["Vertex Form", "Standard Form", "Min & Max", "Intercept Form", "Compare", "Interval", "Domain", "Range", "Increasing", "Decreasing", "Memorize", "Characteristics"], function (l) { return l === 11 ? ["demo", "sequence", "calculate"] : l === 1 ? ["demo", "sequence", "calculate", "solo", "create"] : ["demo", "sequence", "calculate", "solo"]; }),
-    "3.1": c2Built("3.1", ["Solving by Graphing", "Simplifying Square Roots", "Solving with Square Roots", "Real Life", "Multiplying (Box Method)", "Factoring", "Solving by Factoring", "Special Products", "Factoring ax\u00b2 + bx + c", "Completing the Square", "Vertex Form by Completing the Square", "The Quadratic Formula", "The Discriminant", "4-Step Linear Equations", "Multiplying Binomials (Box Method)", "Simplifying Square Roots", "Solving with Square Roots (Simplify)", "Vertex and a Point", "Real Life Desmos", "Factoring Out the GCF", "Solve Factored Form", "Solve by Setting Equal to Zero",
-      "FOIL a Difference of Squares", "Match: FOIL a Difference of Squares", "Factor a Difference of Squares", "Big Idea: Difference of Squares", "FOIL a Perfect Square", "Match: FOIL a Perfect Square", "Factor a Perfect Square Trinomial", "Big Idea: Perfect Square Trinomials", "Match Each Equation with a Method"],
-      ["Graphing", "Simplify Roots", "Square Roots", "Real Life", "Box Method", "Factoring", "Solve by Factoring", "Special Products", "Factor ax\u00b2 + bx + c", "Complete the Square", "Vertex Form", "Quadratic Formula", "Discriminant", "4-Step Equations", "Binomials", "Simplify Roots", "Square Roots: Simplify", "Vertex & Point", "Real Life Desmos", "Factor the GCF", "Solve Factored Form", "Set Equal to Zero",
-      "FOIL DoS", "Match DoS", "Factor DoS", "Big Idea DoS", "FOIL Square", "Match Squares", "Factor PST", "Big Idea PST", "Match Methods"]),
+    "3.1": c2Built("3.1", ["Solving by Graphing", "Simplifying Square Roots", "Solving with Square Roots", "Real Life", "Multiplying (Box Method)", "Factoring", "Solving by Factoring", "Solve with Special Products", "Factoring ax\u00b2 + bx + c", "Completing the Square", "Vertex Form by Completing the Square", "The Quadratic Formula", "The Discriminant", "4-Step Linear Equations", "Multiplying Binomials (Box Method)", "Simplifying Square Roots", "Solving with Square Roots (Simplify)", "Vertex and a Point", "Real Life Desmos", "Factoring Out the GCF", "Solve Factored Form", "Solve by Setting Equal to Zero",
+      "FOIL a Difference of Squares", "Match: FOIL a Difference of Squares", "Factor a Difference of Squares", "Big Idea: Difference of Squares", "FOIL a Perfect Square", "Match: FOIL a Perfect Square", "Factor a Perfect Square Trinomial", "Big Idea: Perfect Square Trinomials", "Match Each Equation with a Method", "Factor Special Products"],
+      ["Graphing", "Simplify Roots", "Square Roots", "Real Life", "Box Method", "Factoring", "Solve by Factoring", "Solve Special Products", "Factor ax\u00b2 + bx + c", "Complete the Square", "Vertex Form", "Quadratic Formula", "Discriminant", "4-Step Equations", "Binomials", "Simplify Roots", "Square Roots: Simplify", "Vertex & Point", "Real Life Desmos", "Factor the GCF", "Solve Factored Form", "Set Equal to Zero",
+      "FOIL DoS", "Match DoS", "Factor DoS", "Big Idea DoS", "FOIL Square", "Match Squares", "Factor PST", "Big Idea PST", "Match Methods", "Factor Special Products"]),
     "2.4": c2Built("2.4", ["Vertex and a Point", "Point and x-Intercepts", "Three Points", "Quadratic Regression", "3-Step Linear Equations", "Multiplying Binomials (Box Method)", "Simplifying Square Roots", "Distributing"], ["Vertex & Point", "Intercepts", "Three Points", "Regression", "3-Step Equations", "Box Method", "Square Roots", "Distributing"]),
     "Play Solve": { solver: true, title: "Solve", top: 1, modes: ["demo", "sequence", "calculate", "solo", "create"], key: "algebraProgress:PlaySolver", levels: [] },   // a Playground whose pane is the equation pane of 1.4 > One Variable > Create
     "Play Graph": { play: true, top: 1, key: "algebraProgress:Playground", levels: [] },
@@ -5396,10 +5399,10 @@
   // made here from the activity's own exercises; any other id is a record the teacher saved, fetched from the server once and kept on the device.
   // Record: { id, title, abbr, items: [{ q: bank id, v: which of the question's exercises (0 if it has one) }] }.  Progress is the assignment's own.
   function qFind(a, l, sx) { for (var id in QPLACE) for (var i = 0; i < QPLACE[id].length; i++) { var p = QPLACE[id][i]; if (p[0] === a && p[1] === l && !!p[2] === !!sx) return [id, i]; } return null; }
-  function presetRec(ab) {
+  function presetRec(ab, old) {   // (old: the questions before the last change, for stars saved without an order)
     var its = [];
     if (BUILT[ab] && BUILT[ab].review && !BUILT[ab].practice) BUILT[ab].items.forEach(function (o) { var f = qFind(o.act, o.lesson, o.subx); if (f) its.push({ q: f[0], v: f[1], name: o.q }); });
-    else if (VW[ab]) VW[ab].ls.forEach(function (k) { var a = VW[ab].base, f = qFind(a, a === "1.4D" ? (k === "s" ? 2 : +k) : +k, k === "s"); if (f) its.push({ q: f[0], v: f[1] }); });
+    else if (VW[ab]) (old && VW[ab].old || VW[ab].ls).forEach(function (k) { var a = VW[ab].base, f = qFind(a, a === "1.4D" ? (k === "s" ? 2 : +k) : +k, k === "s"); if (f) its.push({ q: f[0], v: f[1] }); });
     else return null;
     var t = (ACTS.filter(function (x) { return x[0] === ab; })[0] || [ab, ab, ab])[1];
     return { id: "P-" + ab, title: t, abbr: ab, items: its, preset: true, like: BUILT[ab] && BUILT[ab].review ? ab : undefined };
@@ -5626,7 +5629,7 @@
   function progRemap() {
     var B = rev && BUILT[rev]; if (!B || !B.asg || !B.items) return false;
     var cur = asgSigs(B.items), base = prog._ord, ch = false;
-    if (!Array.isArray(base)) { var m = /^P-(.+)$/.exec(B.asg), pr = m ? presetRec(m[1]) : null; base = pr ? asgSigs(asgItems(pr)) : cur; ch = true; }
+    if (!Array.isArray(base)) { var m = /^P-(.+)$/.exec(B.asg), pr = m ? presetRec(m[1], true) : null; base = pr ? asgSigs(asgItems(pr)) : cur; ch = true; }
     if (base.join("|") !== cur.join("|")) {
       var used = {}, map = base.map(function (sg) { for (var j = 0; j < cur.length; j++) if (!used[j] && cur[j] === sg) { used[j] = 1; return j; } return -1; }), np = {};
       Object.keys(prog).forEach(function (k) { var mm = /^(\d+)(:.*)$/.exec(k); if (!mm) { np[k] = prog[k]; return; } var j = map[+mm[1]]; if (j != null && j >= 0) np[j + mm[2]] = prog[k]; });
@@ -5907,7 +5910,7 @@
   var SV = "x", SVL = ["x", "y", "z", "m", "n", "p", "t", "u", "v", "w"];
   function svRand() { return window.__SV || SVL[Math.floor(RNG() * SVL.length)]; }
   function svOn() { return SV !== "x" && !!BUILT[act] && !!BUILT[act].solver; }
-  function svTitle() { return !(EXP && !EXP.eq) ? "Solve for " + SV + (qMethod() ? " by " + qMethod() : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
+  function svTitle() { return !(EXP && !EXP.eq) ? "Solve for " + SV + (qMethod() ? " " + (Q_METHOD[qMethod()] || "by " + qMethod()) : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
     var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = ".ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
     function fixText(n) {
