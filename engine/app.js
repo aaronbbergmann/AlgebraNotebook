@@ -1484,7 +1484,7 @@
       });
     });
   }
-  function zpSquare(g) { return !!(g && g.k === "g" && g.b && !g.c && JSON.stringify(g.items) === JSON.stringify(g.b) && same(g.m, mk(1)) && !(g.m.s && sSig(g.m.s))); }   // (x + 5)(x + 5), written (x + 5)²
+  function zpSquare(g) { return !!(g && g.k === "g" && g.b && !g.c && (JSON.stringify(g.items) === JSON.stringify(g.b) || exSay(g.items) === exSay(g.b)) && same(g.m, mk(1)) && !(g.m.s && sSig(g.m.s))); }   // (x + 5)(x + 5), written (x + 5)²
   // ---- a squared binomial: (x + 2)^2 written with its exponent (g.pw). Click the 2 to write it as (x + 2)(x + 2); drag one set of parentheses onto the other to write it as a square again.
   // In an equation like (x + 2)^2 = 9, drag the 2 across the = to take the square root of both sides: x + 2 = ±√9 (the 2 turns into ±√ as it crosses).
   function sqgOf(L, R) {   // { S, O, g, c }: a squared binomial alone on one side, a number that is a perfect square on the other
@@ -1791,6 +1791,7 @@
     return null;
   }
   function qfSetup() { EXP.qf = { k: 0 }; EXP.lit = EXP.av = EXP.sq = EXP.dvq = EXP.grq = EXP.quad = EXP.qd = false; EXP.cmp = null; EXP.c3 = null; EXP.zpq = false; EXP.L = [{ k: "x", v: "x", n: mk(1) }]; EXP.R = [{ k: "c", n: mk(0) }]; EXP.rel = "="; EXP.orig = { L: EXP.L, R: EXP.R, rel: "=", qf: true }; EXP.vk = "x"; }
+  function again0(rest) { return rest.length > 1; }
   function zpSplit(fi, up, idx) {   // fi: which set of parentheses (0, 1 or 2). The dragged factor becomes its own equation, above its product when it went up, below when it went down; the factors left behind stay together as a product (the number in front stays with them)
     var g = zpPick(idx); if (!g) return;
     if (zpSquare(g)) {   // (x + 5)² = 0: a square is 0 only when what is squared is 0, so there is just one equation
@@ -1804,6 +1805,12 @@
       var its = cp(F[rest[0]]), one = its.length === 1 && its[0].k === "x" && !hasS(its[0]) ? its[0] : null;
       if (!noM) Rm = { L: its, R: zero() }; else if (one) { one.n = mul(one.n, g.m); Rm = { L: its, R: zero() }; } else Rm = { L: [{ k: "g", m: cp(g.m), items: its }], R: zero() };
     } else { var h = { k: "g", m: cp(g.m), items: cp(F[rest[0]]), b: cp(F[rest[1]]) }; Rm = { L: [h], R: zero() }; }
+    if (!again0(rest) && exSay(D.L) === exSay(Rm.L)) {   // (p + 8)(p + 8) = 0: the two equations would be the same one, so there is just one
+      zpHist(); var z1 = EXP.zp, t1 = z1 ? z1.act : 0, e1 = { L: cp(D.L), R: zero(), rel: "=" };
+      if (z1) { z1.eqs.splice(t1, 1, e1); z1.done.splice(t1, 1, false); } EXP.L = cp(e1.L); EXP.R = zero(); EXP.rel = "="; EXP.zpNew = true; if (!z1) EXP.zp = null;
+      closeAsk(false); eqRender(); note("Both factors are " + exSay(D.L) + ", so there is just one equation: " + exSay(D.L) + " = 0.");
+      var k0 = eqKind(); if (k0) eqEnd(k0); return;
+    }
     var pair = up ? [D, Rm] : [Rm, D], again = rest.length > 1;
     zpHist();
     var z = EXP.zp, t = z ? z.act : 0;
@@ -3202,6 +3209,13 @@
   // Write mode: the student types only the answer, so Show work is filled in by solving the problem again quietly, step by step, the way it would be written on paper
   var SIM = null;
   function simFactor() {   // a trinomial = 0 that factors: write it factored, a(px - m)(qx - n) = 0 (the box's result)
+    var ff = EXP.R.length === 1 && EXP.R[0].k === "c" && !EXP.R[0].n.n ? fmFits(EXP.L) : null;
+    if (ff && qMethod() === "formula") {   // (a question that is solved with a formula: the formula, as the formula box does it, with its Show work)
+      var A0 = fmTerm(ff.A), B0 = fmTerm(ff.B), nB0 = fmTerm(ff.B, true), sB0 = ff.kind === "pst" && ff.sgn < 0 ? nB0 : B0, its0 = EXP.L;
+      var g0 = ff.kind === "dos" ? { k: "g", m: mk(1), items: [A0, B0], b: [JSON.parse(JSON.stringify(A0)), nB0] } : { k: "g", m: mk(1), items: [A0, sB0], b: [JSON.parse(JSON.stringify(A0)), JSON.parse(JSON.stringify(sB0))], pw: true };
+      wkBox = { fm: ff.kind, A2: exSay([fmTerm(fmMono(its0[ff.ia]))]), B2: exSay([fmTerm(fmAbs(fmMono(its0[ff.ib])))]), A: fmTxt(ff.A), B: fmTxt(ff.B), res: exSay([g0]) };
+      EXP.L = [g0]; EXP.zpq = true; EXP.grq = false; EXP.sf = false; eqRender(); return true;
+    }
     var rq = qdRoots(EXP.L, EXP.R); if (!rq || !rq.length || rq.some(function (v) { return v.terms; })) return false;
     var A = exTot(EXP.L)["x^2"]; if (!A) return false;
     var r1 = rq[0], r2 = rq[1] || rq[0], k = mul(A, inv(mk(r1.d * r2.d))), whole = k.d === 1;   // (3x - 2)(x + 1) when the number in front comes out whole, otherwise (x - 2/3)(x + 1)
@@ -3223,6 +3237,7 @@
       var X = JSON.parse(JSON.stringify(EXP)); X.L = JSON.parse(JSON.stringify(X.orig.L)); X.R = JSON.parse(JSON.stringify(X.orig.R)); X.rel = X.orig.rel || "="; X.ask = null; X.zp = null; X.negSq = false; X.qu = null; X.cmp = null; X.c3 = null; X.zpq = !!zpOf(X.L, X.R) && !X.grq;
       EXP = X; if (X.orig.cmp) cmpInit(); SIM = { done: false }; locked = false; busy = false; hist = []; steps = sim; wkBox = null; GRP = null; FM = null;
       for (var n = 0; n < 80 && !SIM.done; n++) {
+        if (qMethod() === "formula" && !EXP.zpq && !EXP.zp && sfZero(EXP.R) && fmFits(EXP.L) && simFactor()) continue;   // (a question solved with a formula: factored with it first)
         if (EXP.grq && !EXP.zpq && grSq() && sfZero(EXP.R) && simFactor()) continue;
         var st = eqNextStep(); if (st && !st.run && simSq()) continue; if (!st || !st.run) break; st.run();
       }
@@ -5083,7 +5098,10 @@
   function wkMath(e) { return String(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&(?:amp|lt|gt);|[a-z]/g, function (m) { return m.length > 1 ? m : "<i>" + m + "</i>"; }).replace(/\^2(?![0-9])/g, "\u00b2").replace(/\^3(?![0-9])/g, "\u00b3").replace(/\^(\d)/g, "<sup>$1</sup>"); }
   function wkBoxHTML(b) {   // the grouping box (row factors on the left, column factors on top) or the formula panel, drawn small in Show work
     var td = "border:1.5px solid #1B2433;padding:.35em .7em;text-align:center;min-width:3.5em", fc = "padding:.35em .7em;text-align:center";
-    if (b.fm) return "<div class=\"r\" style=\"padding:.2rem 0\"><span class=\"m\"></span><table style=\"border-collapse:collapse\">" + [["A\u00b2", b.A2], ["A", b.A], ["B\u00b2", b.B2], ["B", b.B]].map(function (r) { return "<tr><td style=\"text-align:right;padding:.1em 0\">" + r[0] + "</td><td style=\"padding:.1em .45em\">=</td><td style=\"padding:.1em 0\">" + wkMath(r[1]) + "</td></tr>"; }).join("") + "</table></div>";   // A² = 16w², A = 4w, B² = 1, B = 1, one under another
+    if (b.fm) {   // the formula, then A² = … beside B² = …, and A = … beside B = …, laid out like the formula box in Calculate
+      var F = b.fm === "pst" ? "A\u00b2 \u00b1 2AB + B\u00b2 = (A \u00b1 B)\u00b2" : "A\u00b2 \u2212 B\u00b2 = (A + B)(A \u2212 B)", cell = "padding:.1em .3em", eq = function (l, v) { return "<td style=\"" + cell + ";text-align:right\">" + l + "</td><td style=\"" + cell + "\">=</td><td style=\"" + cell + ";text-align:left;padding-right:1.4em\">" + wkMath(v) + "</td>"; };
+      return "<div class=\"r\" style=\"padding:.2rem 0\"><span class=\"m\"></span><span>" + wkMath(F) + "</span></div><div class=\"r\" style=\"padding:.1rem 0\"><span class=\"m\"></span><table style=\"border-collapse:collapse\"><tr>" + eq("A\u00b2", b.A2) + eq("B\u00b2", b.B2) + "</tr><tr>" + eq("A", b.A) + eq("B", b.B) + "</tr></table></div>";
+    }
     var nT = b.cf.length;   // (any size: 1 x 2 for 3(x - 1), 2 x 2, 2 x 3 ...)
     return "<div class=\"r\" style=\"padding:.4rem 0\"><span class=\"m\"></span><table style=\"border-collapse:collapse;font-size:.85em\"><tr><td></td>" + b.cf.map(function (c) { return "<td style=\"" + fc + "\">" + wkMath(c) + "</td>"; }).join("") + "</tr>" +
       b.rf.map(function (rf, r) { var h = "<tr><td style=\"" + fc + "\">" + wkMath(rf) + "</td>"; for (var c = 0; c < nT; c++) h += "<td style=\"" + td + "\">" + wkMath(b.cells[r * nT + c]) + "</td>"; return h + "</tr>"; }).join("") + "</table></div>";
