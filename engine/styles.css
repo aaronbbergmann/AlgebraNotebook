@@ -168,6 +168,23 @@
   #fmBox .fmRes,#fmKept .fmRes{margin-top:.35em;font-size:1.05em}
   #fmBox .fmMsg,#fmKept .fmMsg{font:600 .45em system-ui,sans-serif;max-width:24em;margin:.6em auto 0;min-height:1.2em}
   #fmBox .fmMsg.bad,#fmKept .fmMsg.bad{color:var(--no)}
+  #fmBox .fmLine,#fmKept .fmLine{display:flex;align-items:center;justify-content:center;gap:.5em;margin:.15em 0;min-height:1.4em;white-space:nowrap}
+  #fmBox .fmC,#fmKept .fmC{min-width:2.4em;text-align:center}
+  #fmBox .fmLine .fmO,#fmKept .fmLine .fmO{display:inline-block;padding:0;min-width:.8em;text-align:center}
+  #fmBox .fmE{display:inline-block;width:1.8em;height:1.1em;border:1.5px dashed color-mix(in srgb,var(--ink) 35%,transparent);border-radius:6px;vertical-align:middle}
+  #fmBox .fmGrid,#fmKept .fmGrid{display:grid;justify-content:center;align-items:center;column-gap:.5em;row-gap:.15em;white-space:nowrap}
+  #fmBox .fmFull,#fmKept .fmFull{grid-column:1/-1;text-align:center}
+  #fmBox .fmL3,#fmKept .fmL3{font-size:.85em}
+  #fmBox .fmL3 .fmV,#fmKept .fmL3 .fmV{font-size:1em;opacity:1;min-height:0}
+  #fmBox .fmDrag,#fmBox .fmChip{cursor:grab;border-radius:6px;padding:0 .2em;background:color-mix(in srgb,var(--plus) 18%,transparent);touch-action:none}
+  #fmBox .fmOpts{gap:.7em;font-size:.85em}
+  #fmBox .fmSlot,#fmKept .fmSlot{display:inline-block;min-width:1.6em;min-height:1.1em;padding:0 .15em;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,transparent);border-radius:6px;vertical-align:middle;text-align:center}
+  #fmBox .fmSlot.drop,#fmBox.drop{background:color-mix(in srgb,var(--plus) 22%,transparent)}
+  #fmBox .fmAsk{font:600 .5em system-ui,sans-serif;margin-top:.4em}
+  #fmBox .fmPick{gap:.5em;flex-wrap:wrap}
+  #fmBox .fmBtn{font:inherit;font-size:.75em;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:.15em .7em;cursor:pointer}
+  #fmBox .fmBtn:hover{background:color-mix(in srgb,var(--plus) 18%,transparent)}
+  #fmBox #fmS,#fmKept #fmS{width:11em;-webkit-user-select:text;user-select:text}
   #grpBox .grow{display:flex;align-items:center;justify-content:center;gap:0;transition:gap .35s}
   #grpBox.withSel .grow{gap:2.2em}
   #grpBox .gsel,#grpBox .gsel *{-webkit-user-select:none;user-select:none}
