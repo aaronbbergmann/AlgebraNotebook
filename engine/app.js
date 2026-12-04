@@ -1201,15 +1201,15 @@
     if (EXP && EXP.eq) { eqAskOK(); return; }
     var k = EXP && EXP.ask; if (!k) return; var r = EXP.lit ? litTerms($("askIn").value, "x", true) : exParse($("askIn").value), its = EXP.items, ok = false, m = $("askErr");
     if (typeof r === "string") { m.textContent = "Type the result, like 5x or −2."; return; }
-    if (k.kind === "fac") { if (!facOK(r, k.f.group)) { m.textContent = "Not quite. Factor out " + k.f.g + " and write what is left inside parentheses."; $("askIn").select(); return; } exSet(k.res, k.f.msg, k.f.show); return; }
-    if (k.kind === "mul3") { var gm3 = its[k.i]; if (r.some(function (t) { return t.k === "g"; }) || !exSame(exTot(r), exTot(exDist(exMulPair(gm3, k.f.s, k.f.t))))) { m.textContent = "Not quite. Multiply every term by every term and try again."; $("askIn").select(); return; } exMulApply(k.i, k.f.s, k.f.t); return; }
+    if (k.kind === "fac") { if (!facOK(r, k.f.group)) { taErr(); m.textContent = "Not quite. Factor out " + k.f.g + " and write what is left inside parentheses."; $("askIn").select(); return; } exSet(k.res, k.f.msg, k.f.show); return; }
+    if (k.kind === "mul3") { var gm3 = its[k.i]; if (r.some(function (t) { return t.k === "g"; }) || !exSame(exTot(r), exTot(exDist(exMulPair(gm3, k.f.s, k.f.t))))) { taErr(); m.textContent = "Not quite. Multiply every term by every term and try again."; $("askIn").select(); return; } exMulApply(k.i, k.f.s, k.f.t); return; }
     var want = k.kind === "comb" ? [exCombineTo(k.i, k.j)[k.j > k.i ? k.j - 1 : k.j]] : exDist(its[k.i]);
     if (k.kind === "comb" && want[0] && want[0].k !== "g" && want[0].n.n === 0 && exLike(its[k.i], its[k.j])) want = [{ k: "c", n: mk(0) }];
     if (k.kind === "comb" && exLike(its[k.i], its[k.j])) { try { var sm0 = exSum(its[k.i], its[k.j]); if (sm0 && sm0.n && sm0.n.n === 0) want = [{ k: "c", n: mk(0) }]; } catch (e) { } }   // (like terms that cancel, 3x − 3x: the answer is 0 (or 0x), even though the term then drops out of the list)
     function key(t) { return EXP.lit ? litKey(t) : exKey(t) + ":" + t.n.n + "/" + t.n.d; }
     var nz = function (l) { return l.filter(function (t) { return t.k !== "c" || t.n.n !== 0 || l.length === 1; }); };
     ok = r.every(function (t) { return t.k !== "g"; }) && JSON.stringify(nz(r).map(key).sort()) === JSON.stringify(nz(want).map(key).sort()) || (k.kind === "comb" && r.length === 1 && r[0].k !== "g" && r[0].n.n === 0 && want[0].n.n === 0);
-    if (!ok) { m.textContent = "Not quite. Check your work and try again."; $("askIn").select(); return; }
+    if (!ok) { taErr(); m.textContent = "Not quite. Check your work and try again."; $("askIn").select(); return; }
     var A = k.kind === "comb" ? exSay(exPair(k.i, k.j)) : exSay([its[k.i]]);
     if (k.kind === "comb") { var res = exCombineTo(k.i, k.j); exGo(res, A + " = " + exSay([exSum(its[k.i], its[k.j])]), k.anim); }
     else { var n = its.slice(); n.splice.apply(n, [k.i, 1].concat(exDist(its[k.i]))); exSet(n, distMsg(its[k.i], exDist(its[k.i])), its[k.i]); }
@@ -1959,7 +1959,7 @@
     GRP.cells[k] = { i: i, t: JSON.parse(JSON.stringify(t)) }; grDirty(k); GRP.msg = ""; GRP.bad = false;
     if (GRP.gp.tri && GRP.cells.filter(Boolean).length === 3) {   // all three terms are in: x^2 and the number must sit on a diagonal, then the factor pairs of ac appear
       var at = function (ix) { return GRP.cells.findIndex(function (c) { return c && c.i === ix; }); }, pa = at(GRP.gp.ia), pc = at(GRP.gp.ic);
-      if (pa + pc !== 3) { GRP.msg = "Put " + exSay([grItems()[GRP.gp.ia]]) + " and " + exSay([grItems()[GRP.gp.ic]]) + " on a diagonal (opposite corners)."; GRP.bad = true; }
+      if (pa + pc !== 3) { GRP.msg = "Put " + exSay([grItems()[GRP.gp.ia]]) + " and " + exSay([grItems()[GRP.gp.ic]]) + " on a diagonal (opposite corners)."; GRP.bad = true; taErr(); }
     }
     grFill(); grMark();
   }
@@ -2033,7 +2033,7 @@
   function grSelMove(d) { if (!grSelOn()) return; GRP.touched = true; GRP.si += d; GRP.msg = ""; GRP.bad = false; grFill(); }
   function grSelPick() {
     if (!grSelOn()) return; GRP.touched = true; var gp = GRP.gp, q = grPairs(gp.a * gp.c)[GRP.si], sgn = function (v) { return v < 0 ? "(\u2212" + -v + ")" : String(v); };
-    if (q[0] + q[1] !== gp.b) { GRP.msg = sgn(q[0]) + " + " + sgn(q[1]) + " \u2260 " + sg(mk(gp.b)) + "."; GRP.bad = true; grFill(); return; }
+    if (q[0] + q[1] !== gp.b) { GRP.msg = sgn(q[0]) + " + " + sgn(q[1]) + " \u2260 " + sg(mk(gp.b)) + "."; GRP.bad = true; taErr(); grFill(); return; }
     grSplit(q[0], q[1]);
   }
   function grSplit(p, q) {   // the middle term bx becomes px + qx: one stays in its box, the other slides into the empty one
@@ -2335,7 +2335,7 @@
     });
     inp.addEventListener("keydown", function (ev) {
       ev.stopPropagation();
-      if (ev.key === "Enter") { var err = grSet(sp, inp.value); if (err) { var m = el.querySelector(".gmsg"); m.className = "gmsg bad"; m.textContent = err; inp.select(); } else grAfter(sp); }
+      if (ev.key === "Enter") { var err = grSet(sp, inp.value); if (err) { if (!/^Type /.test(err)) taErr(); var m = el.querySelector(".gmsg"); m.className = "gmsg bad"; m.textContent = err; inp.select(); } else grAfter(sp); }   // (a wrong factor counts as an error; "Type one term" is only a reminder)
       else if (ev.key === "Escape") grFill();
     });
     inp.addEventListener("blur", function () { setTimeout(function () { if (GRP && document.activeElement !== inp && e.contains(inp)) grFill(); }, 150); });
@@ -3177,19 +3177,19 @@
     if (k.kind === "rad") { var vv = numVal($("askIn").value); if (vv && vv.length === 1 && Math.abs(Math.abs(vv[0]) - Math.abs(k.want)) < 1e-9) { eqSet(k.b.N, k.b.msg); } else { $("askErr").textContent = "Not quite. Take out the biggest perfect square."; $("askIn").select(); } return; } var m = $("askErr"), ep = function (v) { return EXP.lit ? litTerms(v, "x", true) : exParse(v); }, r = k.kind === "mulq" ? [] : ep($("askIn").value);
     if (typeof r === "string") { m.textContent = "Type the result, like 5x or −2."; return; }
     var ok;
-    if (k.kind === "fac") { if (!facOK(r, k.f.group)) { m.textContent = "Not quite. Factor out " + k.f.g + " and write what is left inside parentheses."; $("askIn").select(); return; } eqSet(k.b.N, k.b.msg, k.f.show); return; }
+    if (k.kind === "fac") { if (!facOK(r, k.f.group)) { taErr(); m.textContent = "Not quite. Factor out " + k.f.g + " and write what is left inside parentheses."; $("askIn").select(); return; } eqSet(k.b.N, k.b.msg, k.f.show); return; }
     if (k.kind === "mulq") {
       var sr2 = splitRel(String($("askIn").value)), sd = sr2 ? [sr2.l, sr2.r] : [];
       var a1 = sd.length === 2 && !EXP.lit ? ep(sd[0]) : null, a2 = sd.length === 2 && !EXP.lit ? ep(sd[1]) : null;
       if (sd.length !== 2 || typeof a1 === "string" || typeof a2 === "string") { m.textContent = "Type the whole " + (eqIneq() ? "inequality, like 6x < 3x + 12." : "equation, like 6x = 3x + 12."); return; }
-      if (sr2.rel !== (k.b.N.rel || "=")) { m.textContent = "Not quite. Check which way the sign points."; $("askIn").select(); return; }
+      if (sr2.rel !== (k.b.N.rel || "=")) { taErr(); m.textContent = "Not quite. Check which way the sign points."; $("askIn").select(); return; }
       if (EXP.lit) {
         var v1 = litRat(sd[0], true), v2 = litRat(sd[1], true);
         if (typeof v1 === "string" || typeof v2 === "string") { m.textContent = "Type the whole equation, like ax + b = c."; return; }
-        if (!(ratEq(v1, litSideRat(k.b.N.L)) && ratEq(v2, litSideRat(k.b.N.R)))) { m.textContent = "Not quite. Do the same to every term on both sides."; $("askIn").select(); return; }
+        if (!(ratEq(v1, litSideRat(k.b.N.L)) && ratEq(v2, litSideRat(k.b.N.R)))) { taErr(); m.textContent = "Not quite. Do the same to every term on both sides."; $("askIn").select(); return; }
         eqSet(k.b.N, k.b.msg); return;
       }
-      if (!(exSame(exTot(a1), exTot(k.b.N.L)) && exSame(exTot(a2), exTot(k.b.N.R)))) { m.textContent = "Not quite. Multiply every term on both sides."; $("askIn").select(); return; }
+      if (!(exSame(exTot(a1), exTot(k.b.N.L)) && exSame(exTot(a2), exTot(k.b.N.R)))) { taErr(); m.textContent = "Not quite. Multiply every term on both sides."; $("askIn").select(); return; }
       eqSet(k.b.N, k.b.msg); return;
     }
     if (k.kind === "term") {
@@ -3201,7 +3201,7 @@
       var key = EXP.lit ? litKey : function (t) { return exKey(t) + ":" + t.n.n + "/" + t.n.d; };
       ok = r.every(function (t) { return t.k !== "g"; }) && JSON.stringify(r.map(key).sort()) === JSON.stringify(k.d.map(key).sort());
     }
-    if (!ok) { m.textContent = "Not quite. Check your work and try again."; $("askIn").select(); return; }
+    if (!ok) { taErr(); m.textContent = "Not quite. Check your work and try again."; $("askIn").select(); return; }
     eqGo(k.b.N, k.b.msg, k.b.anim, k.b.g);
   }
   function eqSet(N, msg, dg) {
@@ -6520,6 +6520,10 @@
       var nx = $("next"); nx.textContent = "Try another"; nx.hidden = false; nx.disabled = false; $("again").hidden = true;
     }, 0);
   }
+  // 3.1G's questions (Factor ax² + bx + c, lessons 36 and 9; Set Equal to Zero, 34; Factored Form, 35), since 2026-12-04: every error message in Sequence and
+  // Calculate counts (the factoring box's diagonal, wheel and greatest common factor, and every typed step), so the plum-red Try another shows at once
+  var TA_LES = { 9: 1, 34: 1, 35: 1, 36: 1 };
+  function taErr() { if (act === "3.1" && TA_LES[lesson] && (mode === "sequence" || mode === "calculate")) { EQW++; eqwTa(); } }
   function eqWsAct() { return !quiz() && !!BUILT[act] && !!BUILT[act].sub && !BUILT[act].solver && mode === "solo"; }
   function eqSubSync() { var on = eqWsAct() && !locked && !$("answer").hidden && !$("ansFields").parentNode.hidden && !$("ansT").hidden; $("eqSubRow").hidden = !on; eqSubReady(); }
   function eqMissing() {
