@@ -10748,7 +10748,8 @@ var ESPIC = {
       leaveQuiz();
       if (BUILT[act].play) enterPlay(); else if (BUILT[act].quiz) { leavePlay(); enterQuiz(); } else { leavePlay(); setMode(resumeMode()); }
     } else {
-      var sv0 = svL(); lesson = it.lesson; subx = !!it.subx; svSwap(sv0); gdCustom = null; wfCustom = null; c2Custom = null; buildModes();   // (svSwap: from a card sort or word problem to an equation, or back, as the lesson menu does it) if (mode === "create") orig = []; useCustom = null; setMode(resumeMode()); $("lesson").value = String(i);
+      // (svSwap: from a card sort or word problem to an equation, or back, as the lesson menu does it)
+      var sv0 = svL(); lesson = it.lesson; subx = !!it.subx; svSwap(sv0); gdCustom = null; wfCustom = null; c2Custom = null; buildModes(); if (mode === "create") orig = []; useCustom = null; setMode(resumeMode()); $("lesson").value = String(i);
     }
   }
   function setActivity(id) {
