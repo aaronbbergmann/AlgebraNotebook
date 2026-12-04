@@ -2212,7 +2212,7 @@
   }
   function fmTypeBlank(k, v, enter) {   // Calculate, Write: a blank typed; right when it is that letter's value
     var w = fmShell()[k], r = exParse(v), ok = typeof r !== "string" && r.length === 1 && fmABm(w, fmMono(r[0]));
-    FM.typ[k] = ok; if (ok) { if (fmShell().every(function (x, i) { return x !== w || FM.typ[i]; })) FM.sub[w] = true; fmOk(); fmChk(); return; }
+    FM.typ[k] = ok; if (ok) { FM.sub[w] = true; fmShell().forEach(function (x, i) { if (x === w) FM.typ[i] = true; }); fmOk(); fmChk(); return; }   // (one right blank fills that letter everywhere it appears)
     if (enter && String(v).trim()) fmErr("Not quite: this blank is " + w + ", from " + w + "² = " + exSay([fmTerm(fmAbs(fmMono(fmSideOf(FM.S || "L")[w === "A" ? FM.fit.ia : FM.fit.ib])))]) + ".");
   }
   function fmGroup() {   // the problem, factored
@@ -6724,6 +6724,7 @@
   });
   $("sheetX").addEventListener("click", function () { $("sheet").hidden = true; });
   $("next").addEventListener("click", function () {
+    if (this.dataset.csPg) { delete this.dataset.csPg; this.hidden = true; if (csN() && csPgOf()) { pgUser(); csPgNext(); return; } }   // (a card-sort page: Next turns the page)
     if (up) { var u = up; up = null; u.go(); return; }
     if (svL() && EQW > 0 && mode !== "demo") { solverGo(0, mode); return; }   // (2.4A: an error message along the way: another problem in this mode)
     if (svL() && locked && svNext()) { var ls = $("lesson"); ls.value = svNext(); ls.dispatchEvent(new Event("change", { bubbles: true })); return; }   // (2.4A, Write finished: on to the next exercise)
@@ -9903,7 +9904,7 @@ var ESPIC = {
   // a bank question can bring its own deck in its problem's cs: { cards: { <group letter><n>: { h (html), m (math font), t + hd (a heading) } }, n: { <group>: cards },
   // pairs (piles of two, laid out smaller), say: { <card id>: caption }, intro, outro (the Demo's first and last captions), qs (Calculate's questions),
   // qOnly (no sort: the questions in every mode) }. 3.1F's matching and Big Idea questions (3.1 lessons 24, 26, 28, 30, 31).
-  function csD() { var c = QZ && QZ.m3p && m3Cur() && m3Cur().cs; if (c && c.pages) { var P = c.pages[c.pg || 0]; return { cards: P.cards, n: P.n, order: P.order, pairs: true, free: true, say: P.say || {}, intro: P.intro, paged: true }; } return c && c.cards ? c : { cards: CS_CARDS, n: CS_N }; }
+  function csD() { var c = QZ && QZ.m3p && m3Cur() && m3Cur().cs; if (c && c.pages) { var P = c.pages[c.pg || 0]; return { cards: P.cards, n: P.n, order: P.order, pre: P.pre || [], pairs: true, free: true, say: P.say || {}, intro: P.intro, paged: true }; } return c && c.cards ? c : { cards: CS_CARDS, n: CS_N }; }
   // pages (Amplify/Desmos style, 3.1F Memorize and Recognize Factoring Formulas): cs.pages = [{ intro, cards, n, order }], one card sort of pairs a page. Any card goes
   // in any pile of two (nothing is marked wrong) and a card in a pile can be dragged out again; when every pile is a pair that belongs together the instructions read
   // Correct! and a plum Next button turns the page (the last page's Next finishes the question)
@@ -9921,7 +9922,8 @@ var ESPIC = {
   function csL() { return (act === "2.2" && lesson === 11) || (act === "3.1" && !!CS31[lesson]); }
   function csN() { return pq() && csL() && !!QZ && !!QZ.m3p && !!m3Cur() && !!m3Cur().cs && (mode === "demo" || mode === "sequence" || mode === "calculate"); }
   // Memorizing the Forms: moved to the question bank, bank/2.2C-memorize.js
-  function csSt() { var pg0 = (m3Cur().cs && m3Cur().cs.pg) || 0; if (!QZ.cs || QZ.cs.pi !== QZ.pi || (QZ.cs.pg || 0) !== pg0) QZ.cs = { pi: QZ.pi, pg: pg0, deck: (csD().order || m3Cur().cs.order).slice(), piles: Object.keys(csD().n).map(function () { return []; }), sel: null, ok: false, hist: [] }; return QZ.cs; }
+  function csSt() { var pg0 = (m3Cur().cs && m3Cur().cs.pg) || 0; if (!QZ.cs || QZ.cs.pi !== QZ.pi || (QZ.cs.pg || 0) !== pg0) { var D0 = csD(), pre = D0.pre || []; QZ.cs = { pi: QZ.pi, pg: pg0, deck: (D0.order || m3Cur().cs.order).filter(function (id) { return pre.indexOf(id) < 0; }), piles: pre.length ? pre.map(function (id) { return [id]; }) : Object.keys(D0.n).map(function () { return []; }), sel: null, ok: false, hist: [] }; } return QZ.cs; }   // (a page's pre cards start one to a pile and stay there)
+  function csPin(id) { var p = csD().pre; return !!p && p.indexOf(id) >= 0; }
   function csG(id) { return id.charAt(0); }
   function csPileG(P) { return P.length ? csG(P[0]) : null; }
   function csCard(id, inPile) {
@@ -9930,13 +9932,14 @@ var ESPIC = {
   }
   function csnQ() {
     if (csqOn()) return ""; var c = csPgOf();
-    if (c) { var s = csSt(), D = csD(); return "<div class=\"m3Top csPgTop\"><div class=\"csPgN\">Page " + ((c.pg || 0) + 1) + " of " + c.pages.length + "</div><div class=\"estP w5\">" + (s.pgOk ? "Correct!" : D.intro) + "</div>" + (s.pgOk && !s.ok ? "<button type=\"button\" class=\"btn csPgGo\" id=\"csPgGo\">Next</button>" : "") + "</div>"; }
+    if (c) { var s = csSt(), D = csD(); return "<div class=\"m3Top csPgTop\"><div class=\"csPgN\">Page " + ((c.pg || 0) + 1) + " of " + c.pages.length + "</div><div class=\"estP w5\">" + (s.pgOk ? "Correct!" : D.intro) + "</div>" + "</div>"; }
     return "<div class=\"m3Top\"><div class=\"estP w5\">" + m3Cur().story + "</div></div>";
   }
   function csnSync() {
     var on = csN(); document.body.classList.toggle("csN", on); if (!on) return;
     var s = csSt(), done = QZ.step >= 4 || s.ok, el = $("csnG");
-    if (csPgOf()) { var tq = csnQ(), qt = $("pgQt"); if (qt.dataset.k !== tq) { qt.dataset.k = tq; qt.innerHTML = tq; var gb = $("csPgGo"); if (gb) { gb.addEventListener("click", function () { pgUser(); csPgNext(); }); } } }
+    if (csPgOf()) { var tq = csnQ(), qt = $("pgQt"); if (qt.dataset.k !== tq) { qt.dataset.k = tq; qt.innerHTML = tq; }
+      var pn = s.pgOk && !s.ok, nx = $("next"); if (pn) { nx.hidden = false; nx.disabled = false; nx.textContent = "Next"; nx.dataset.csPg = "1"; } else if (nx.dataset.csPg) { delete nx.dataset.csPg; nx.hidden = true; } }   // (a right page: the side panel's plum Next turns it)
     $("wfSteps").hidden = true; $("show").hidden = true; $("undo").hidden = mode !== "sequence" || done || csqOn();
     if (csqOn()) { var hq = csqHTML(); if (el.dataset.k !== hq) { el.dataset.k = hq; el.innerHTML = hq; var ci = $("csqIn"); if (ci) ci.value = csqSt().txt || ""; } return; }
     var D = csD(), h = "<div class=\"csPiles" + (D.pairs ? " csPairs" : "") + (D.paged ? " csPaged" : "") + "\">" + s.piles.map(function (P, k) {
@@ -9951,9 +9954,11 @@ var ESPIC = {
     var s = csSt(); if (QZ.step >= 4 || s.ok) return false;
     if (csD().free) {   // pages: any card in any pile of two, nothing marked wrong; a card already in a pile moves (into a full pile: it swaps with the pile's last card)
       var from = s.piles.findIndex(function (Q) { return Q.indexOf(id) >= 0; }); if (from === k || s.pgOk) { csnSync(); return false; }
-      csPush(); var T = s.piles[k], out = T.length >= 2 ? T.pop() : null;
+      csPush(); if (csPin(id)) { csnSync(); return false; } var T = s.piles[k], out = T.length >= 2 ? T.splice(csPin(T[T.length - 1]) ? 0 : T.length - 1, 1)[0] : null;
       if (from >= 0) { s.piles[from] = s.piles[from].filter(function (x) { return x !== id; }); if (out) s.piles[from].push(out); } else { s.deck = s.deck.filter(function (x) { return x !== id; }); if (out) s.deck.push(out); }
-      T.push(id); s.sel = null; pqMsg(""); csFreeChk(); csnSync(); return true;
+      T.push(id); s.sel = null; pqMsg(""); csFreeChk();
+      var cp = csPgOf(); if (s.pgOk && cp && (cp.pg || 0) >= cp.pages.length - 1) { s.ok = true; if (!pgRun) drawPlay(); else csnSync(); return true; }   // (the last page right: the question is done, and the side panel's Next goes on)
+      csnSync(); return true;
     }
     if (s.deck.indexOf(id) < 0) return false;
     var P = s.piles[k], g = csG(id), pg = csPileG(P), other = s.piles.filter(function (Q, j) { return j !== k && csPileG(Q) === g; })[0];
@@ -9974,7 +9979,7 @@ var ESPIC = {
     var G = $("csnG");
     G.addEventListener("pointerdown", function (e) {
       if (e.button > 0 || !csN() || !e.target.closest) return; var s = csSt(); if (QZ.step >= 4 || s.ok) return;
-      var c = e.target.closest(csD().free && !s.pgOk ? "[data-csc]" : ".csDeck [data-csc]"), pl = e.target.closest("[data-csp]");
+      var c = e.target.closest(csD().free && !s.pgOk ? "[data-csc]" : ".csDeck [data-csc]"), pl = e.target.closest("[data-csp]"); if (c && csPin(c.dataset.csc)) c = null;
       if (e.isTrusted) pgUser(); if (mode === "demo" && pgRun && !pgPaused) return;
       if (!c) { if (pl && s.sel) csPlace(s.sel, +pl.dataset.csp); return; }
       e.preventDefault(); var id = c.dataset.csc, x0 = e.clientX, y0 = e.clientY, drag = false;
@@ -10725,7 +10730,7 @@ var ESPIC = {
       leaveQuiz();
       if (BUILT[act].play) enterPlay(); else if (BUILT[act].quiz) { leavePlay(); enterQuiz(); } else { leavePlay(); setMode(resumeMode()); }
     } else {
-      lesson = it.lesson; subx = !!it.subx; gdCustom = null; wfCustom = null; c2Custom = null; buildModes(); if (mode === "create") orig = []; useCustom = null; setMode(resumeMode()); $("lesson").value = String(i);
+      var sv0 = svL(); lesson = it.lesson; subx = !!it.subx; svSwap(sv0); gdCustom = null; wfCustom = null; c2Custom = null; buildModes();   // (svSwap: from a card sort or word problem to an equation, or back, as the lesson menu does it) if (mode === "create") orig = []; useCustom = null; setMode(resumeMode()); $("lesson").value = String(i);
     }
   }
   function setActivity(id) {
