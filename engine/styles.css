@@ -967,3 +967,10 @@
   .crIns{gap:.5rem;align-items:center;margin:.4rem 0}.crIns label{font-weight:600}.crIns select{font:inherit;padding:.3em .5em;border-radius:8px}
 
   .modeTip{font-weight:600}.modeTip a{color:inherit;text-decoration:underline;cursor:pointer}
+
+  /* card sort pages (3.1F Memorize and Recognize Factoring Formulas): Page n of 4, the instructions or Correct!, and the plum Next */
+  .csPgTop{text-align:center}
+  .csPgN{font:600 .95rem system-ui,sans-serif;opacity:.65;margin-bottom:.3rem}
+  .csPgGo{margin-top:.6rem;background:#8E2465;border-color:#8E2465;color:#fff}.csPgGo:hover{background:#6E1A4E;border-color:#6E1A4E}
+  .csPiles.csPaged{grid-template-columns:repeat(3,minmax(0,1fr))}.csPaged .csCard{font-size:.95rem;padding:.5rem .4rem}.csPaged .csCard .lm{white-space:nowrap}.csPaged .csPile .csCard{cursor:grab}.csDeck.csPaged .csCard{max-width:20rem}
+  @media (max-width:760px){.csPiles.csPaged{grid-template-columns:1fr}}

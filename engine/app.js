@@ -9956,33 +9956,59 @@ var ESPIC = {
   // a bank question can bring its own deck in its problem's cs: { cards: { <group letter><n>: { h (html), m (math font), t + hd (a heading) } }, n: { <group>: cards },
   // pairs (piles of two, laid out smaller), say: { <card id>: caption }, intro, outro (the Demo's first and last captions), qs (Calculate's questions),
   // qOnly (no sort: the questions in every mode) }. 3.1F's matching and Big Idea questions (3.1 lessons 24, 26, 28, 30, 31).
-  function csD() { var c = QZ && QZ.m3p && m3Cur() && m3Cur().cs; return c && c.cards ? c : { cards: CS_CARDS, n: CS_N }; }
+  function csD() { var c = QZ && QZ.m3p && m3Cur() && m3Cur().cs; if (c && c.pages) { var P = c.pages[c.pg || 0]; return { cards: P.cards, n: P.n, order: P.order, pairs: true, free: true, say: P.say || {}, intro: P.intro, paged: true }; } return c && c.cards ? c : { cards: CS_CARDS, n: CS_N }; }
+  // pages (Amplify/Desmos style, 3.1F Memorize and Recognize Factoring Formulas): cs.pages = [{ intro, cards, n, order }], one card sort of pairs a page. Any card goes
+  // in any pile of two (nothing is marked wrong) and a card in a pile can be dragged out again; when every pile is a pair that belongs together the instructions read
+  // Correct! and a plum Next button turns the page (the last page's Next finishes the question)
+  function csPgOf() { var c = m3Cur() && m3Cur().cs; return c && c.pages ? c : null; }
+  function csFreeChk() {   // every card placed and every pile a true pair: the page is correct
+    var s = csSt(), D = csD(); if (s.deck.length) { s.pgOk = false; return; }
+    var ok = s.piles.every(function (P) { return P.length === 2 && csG(P[0]) === csG(P[1]); }); s.pgOk = ok;
+    pqMsg(ok ? "" : "Every card is in a pair, but not every pair matches yet: drag a card to another pair to swap them.");
+  }
+  function csPgNext() {   // the plum Next: the next page, or (the last page) the question is finished
+    var c = csPgOf(), s = csSt(); if (!c || !s.pgOk) return;
+    if ((c.pg || 0) < c.pages.length - 1) { c.pg = (c.pg || 0) + 1; QZ.cs = null; pqMsg(""); csnSync(); return; }
+    s.ok = true; if (!pgRun) drawPlay(); else csnSync();
+  }
   function csL() { return (act === "2.2" && lesson === 11) || (act === "3.1" && !!CS31[lesson]); }
   function csN() { return pq() && csL() && !!QZ && !!QZ.m3p && !!m3Cur() && !!m3Cur().cs && (mode === "demo" || mode === "sequence" || mode === "calculate"); }
   // Memorizing the Forms: moved to the question bank, bank/2.2C-memorize.js
-  function csSt() { if (!QZ.cs || QZ.cs.pi !== QZ.pi) QZ.cs = { pi: QZ.pi, deck: m3Cur().cs.order.slice(), piles: Object.keys(csD().n).map(function () { return []; }), sel: null, ok: false, hist: [] }; return QZ.cs; }
+  function csSt() { var pg0 = (m3Cur().cs && m3Cur().cs.pg) || 0; if (!QZ.cs || QZ.cs.pi !== QZ.pi || (QZ.cs.pg || 0) !== pg0) QZ.cs = { pi: QZ.pi, pg: pg0, deck: (csD().order || m3Cur().cs.order).slice(), piles: Object.keys(csD().n).map(function () { return []; }), sel: null, ok: false, hist: [] }; return QZ.cs; }
   function csG(id) { return id.charAt(0); }
   function csPileG(P) { return P.length ? csG(P[0]) : null; }
   function csCard(id, inPile) {
     var c = csD().cards[id], g = csG(id), h = c.hd ? "<b>" + c.t + "</b>" : c.img ? "<img src=\"../assets/" + c.img + "\" alt=\"" + c.alt + "\" draggable=\"false\">" : "<span class=\"" + (c.m ? "lm" : "") + "\">" + c.h + "</span>";
     return "<div class=\"csCard" + (c.hd ? " csHd csHd-" + g : "") + (c.img ? " csImg" : "") + (csSt().sel === id ? " sel" : "") + "\" data-csc=\"" + id + "\" role=\"button\" tabindex=\"0\" aria-label=\"" + (c.t || c.alt || c.h.replace(/<[^>]+>/g, "")) + "\">" + h + "</div>";
   }
-  function csnQ() { return csqOn() ? "" : "<div class=\"m3Top\"><div class=\"estP w5\">" + m3Cur().story + "</div></div>"; }
+  function csnQ() {
+    if (csqOn()) return ""; var c = csPgOf();
+    if (c) { var s = csSt(), D = csD(); return "<div class=\"m3Top csPgTop\"><div class=\"csPgN\">Page " + ((c.pg || 0) + 1) + " of " + c.pages.length + "</div><div class=\"estP w5\">" + (s.pgOk ? "Correct!" : D.intro) + "</div>" + (s.pgOk && !s.ok ? "<button type=\"button\" class=\"btn csPgGo\" id=\"csPgGo\">Next</button>" : "") + "</div>"; }
+    return "<div class=\"m3Top\"><div class=\"estP w5\">" + m3Cur().story + "</div></div>";
+  }
   function csnSync() {
     var on = csN(); document.body.classList.toggle("csN", on); if (!on) return;
     var s = csSt(), done = QZ.step >= 4 || s.ok, el = $("csnG");
+    if (csPgOf()) { var tq = csnQ(), qt = $("pgQt"); if (qt.dataset.k !== tq) { qt.dataset.k = tq; qt.innerHTML = tq; var gb = $("csPgGo"); if (gb) { gb.addEventListener("click", function () { pgUser(); csPgNext(); }); } } }
     $("wfSteps").hidden = true; $("show").hidden = true; $("undo").hidden = mode !== "sequence" || done || csqOn();
     if (csqOn()) { var hq = csqHTML(); if (el.dataset.k !== hq) { el.dataset.k = hq; el.innerHTML = hq; var ci = $("csqIn"); if (ci) ci.value = csqSt().txt || ""; } return; }
-    var D = csD(), h = "<div class=\"csPiles" + (D.pairs ? " csPairs" : "") + "\">" + s.piles.map(function (P, k) {
-      var g = csPileG(P), fin = g && P.length === D.n[g], cards = P.slice().sort(function (a, b) { return (D.cards[b].hd ? 1 : 0) - (D.cards[a].hd ? 1 : 0); });
+    var D = csD(), h = "<div class=\"csPiles" + (D.pairs ? " csPairs" : "") + (D.paged ? " csPaged" : "") + "\">" + s.piles.map(function (P, k) {
+      var g = csPileG(P), fin = D.free ? s.pgOk : g && P.length === D.n[g], cards = P.slice().sort(function (a, b) { return (D.cards[b].hd ? 1 : 0) - (D.cards[a].hd ? 1 : 0); });
       return "<div class=\"csPile" + (fin ? " fin" : "") + "\" data-csp=\"" + k + "\" aria-label=\"Pile " + (k + 1) + "\">" + (P.length ? "" : "<span class=\"csEmpty\">Pile " + (k + 1) + "</span>") + cards.map(function (id) { return csCard(id, true); }).join("") + (fin ? "<span class=\"csOk\">✓</span>" : "") + "</div>";
-    }).join("") + "</div><div class=\"csDeck\" aria-label=\"Cards to sort\">" + s.deck.map(function (id) { return csCard(id, false); }).join("") + "</div>";
+    }).join("") + "</div><div class=\"csDeck" + (D.paged ? " csPaged" : "") + "\" aria-label=\"Cards to sort\">" + s.deck.map(function (id) { return csCard(id, false); }).join("") + "</div>";
     if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; }
   }
   function csPush() { var s = csSt(); s.hist.push(JSON.stringify({ deck: s.deck, piles: s.piles })); if (s.hist.length > 40) s.hist.shift(); }
-  function csnUndo() { var s = csSt(); if (QZ.step >= 4 || s.ok || !s.hist.length) return; var c = JSON.parse(s.hist.pop()); s.deck = c.deck; s.piles = c.piles; s.sel = null; pqMsg(""); csnSync(); }
+  function csnUndo() { var s = csSt(); if (QZ.step >= 4 || s.ok || s.pgOk || !s.hist.length) return; var c = JSON.parse(s.hist.pop()); s.deck = c.deck; s.piles = c.piles; s.sel = null; pqMsg(""); if (csD().free) csFreeChk(); csnSync(); }
   function csPlace(id, k) {   // a card onto pile k
-    var s = csSt(); if (QZ.step >= 4 || s.ok || s.deck.indexOf(id) < 0) return false;
+    var s = csSt(); if (QZ.step >= 4 || s.ok) return false;
+    if (csD().free) {   // pages: any card in any pile of two, nothing marked wrong; a card already in a pile moves (into a full pile: it swaps with the pile's last card)
+      var from = s.piles.findIndex(function (Q) { return Q.indexOf(id) >= 0; }); if (from === k || s.pgOk) { csnSync(); return false; }
+      csPush(); var T = s.piles[k], out = T.length >= 2 ? T.pop() : null;
+      if (from >= 0) { s.piles[from] = s.piles[from].filter(function (x) { return x !== id; }); if (out) s.piles[from].push(out); } else { s.deck = s.deck.filter(function (x) { return x !== id; }); if (out) s.deck.push(out); }
+      T.push(id); s.sel = null; pqMsg(""); csFreeChk(); csnSync(); return true;
+    }
+    if (s.deck.indexOf(id) < 0) return false;
     var P = s.piles[k], g = csG(id), pg = csPileG(P), other = s.piles.filter(function (Q, j) { return j !== k && csPileG(Q) === g; })[0];
     s.sel = null;
     if (pg && pg !== g) { QZ.wrong++; pqMsg("That card doesn't go with the cards in that pile."); csnSync(); csShake(k); return false; }
@@ -10001,7 +10027,7 @@ var ESPIC = {
     var G = $("csnG");
     G.addEventListener("pointerdown", function (e) {
       if (e.button > 0 || !csN() || !e.target.closest) return; var s = csSt(); if (QZ.step >= 4 || s.ok) return;
-      var c = e.target.closest(".csDeck [data-csc]"), pl = e.target.closest("[data-csp]");
+      var c = e.target.closest(csD().free && !s.pgOk ? "[data-csc]" : ".csDeck [data-csc]"), pl = e.target.closest("[data-csp]");
       if (e.isTrusted) pgUser(); if (mode === "demo" && pgRun && !pgPaused) return;
       if (!c) { if (pl && s.sel) csPlace(s.sel, +pl.dataset.csp); return; }
       e.preventDefault(); var id = c.dataset.csc, x0 = e.clientX, y0 = e.clientY, drag = false;
@@ -10009,7 +10035,7 @@ var ESPIC = {
       function up(ev) {
         document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
         if (!drag) { s.sel = s.sel === id ? null : id; csnSync(); return; }   // a click picks the card; then a click on a pile places it
-        var k = csPileAt(ev.clientX, ev.clientY); csGhostEnd(); if (k >= 0) csPlace(id, k); else csnSync();
+        var k = csPileAt(ev.clientX, ev.clientY); csGhostEnd(); if (k >= 0) csPlace(id, k); else if (csD().free && s.deck.indexOf(id) < 0) { csPush(); s.piles = s.piles.map(function (Q) { return Q.filter(function (x) { return x !== id; }); }); s.deck.push(id); csFreeChk(); csnSync(); } else csnSync();
       }
       document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
     });
