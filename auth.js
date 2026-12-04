@@ -171,15 +171,21 @@
     if (document.getElementById("anOutDlg")) return;
     var d = document.createElement("div"); d.id = "anOutDlg";
     // a teacher's Setup (class meeting times, Classroom topics, co-teachers) sits above Sign out: drawn here by the Assignment Builder, a link to it elsewhere
-    var set = a.teacher ? (window.AN_setup ? "<div class=\"anSet\"></div>" : "<div class=\"anSet\"><a href=\"" + BASE + "teacher/build/#setup\">Setup: class meeting times, Google Classroom topics, co-teachers</a></div>") : "";
-    d.innerHTML = "<div class=\"anD" + (a.teacher ? " anDW" : "") + "\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anOutT\"><div id=\"anOutT\" class=\"anDT\"></div><div class=\"anDE\"></div>" + set + "<p>Do you want to sign out?</p><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">" + (a.teacher ? "Close" : "Cancel") + "</button><button type=\"button\" id=\"anOutGo\" class=\"anDP\">Sign out</button></div></div>";
+    var set = a.teacher ? "<div class=\"anSet\"></div>" : "";   // (the same Setup on every page: setup.js)
+    d.innerHTML = "<div class=\"anD" + (a.teacher ? " anDW" : "") + "\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anOutT\"><div id=\"anOutT\" class=\"anDT\"></div><div class=\"anDE\"></div>" + set + (a.teacher ? "<div style=\"height:14px\"></div>" : "<p>Do you want to sign out?</p>") + "<div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">" + (a.teacher ? "Close" : "Cancel") + "</button><button type=\"button\" id=\"anOutGo\" class=\"anDP\">Sign out</button></div></div>";
     d.querySelector(".anDT").textContent = a.name || a.email; d.querySelector(".anDE").textContent = a.name ? a.email : "";
-    var close = function () { d.remove(); document.removeEventListener("keydown", esc); if (window.AN_setupClose) try { AN_setupClose(); } catch (er) { } }, esc = function (e) { if (e.key === "Escape") close(); };
+    var close = function () { d.remove(); document.removeEventListener("keydown", esc); if (window.AN_setupSharedClose) try { AN_setupSharedClose(); } catch (er) { } }, esc = function (e) { if (e.key === "Escape") close(); };
     d.addEventListener("click", function (e) { if (e.target === d || e.target.id === "anOutNo") close(); });
     d.querySelector("#anOutGo").onclick = function () { this.disabled = true; this.textContent = "Signing out…"; signOut(); };
     document.addEventListener("keydown", esc); document.body.appendChild(d);
-    if (a.teacher && window.AN_setup) try { AN_setup(d.querySelector(".anSet")); } catch (er) { }
+    if (a.teacher) { var se = d.querySelector(".anSet"); sharedSetup(se); }
     if (!a.teacher) d.querySelector("#anOutGo").focus();
+  }
+  function sharedSetup(el) {   // setup.js, loaded once, draws the Setup in the name's window
+    if (window.AN_setupShared) { AN_setupShared(el); return; }
+    el.innerHTML = "<div style=\"padding:8px 0;color:#5b6472;font-size:.9em\">Loading your setup…</div>";
+    var s = document.createElement("script"); s.src = BASE + "setup.js?v=" + Date.now().toString(36).slice(0, -3); s.onload = function () { if (document.body.contains(el) && window.AN_setupShared) AN_setupShared(el); };
+    s.onerror = function () { el.innerHTML = "<a href=\"" + BASE + "teacher/build/#setup\">Setup: class meeting times, Google Classroom topics, co-teachers</a>"; }; document.head.appendChild(s);
   }
   // the teacher's page links and the name sit at the top right: above the activity links in the side panel, or where a page asks for them ([data-an-chip])
   function place(c) {

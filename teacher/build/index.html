@@ -356,32 +356,11 @@
     return gcFirst().then(function () { var out = {}; return CLS.reduce(function (p, c) { return p.then(function () { return GC.topics(c.id).then(function (t) { out[c.id] = t; }).catch(function () { out[c.id] = []; }); }); }, Promise.resolve()).then(function () { TOP = out; drawCls(); drawSetup(); return AN.api("setTopics", { topics: out }); }); });
   }
   // ---- Setup (onboarding, once): classes, their calendar codes and meeting times, topics, co-teachers
-  var SFOCUS = null;
-  var SETUP_EL = null;   // (the box in the name's pop-up)
-  function openSetup(focus) { SFOCUS = focus || null; if (window.AN && AN.account) AN.account(); }
-  window.AN_setup = function (el) { SETUP_EL = el; drawSetup(); if (SFOCUS) { var f = SFOCUS; SFOCUS = null; setTimeout(function () { var i = el.querySelector("[data-code=\"" + f + "\"]"); if (i) i.focus(); }, 0); } };
-  window.AN_setupClose = function () { if (!SETUP_EL) return; SETUP_EL = null; AN.api("setupDone", {}).catch(function () { }); drawCls(); drawDue(); };
-  function drawSetup() {
-    if (!SETUP_EL || !document.body.contains(SETUP_EL)) return;
-    SETUP_EL.innerHTML = "<div class=\"h\" style=\"margin-bottom:4px\">Setup: you can come back here any time, from your name.</div>" +
-      "<div class=\"st\"><h3>Your sections</h3>" + (CLS.length ? CLS.map(function (c) { return "<div>" + esc(c.name) + "</div>"; }).join("") : "<div class=\"h\">None yet: on <a href=\"../\">Class Progress</a>, click Sync and choose your Google Classroom classes.</div>") + "</div>" +
-      "<div class=\"st\"><h3>Section meeting times</h3><div class=\"h\">Type each section's calendar course code exactly as it appears in your class calendar events (like HAlg2-D2), then click Find class times. Its meetings become the due dates you choose from.</div>" +
-        CLS.map(function (c) { var n = (c.meetings || []).length; return "<div class=\"crow\"><span class=\"cn\">" + esc(c.name) + "</span><input data-code=\"" + esc(c.id) + "\" value=\"" + esc(c.code || "") + "\" placeholder=\"Calendar code\" style=\"width:9rem\"><button data-find=\"" + esc(c.id) + "\">Find class times</button><span class=\"h\">" + (n ? n + " class meetings found" : c.code ? "No meetings found for " + esc(c.code) : "") + "</span></div>"; }).join("") + "</div>" +
-      "<div class=\"st\"><h3>Google Classroom topics</h3><button id=\"topImp\">" + (Object.keys(TOP).length ? "Import again" : "Import topics") + "</button> <span class=\"h\">" + CLS.map(function (c) { return esc(c.name) + ": " + ((TOP[c.id] || []).length) + " topics"; }).join(" · ") + "</span></div>" +
-      "<div class=\"st\"><h3>Co-teachers</h3><div class=\"h\">Teachers you share assignments with: a copy can go to their Assignment Builder.</div>" + COT.map(function (m) { return "<div class=\"crow\">" + esc(m) + " <button data-cotrm=\"" + esc(m) + "\" aria-label=\"Remove " + esc(m) + "\">✕</button></div>"; }).join("") +
-        "<div class=\"opt\"><input id=\"setCot\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button id=\"setCotAdd\">Add</button></div></div>";
-  }
-  document.addEventListener("click", function (e) {
-    if (!SETUP_EL || !SETUP_EL.contains(e.target)) return; var b = e.target.closest("button"); if (!b) return;
-    if (b.hasAttribute("data-find")) {
-      var id = b.getAttribute("data-find"), code = SETUP_EL.querySelector("[data-code=\"" + id + "\"]").value.trim(); b.disabled = true; b.textContent = "Looking…";
-      gcFirst().then(function () { return AN.api("setCode", { id: id, code: code }); }).then(function (j) { return OWNER ? j : GC.meetings(code).then(function (m) { return { meetings: m }; }); }).then(function (j) { CLS.forEach(function (c) { if (c.id === id) { c.code = code; c.meetings = j.meetings || []; } }); drawSetup(); drawCls(); drawDue(); }).catch(function (er) { b.disabled = false; b.textContent = "Find class times"; alert(er.message || "Could not read the calendar."); });
-    } else if (b.id === "topImp") { b.disabled = true; b.textContent = "Importing…"; importTopics(true).catch(function (er) { alert(er.message || "Could not read Google Classroom."); drawSetup(); }); }
-    else if (b.id === "setCotAdd" || b.hasAttribute("data-cotrm")) {
-      var L = COT.slice(); if (b.id === "setCotAdd") { var v = $("setCot").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+$/.test(v)) return; L.push(v); } else L = L.filter(function (m) { return m !== b.getAttribute("data-cotrm"); });
-      AN.api("setCoteachers", { coteachers: L }).then(function (j) { COT = j.coteachers || L; drawSetup(); }).catch(function (er) { alert(er.message || "Could not save."); });
-    }
-  });
+  // the Setup itself is setup.js, the same window on every page (the name's window); the Builder keeps its data and hears of every change
+  function openSetup(focus) { window.AN_setupFocus = focus || null; if (window.AN && AN.account) AN.account(); }
+  function drawSetup() { }
+  window.AN_setupHost = { get: function () { return { CLS: CLS, TOP: TOP, COT: COT }; }, set: function (S) { CLS = S.CLS; TOP = S.TOP; COT = S.COT; drawCls(); drawDue(); },
+    closed: function () { AN.api("setupDone", {}).catch(function () { }); drawCls(); drawDue(); } };
   function loadClasses() {
     if (!canSave()) return;
     AN.api("classes").then(function (j) { CLS = j.classes || []; drawCls(); return AN.api("setupState", {}); }).then(function (s) { COT = (s && s.coteachers) || []; if (s && s.ok && (!s.done || /setup/.test(location.hash))) openSetup(); return importTopics(false); }).catch(function () { });
