@@ -5753,14 +5753,23 @@
   // Demo, Sequence and Calculate: once the mode's Progress level is earned, the main button offers the next mode (Demo > Sequence > Calculate > Write) with a small
   // "Try another in [Mode] mode" link beneath. Write: after two finished problems it offers the next exercise. Create never does.
   function modeEarned() { return LEVELS.some(function (l) { return !lvSkip(l) && l[1] === mode && lvDone(l); }); }
+  // the next item of an assignment or review (or the next exercise of a view), once this one is done: every kind of question (quiz, card sort, word problem,
+  // equation) moves on the same way, after Write or after the last mode the question has
+  function itemNext() {
+    if (mode === "create" || pct() < 100) return null; var B0 = BUILT[act], ml = ((B0.modesFor ? B0.modesFor(lesson) : B0.modes) || ["demo", "sequence", "calculate", "solo"]).filter(function (m) { return m !== "create"; });
+    if (mode !== "solo" && ml[ml.indexOf(mode) + 1]) return null;
+    if (rev) { var ri = BUILT[rev].items; return revI < ri.length - 1 ? { label: "Next: " + ri[revI + 1].q, stay: true, stayText: "Stay in this exercise", go: function () { revGo(revI + 1); } } : null; }
+    if (view) { var nv = vwNext(); return nv ? { label: "Next exercise: " + nv.name, stay: true, stayText: "Stay in this exercise", go: nv.go } : null; }
+    return null;
+  }
   function levelUp() {
     up = null; var c = prog[LK() + ":" + mode] || 0;
     if (mode === "create") return;
     if (mode === "solo" ? c < (ivL() ? 1 : 2) && pct() < 100 : !modeEarned()) return;   /* (an exercise with one round of Write, like 3.1A Graphing: at 100% Next moves on too) */   // (2.2B Interval Notation: one whole round of Write)
     var B0 = BUILT[act], ml = ((B0.modesFor ? B0.modesFor(lesson) : B0.modes) || ["demo", "sequence", "calculate", "solo"]).filter(function (m) { return m !== "create"; }), nx = ml[ml.indexOf(mode) + 1], stayT = "Try another in " + MODES[mode] + " mode";
     if (nx) up = { label: MODES[nx] + " Mode", stayText: stayT, go: function () { setMode(nx); } };   // the next mode is never Create
-    else if (rev && (mode === "solo" || !nx)) { var ri = BUILT[rev].items; if (pct() >= 100 && revI < ri.length - 1) up = { label: "Next: " + ri[revI + 1].q, stay: true, stayText: "Stay in this exercise", go: function () { revGo(revI + 1); } }; }   // a review or an assignment: the Next button moves on to its next item (after Write, or after the last mode a question has: Sequence alone, or Calculate for a card sort)
-    else if (view && (mode === "solo" || !nx)) { var nv = vwNext(); if (nv && pct() >= 100) up = { label: "Next exercise: " + nv.name, stay: true, stayText: "Stay in this exercise", go: nv.go }; }   // at 100% the Next button moves on to the next exercise (the first of the next subsection of the section after the last)
+    else if (rev && (mode === "solo" || !nx)) up = itemNext();   // a review or an assignment: the Next button moves on to its next item (after Write, or after the last mode a question has: Sequence alone, or Calculate for a card sort)
+    else if (view && (mode === "solo" || !nx)) up = itemNext();   // at 100% the Next button moves on to the next exercise (the first of the next subsection of the section after the last)
     else if (mode === "solo" && !subx && lesson < topLesson() && BUILT[act].perLesson) { if (pct() >= 100) up = { label: "Next exercise: " + (BUILT[act].short[lesson] || lessonName(lesson + 1)), stay: true, stayText: "Stay in this exercise", go: function () { lesson++; $("lesson").value = String(lesson); setMode(resumeMode()); } }; }   // at 100% the Next button moves on to the next exercise; a small link stays here
     else if (mode === "solo" && !subx && act === "1.4D" && lesson === 4) { if (pct() >= 100) up = { label: "Next exercise: " + LNAME[1], stay: true, stayText: "Stay in this exercise", go: function () { lesson = 1; $("lesson").value = "1"; setMode(resumeMode()); } }; }   // 1.4: Graphing is first in the menu; at 100% the Next button moves on to One Variable
     else if (mode === "solo" && !subx && (act === "1.4D" ? lesson < 3 : lesson < topLesson())) { var nl = lesson + 1; up = { label: LNAME[nl], stayText: "Try another in " + MODES[mode] + " mode", go: function () { lesson = nl; $("lesson").value = String(lesson); useCustom = null; setMode(resumeMode()); } }; }   // 1.4: Graphing is first in the menu, so it leads to One Variable and 3×3 is the last
@@ -5805,6 +5814,7 @@
     if (mode === "demo") { nx.hidden = true; ag.hidden = true; return; }   // the demo button carries it
     if (BUILT[act].solver) {   // Next, then Harder, then the small Try another link
       var tryT = "Try another in " + MODES[mode] + " mode";   /* (the problem's own mode, named) */
+      var inx = !(svL() && EQW > 0) && itemNext(); if (inx) { up = inx; nx.textContent = inx.label; nx.hidden = false; nx.disabled = false; $("nxHard").hidden = true; ag.textContent = tryT; ag.hidden = false; return; }   // (an assignment's equation done: on to its next item)
       nx.textContent = svL() && EQW > 0 ? tryT : nextLabel(); nx.hidden = false; nx.disabled = false; $("nxHard").hidden = svL(); $("nxHard").textContent = hardLabel(); ag.textContent = tryT; ag.hidden = svL() && EQW > 0; easyUpd(); if (svL()) $("nxEasy").hidden = true; return;   // (2.4A: no Level Up; an error message means another problem in this mode)
     }
     nx.textContent = up ? up.label : EXP ? "Another expression" : BUILT[act].solver ? "Another equation" : "Next"; nx.hidden = false; nx.disabled = false;
