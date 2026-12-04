@@ -2151,8 +2151,8 @@
   }
   function fmAbove(S, i, ev) {   // a term let go anywhere above the equation: the squared term opens the box with itself in it; with the box open, any term goes into it
     if (!ev || !EXP) return false; var row = $("exRow"); if (!row) return false; var r = row.getBoundingClientRect(); if (ev.clientY >= r.top) return false;
-    if (FM) { if (FM.done || FM.st !== "terms" || (EXP.eq && (S || "L") !== FM.S)) return false; fmPlaceT(i); return true; }
-    if (!fmUp(S, i, 0, -1)) return false; if (FM && ev.type !== "pointermove") fmPlaceT(i); return true;   // (while the term is still moving the box only opens: it goes in when it is let go)
+    if (FM) return !FM.done;   // (the box already holds every term: a term let go above the equation stays where it was)
+    return fmUp(S, i, 0, -1);
   }
   function fmUp(S, i, dx, dy) {   // a drag that begins upward on the squared term opens the formula
     if (FM || !(dy < -Math.abs(dx))) return false; var its = fmSideOf(S || "L"); if (EXP && EXP.eq && !S) return false;
@@ -2160,74 +2160,60 @@
     fmShow(S); return true;
   }
   function fmHide() { if (FM && FM.t) FM.t.forEach(clearTimeout); FM = null; var b = $("fmBox"); if (b) b.remove(); var sd = $("fmSide"); if (sd) sd.remove(); fmKeptOff(); var tb = $("fmTogBtn"); if (tb) tb.hidden = true; }
-  // ---- factoring with a formula (a difference of squares, a perfect square trinomial): the formula box, five lines, top to bottom ----
-  // 1. the problem's terms, dragged up into the box (the drag that opens the box puts its term in); 2. the formula's polynomial part (Demo, Sequence: chosen from
-  // the three, "Which formula?"; Calculate, Write: typed, "Formula?"); 3. A = and B = (Demo, Sequence: dragged from the choices below; Calculate, Write: typed);
-  // 4. the formula's factored part (chosen, or typed: "Factored part?"); 5. A and B put into it (Demo, Sequence: dragged from line 3 into the empty shell;
-  // Calculate, Write: the whole line typed). Then the problem is replaced by its factored form, and the box stays until the student clicks
+  // ---- factoring with a formula (a difference of squares, a perfect square trinomial): the formula box ----
+  // Dragging the squared term up opens it (any term of a special product does). Calculate and Write first ask for the whole formula, typed ("Formula?": both sides,
+  // either case, any algebraically equal form). Then a 2 x 2 box: the problem's terms | the formula's polynomial half, over the factored shell with blanks | the formula's
+  // factored half. Demo and Sequence drag A and B from the "Choose and drag" window into the blanks (one drag fills every A, or every B); Calculate and Write type each blank.
+  // Then the problem is replaced by its factored form, and the box stays until the student clicks anywhere
   var FMF = { dos: { p: "<i>A</i><sup>2</sup> − <i>B</i><sup>2</sup>", f: "(<i>A</i> + <i>B</i>)(<i>A</i> − <i>B</i>)", P: "A² − B²", Fs: "(A + B)(A − B)" },
     pp: { p: "<i>A</i><sup>2</sup> + 2<i>AB</i> + <i>B</i><sup>2</sup>", f: "(<i>A</i> + <i>B</i>)<sup>2</sup>", P: "A² + 2AB + B²", Fs: "(A + B)²" },
     pm: { p: "<i>A</i><sup>2</sup> − 2<i>AB</i> + <i>B</i><sup>2</sup>", f: "(<i>A</i> − <i>B</i>)<sup>2</sup>", P: "A² − 2AB + B²", Fs: "(A − B)²" } };
   function fmTyped() { return mode === "calculate" || mode === "solo"; }
   function fmWant() { var f = FM.fit; return f.kind === "dos" ? "dos" : f.sgn < 0 ? "pm" : "pp"; }
   function fmOrder(f) { f = f || FM.fit; return f.kind === "dos" ? [f.ia, f.ib] : [f.ia, f.iab, f.ib]; }   // the terms in the formula's order: A², (2AB), B²
-  function fmErr(m) { FM.msg = m; FM.bad = true; EQW++; eqwTa(); fmDraw(); }
+  function fmErr(m) { FM.msg = String(m).replace(/\^2/g, "²"); FM.bad = true; EQW++; eqwTa(); fmDraw(); }
   function fmOk() { FM.msg = ""; FM.bad = false; }
-  function fmShow(S, i) {
+  function fmShow(S) {
     grHide(); var SS = EXP.eq ? S || "L" : null, its0 = fmSideOf(SS || "L") || [], fit = fmFits(its0);
     if (!fit) { note(exSay(its0) + " is not a difference of squares or a perfect square trinomial, so no formula factors it."); return false; }
-    FM = { S: SS, fit: fit, T: {}, st: "terms", form: null, fac: null, A: false, B: false, opts: null, sub: [], msg: "", bad: false, t: [] };
+    FM = { S: SS, fit: fit, st: fmTyped() ? "formula" : "fill", sub: {}, typ: {}, opts: null, msg: "", bad: false, t: [] };
     var el = document.createElement("div"); el.id = "fmBox"; el.dataset.drop = "fm:T"; el.setAttribute("aria-label", "Factoring with a formula"); (document.querySelector(".app") || document.body).appendChild(el);
-    if (i != null) fmPlaceT(i); else fmDraw();
-    requestAnimationFrame(function () { if ($("fmBox") === el) el.classList.add("on"); });
+    fmDraw(); requestAnimationFrame(function () { if ($("fmBox") === el) el.classList.add("on"); });
     return true;
   }
   $("fmTogBtn").addEventListener("click", function () { });
   $("quBtn").addEventListener("click", function () { quStart(); });
-  function fmPlace(k, i) { if (!FM || FM.done || FM.st !== "terms") return; fmPlaceT(i); }   // a term of the problem dropped in the box (anywhere in it)
-  function fmPlaceT(i) {
-    var its = fmSideOf(FM.S || "L"); if (!its || !its[i] || fmOrder().indexOf(i) < 0) return; FM.T[i] = true; fmOk();
-    if (fmOrder().every(function (q) { return FM.T[q]; })) FM.st = "form";
-    fmDraw();
-  }
+  function fmPlace() { }   // (a term dropped on the box: the box already holds every term)
+  function fmPlaceT() { }
   function fmVals() { return { A: exSay([fmTerm(FM.fit.A)]), B: exSay([fmTerm(FM.fit.B)]) }; }
-  function fmForm(v) {   // line 2: the formula chosen (or typed)
-    if (!FM || FM.st !== "form") return false; var w = fmWant(), two = FM.fit.kind === "dos";
-    if (v === w || (v === "pmpm" && !two)) { FM.form = w; FM.st = "ab"; fmOk(); fmDraw(); return true; }
-    fmErr(v === "dos" ? "A² − B² has two terms, but this has three." : two ? "That formula has three terms, but this has two." : "The middle term is " + (w === "pm" ? "subtracted" : "added") + ", but in that formula it is " + (w === "pm" ? "added" : "subtracted") + ".");
-    return false;
-  }
-  function fmFacPick(v) {   // line 4: the factored part chosen (or typed)
-    if (!FM || FM.st !== "fac") return false;
-    if (v === FM.form || (v === "pmpm" && FM.form !== "dos")) { FM.fac = FM.form; FM.st = "sub"; fmOk(); fmDraw(); return true; }
-    fmErr("That is not the factored part of " + FMF[FM.form].P + ".");
-    return false;
-  }
   function fmNorm(t) { return String(t).toLowerCase().replace(/\s+/g, "").replace(/²/g, "^2").replace(/[−–]/g, "-").replace(/±|\+\/-|\+-/g, "±").replace(/[*·]/g, ""); }
-  function fmPolyOf(t) { var n = fmNorm(t).replace(/=.*$/, ""); return { "a^2-b^2": "dos", "-b^2+a^2": "dos", "a^2+2ab+b^2": "pp", "a^2-2ab+b^2": "pm", "a^2±2ab+b^2": "pmpm" }[n] || null; }
-  function fmFacOf(t) { var n = fmNorm(t).replace(/^.*=/, ""); return { "(a+b)(a-b)": "dos", "(a-b)(a+b)": "dos", "(a+b)^2": "pp", "(a+b)(a+b)": "pp", "(a-b)^2": "pm", "(a-b)(a-b)": "pm", "(a±b)^2": "pmpm", "(a±b)(a±b)": "pmpm" }[n] || null; }
-  function fmTypeForm(v, enter) { var k = fmPolyOf(v); if (k && (k === fmWant() || (k === "pmpm" && fmWant() !== "dos"))) { fmForm(k); return; } if (!enter) return; if (k) fmForm(k); else fmErr("That is not one of the formulas: type its polynomial part, with A and B."); fmRefill("fmF", v); }
-  function fmTypeFac(v, enter) { var k = fmFacOf(v); if (k && (k === FM.form || (k === "pmpm" && FM.form !== "dos"))) { fmFacPick(k); return; } if (!enter) return; if (k) fmFacPick(k); else fmErr("Type the factored part of " + FMF[FM.form].P + ", with A and B."); fmRefill("fmK", v); }
-  function fmRefill(id, v) { var e = $(id); if (e) { e.value = v; e.focus(); } }
+  // the whole formula typed (Calculate, Write): both sides equal to the formula's for many A and B, one side multiplied out (no parentheses) and the other factored
+  function fmFormulaOk(t) {
+    var n = fmNorm(t), sides = n.split("="), w = fmWant(); if (sides.length !== 2 || !sides[0] || !sides[1]) return false;
+    var fac = /^\(.+\)(\^2|\(.+\))$/, ok1 = function (P, F) { return !/[()]/.test(P) && fac.test(F); };
+    if (!ok1(sides[0], sides[1]) && !ok1(sides[1], sides[0])) return false;
+    var tries = n.indexOf("±") >= 0 ? (w === "dos" ? [] : [["+", "pp"], ["-", "pm"]]) : [["", w]];
+    return tries.length > 0 && tries.every(function (tr) {
+      var s0 = sides.map(function (x) { return tr[0] ? x.replace(/±/g, tr[0]) : x; }), fn = { dos: function (a, b) { return a * a - b * b; }, pp: function (a, b) { return (a + b) * (a + b); }, pm: function (a, b) { return (a - b) * (a - b); } }[tr[1]];
+      for (var k = 0; k < 6; k++) { var a = (rnd(2) ? 1 : -1) * (1.3 + RNG() * 4), b = (rnd(2) ? 1 : -1) * (1.7 + RNG() * 4), V = { a: a, b: b }, z = fn(a, b);
+        for (var j = 0; j < 2; j++) { var y = csqEval(s0[j], V); if (!isFinite(y) || Math.abs(y - z) > 1e-6 * Math.max(1, Math.abs(z))) return false; } }
+      return true;
+    });
+  }
+  function fmTypeFormula(v, enter) { if (fmFormulaOk(v)) { FM.st = "fill"; fmOk(); fmDraw(); return; } if (!enter) return; fmErr(v.indexOf("=") < 0 ? "Type the whole formula, both sides: … = …" : "Not quite: that is not the formula that factors " + exSay(fmSideOf(FM.S || "L")) + "."); var e = $("fmF"); if (e) { e.value = v; e.focus(); } }
   function fmABm(w, m) { var want = w === "A" ? FM.fit.A : FM.fit.B; return !!m && same(m.n, want.n) && fmSig(m.L) === fmSig(want.L); }
-  function fmAB(w, txt, m) {   // line 3: A or B, typed (txt) or dragged (m); true when it is right
-    if (!FM || FM.st !== "ab" || FM[w]) return false; var ok = false;
-    if (m) ok = fmABm(w, m); else { var r = exParse(txt); if (typeof r !== "string" && r.length === 1) ok = fmABm(w, fmMono(r[0])); }
-    if (!ok) return false; FM[w] = true; fmOk(); if (FM.A && FM.B) FM.st = "fac"; fmDraw(); return true;
+  function fmShell() { return fmWant() === "dos" ? ["A", "B", "A", "B"] : ["A", "B"]; }
+  function fmChk() { if (FM.sub.A && FM.sub.B) { FM.done = true; fmOk(); fmDraw(); fmFinish(); } else fmDraw(); }
+  function fmDropOpt(w, j) {   // Demo, Sequence: a choice dropped on a blank; the blank's letter (A or B) takes it everywhere it appears
+    if (!FM || FM.st !== "fill" || FM.sub[w] || !FM.opts) return; var t = FM.opts[j];
+    if (fmABm(w, fmMono(t))) { FM.sub[w] = true; fmOk(); fmChk(); return; }
+    var its = fmSideOf(FM.S || "L"), sq = exSay([fmTerm(fmAbs(fmMono(its[w === "A" ? FM.fit.ia : FM.fit.ib])))]);
+    fmErr(exSay([t]) + " is not " + w + ": " + w + "² is " + sq + ", so " + w + " is what squares to make " + sq + ".");
   }
-  function fmABDrop(w, j) { if (!FM || FM.st !== "ab" || FM[w] || !FM.opts) return; var t = FM.opts[j], v = exSay([t]); if (fmAB(w, null, fmMono(t))) return; var its = fmSideOf(FM.S || "L"), sq = exSay([fmTerm(fmAbs(fmMono(its[w === "A" ? FM.fit.ia : FM.fit.ib])))]); fmErr(v + " is not " + w + ": " + w + "² = " + sq + ", so " + w + " is what squares to make " + sq + "."); }
-  function fmShell() { return FM.form === "dos" ? ["A", "B", "A", "B"] : ["A", "B"]; }
-  function fmSubDrop(k, w) {   // line 5 (Demo, Sequence): A or B dropped in a spot of the shell
-    if (!FM || FM.st !== "sub" || FM.sub[k]) return; var want = fmShell()[k];
-    if (w !== want) { fmErr("This spot is " + want + ": " + FMF[FM.form].Fs + "."); return; }
-    FM.sub[k] = w; fmOk(); if (fmShell().every(function (q, n) { return FM.sub[n]; })) { FM.done = true; fmDraw(); fmFinish(); return; } fmDraw();
-  }
-  function fmSubType(v, enter) {   // line 5 (Calculate, Write): the whole line typed, (x + 7)(x − 7)
-    var g = fmGroup(), want = exSay([g]), L = {}; [FM.fit.A.L, FM.fit.B.L].forEach(function (Q) { for (var l in Q) L[l] = 1; });
-    var x = String(v || "").trim().replace(/^[^=]*=\s*/, ""), sh = fmNorm(x), ok = !!x && /^[-\d/.]*\(.+\)(\^2|\(.+\))$/.test(sh);
-    if (ok) for (var n = 0; n < 6 && ok; n++) { var V = {}; Object.keys(L).forEach(function (c) { V[c] = (rnd(2) ? 1 : -1) * (1.3 + RNG() * 4); }); var y = csqEval(x, V), z = csqEval(want, V); if (!isFinite(y) || Math.abs(y - z) > 1e-6 * Math.max(1, Math.abs(z))) ok = false; }
-    if (ok) { FM.done = true; fmOk(); fmDraw(); fmFinish(); return; }
-    if (enter) { fmErr("Not quite: substitute A = " + fmVals().A + " and B = " + fmVals().B + " into " + FMF[FM.form].Fs + "."); fmRefill("fmS", v); }
+  function fmTypeBlank(k, v, enter) {   // Calculate, Write: a blank typed; right when it is that letter's value
+    var w = fmShell()[k], r = exParse(v), ok = typeof r !== "string" && r.length === 1 && fmABm(w, fmMono(r[0]));
+    FM.typ[k] = ok; if (ok) { if (fmShell().every(function (x, i) { return x !== w || FM.typ[i]; })) FM.sub[w] = true; fmOk(); fmChk(); return; }
+    if (enter && String(v).trim()) fmErr("Not quite: this blank is " + w + ", from " + w + "² = " + exSay([fmTerm(fmAbs(fmMono(fmSideOf(FM.S || "L")[w === "A" ? FM.fit.ia : FM.fit.ib])))]) + ".");
   }
   function fmGroup() {   // the problem, factored
     var f = FM.fit, A = fmTerm(f.A), B = fmTerm(f.B), nB = fmTerm(f.B, true);
@@ -2241,78 +2227,42 @@
   }
   function fmTermsTxt(its, f) { return exSay(fmOrder(f).map(function (q) { return its[q]; })); }
   function fmDraw() {
-    var el = $("fmBox"); if (!el || !FM) return; var side = "", its = fmSideOf(FM.S || "L") || [], ord = fmOrder(), typed = fmTyped(), V = fmVals(), A = "<i>A</i>", B = "<i>B</i>", h = "";
-    var absT = function (t) { t = JSON.parse(JSON.stringify(t)); if (t.n) t.n = mk(Math.abs(t.n.n), t.n.d); return t; };
-    // line 1: the terms (each in its own column, its sign as the operation before it), empty until it is dragged up
-    var cols = [];
-    ord.forEach(function (q, n) {
-      var t = its[q], on = !!FM.T[q];
-      if (n) cols.push("<span class=\"fmO\">" + (on ? (t.n && t.n.n < 0 ? "−" : "+") : "&nbsp;") + "</span>");
-      cols.push("<span class=\"fmC\">" + (on ? grTermHtml(n ? absT(t) : t) : "<span class=\"fmE\">&nbsp;</span>") + "</span>");
-    });
-    var nC = cols.length, G = "<div class=\"fmGrid\" style=\"grid-template-columns:repeat(" + nC + ",auto)\">" + cols.join("");   // lines 1 to 3 share one grid, so each part of the formula sits under its term, and A and B under A² and B²
-    // line 2: the formula's polynomial part
-    var full = function (x) { return "<div class=\"fmFull\">" + x + "</div>"; };
-    if (FM.st === "form") G += typed ? full("<div class=\"fmAsk\">Formula? (first part only)</div><input id=\"fmF\" autocomplete=\"off\" aria-label=\"Formula? (first part only)\"><div class=\"fmKeys\" data-for=\"fmF\"><button type=\"button\" data-k=\"²\" aria-label=\"squared\"><span style=\"font-size:1.5em;line-height:1\">²</span></button><button type=\"button\" data-k=\"()\">( )</button></div>")
-      : full("<div class=\"fmAsk\">Which formula?</div><div class=\"fmLine fmPick\">" + ["dos", "pp", "pm"].map(function (k) { return "<button class=\"fmBtn\" data-fp=\"" + k + "\">" + FMF[k].p + "</button>"; }).join("") + "</div>");
-    else if (FM.form) {
-      var parts = FM.form === "dos" ? [A + "<sup>2</sup>", "−", B + "<sup>2</sup>"] : [A + "<sup>2</sup>", FM.form === "pm" ? "−" : "+", "2" + A + B, "+", B + "<sup>2</sup>"];
-      if (parts.length === nC) G += parts.map(function (p, n) { return "<span class=\"" + (n % 2 ? "fmO" : "fmC") + "\">" + p + "</span>"; }).join("");
-      else G += full(FMF[FM.form].p);
-    }
-    // line 3: A = and B =
-    if (FM.form) {
-      var ab = function (w) {
-        if (FM[w]) return "<span class=\"fmAB0\">" + "<i>" + w + "</i> = <span class=\"fmV" + (!typed && FM.st === "sub" ? " fmDrag" : "") + "\" data-w=\"" + w + "\">" + grTermHtml(fmTerm(w === "A" ? FM.fit.A : FM.fit.B)) + "</span></span>";
-        return "<span class=\"fmAB0\"><i>" + w + "</i> = " + (typed ? "<input class=\"fmAB\" data-w=\"" + w + "\" autocomplete=\"off\" placeholder=\"?\" aria-label=\"" + w + " =\">" : "<span class=\"fmSlot\" data-drop=\"fa:" + w + "\">&nbsp;</span>") + "</span>";
+    var el = $("fmBox"); if (!el || !FM) return; var side = "", its = fmSideOf(FM.S || "L") || [], typed = fmTyped(), w = fmWant(), h = "";
+    var keys = function (id) { return "<div class=\"fmKeys\" data-for=\"" + id + "\"><button type=\"button\" data-k=\"²\" aria-label=\"squared\"><span style=\"font-size:1.5em;line-height:1\">²</span></button><button type=\"button\" data-k=\"()\">( )</button><button type=\"button\" data-k=\"A\"><i>A</i></button><button type=\"button\" data-k=\"B\"><i>B</i></button></div>"; };
+    if (FM.st === "formula") h = "<div class=\"fmAsk\">Formula?</div><div class=\"fmLine\"><input id=\"fmF\" autocomplete=\"off\" aria-label=\"Formula? (both sides)\" placeholder=\"… = …\"></div>" + keys("fmF");
+    else {
+      var A0 = fmTerm(FM.fit.A), B0 = fmTerm(FM.fit.B), sh = fmShell(), slot = function (k) {
+        var lt = sh[k], v = lt === "A" ? A0 : B0;
+        if (FM.sub[lt]) return "<span class=\"fmSlot full\">" + grTermHtml(v) + "</span>";
+        return typed ? "<input class=\"fmBl\" data-k=\"" + k + "\" autocomplete=\"off\" aria-label=\"" + lt + "\">" : "<span class=\"fmSlot\" data-drop=\"fs:" + lt + "\">&nbsp;</span>";
       };
-      G += "<span class=\"fmC fmL3\">" + ab("A") + "</span>" + (nC > 2 ? "<span style=\"grid-column:2/" + nC + "\"></span>" : "") + "<span class=\"fmC fmL3\">" + ab("B") + "</span>";
-      if (FM.st === "ab" && !typed) {
+      var shell = w === "dos" ? "(" + slot(0) + " + " + slot(1) + ")(" + slot(2) + " − " + slot(3) + ")" : "(" + slot(0) + (w === "pm" ? " − " : " + ") + slot(1) + ")<sup>2</sup>";
+      var terms = fmOrder().map(function (q, n) { var t = its[q], a = JSON.parse(JSON.stringify(t)); if (n && a.n) a.n = mk(Math.abs(a.n.n), a.n.d); return (n ? (t.n && t.n.n < 0 ? " − " : " + ") : "") + grTermHtml(a); }).join("");
+      h = "<div class=\"fmQuad\"><div class=\"fmQ fmQ1\">" + terms + "</div><div class=\"fmQ fmQ2\">" + FMF[w].p + "</div><div class=\"fmQ fmQ3\">" + (FM.done ? exHtml([fmGroup()]) : shell) + "</div><div class=\"fmQ fmQ4\">" + FMF[w].f + "</div></div>";
+      if (!typed && !FM.done) {
         if (!FM.opts) { var o = [fmTerm(FM.fit.A), fmTerm(fmAbs(fmMono(its[FM.fit.ia]))), fmTerm(FM.fit.B), fmTerm(fmAbs(fmMono(its[FM.fit.ib])))]; if (FM.fit.kind === "pst") o.push(fmTerm(fmAbs(fmMono(its[FM.fit.iab])))); var seen = {}; o = o.filter(function (t) { var k = exSay([t]); if (seen[k]) return false; seen[k] = 1; return true; }); for (var q = o.length - 1; q > 0; q--) { var j = rnd(q + 1), tq = o[q]; o[q] = o[j]; o[j] = tq; } FM.opts = o; }
-        side = "<div class=\"fmSideT\">Choose and drag</div><div class=\"fmOpts\">" + FM.opts.map(function (t, j) { return "<span class=\"fmChip\" data-j=\"" + j + "\">" + grTermHtml(t) + "</span>"; }).join("") + "</div>";   // (the choices for A and B: a separate window beside the box)
+        side = "<div class=\"fmSideT\">Choose and drag</div><div class=\"fmOpts\">" + FM.opts.map(function (t, j) { return "<span class=\"fmChip\" data-j=\"" + j + "\">" + grTermHtml(t) + "</span>"; }).join("") + "</div>";
       }
     }
-    h += G + "</div>";
-    // line 4: the formula's factored part
-    if (FM.st === "fac") h += typed ? "<div class=\"fmAsk\">Formula? (factored part only)</div><div class=\"fmLine\"><input id=\"fmK\" autocomplete=\"off\" aria-label=\"Formula? (factored part only)\"></div><div class=\"fmKeys\" data-for=\"fmK\"><button type=\"button\" data-k=\"²\" aria-label=\"squared\"><span style=\"font-size:1.5em;line-height:1\">²</span></button><button type=\"button\" data-k=\"()\">( )</button></div>"
-      : "<div class=\"fmAsk\">Factored part?</div><div class=\"fmLine fmPick\">" + ["dos", "pp", "pm"].map(function (k) { return "<button class=\"fmBtn\" data-ff=\"" + k + "\">" + FMF[k].f + "</button>"; }).join("") + "</div>";
-    else if (FM.fac) h += "<div class=\"fmLine\"><span>" + FMF[FM.fac].f + "</span></div>";
-    // line 5: A and B put into the factored part
-    if (FM.fac) {
-      if (FM.done) h += "<div class=\"fmLine fmRes\"><span>" + exHtml([fmGroup()]) + "</span></div>";
-      else if (typed) h += "<div class=\"fmAsk\">Substitute A and B into the formula</div><div class=\"fmLine\"><input id=\"fmS\" autocomplete=\"off\" aria-label=\"Substitute A and B into the formula\"></div><div class=\"fmKeys\" data-for=\"fmS\"><button type=\"button\" data-k=\"²\" aria-label=\"squared\"><span style=\"font-size:1.5em;line-height:1\">²</span></button><button type=\"button\" data-k=\"()\">( )</button></div>";
-      else {
-        var sl = function (k) { var w = FM.sub[k]; return "<span class=\"fmSlot\" data-drop=\"fs:" + k + "\">" + (w ? grTermHtml(fmTerm(w === "A" ? FM.fit.A : FM.fit.B)) : "&nbsp;") + "</span>"; };
-        h += "<div class=\"fmLine fmShell\"><span>" + (FM.form === "dos" ? "(" + sl(0) + " + " + sl(1) + ")(" + sl(2) + " − " + sl(3) + ")" : "(" + sl(0) + (FM.form === "pm" ? " − " : " + ") + sl(1) + ")<sup>2</sup>") + "</span></div>";
-      }
-    }
-    var hint = FM.msg || (FM.st === "terms" ? "" : FM.done ? "Factored!" : "");
-    el.innerHTML = h + "<div class=\"fmMsg" + (FM.bad ? " bad" : "") + "\">" + hint + "</div>";
+    el.innerHTML = h + "<div class=\"fmMsg" + (FM.bad ? " bad" : "") + "\">" + (FM.msg || (FM.done ? "Factored!" : "")) + "</div>";
     var tb = $("fmTogBtn"); if (tb) tb.hidden = true;
     var R = $("exRow").getBoundingClientRect(); el.style.left = (R.left + R.width / 2) + "px"; el.style.bottom = (innerHeight - R.top + 18) + "px";
     var sw = $("fmSide"); if (!side) { if (sw) sw.remove(); sw = null; }
-    else {
-      if (!sw) { sw = document.createElement("div"); sw.id = "fmSide"; (document.querySelector(".app") || document.body).appendChild(sw); }
-      sw.innerHTML = side; var bw = el.offsetWidth; sw.style.left = (R.left + R.width / 2 + bw / 2 + 16) + "px"; sw.style.bottom = (innerHeight - R.top + 18) + "px";
-    }
-    var wire = function (id, fn) { var f = $(id); if (!f) return; f.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") fn(f.value, true); }); f.addEventListener("input", function () { fn(f.value, false); }); if (!FM.typing) f.focus(); };
-    wire("fmF", fmTypeForm); wire("fmK", fmTypeFac); wire("fmS", fmSubType);
-    [].forEach.call(el.querySelectorAll(".fmKeys button"), function (b) {   // the ² and ( ) keys under a typed box
+    else { if (!sw) { sw = document.createElement("div"); sw.id = "fmSide"; (document.querySelector(".app") || document.body).appendChild(sw); } sw.innerHTML = side; var bw = el.offsetWidth; sw.style.left = (R.left + R.width / 2 + bw / 2 + 16) + "px"; sw.style.bottom = (innerHeight - R.top + 18) + "px"; }
+    var f = $("fmF"); if (f) { f.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") fmTypeFormula(f.value, true); }); f.addEventListener("input", function () { fmTypeFormula(f.value, false); }); f.focus(); }
+    [].forEach.call(el.querySelectorAll(".fmBl"), function (inp) { var k = +inp.dataset.k; if (FM.typv && FM.typv[k] != null) inp.value = FM.typv[k]; inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") fmTypeBlank(k, inp.value, true); }); inp.addEventListener("input", function () { (FM.typv = FM.typv || {})[k] = inp.value; fmTypeBlank(k, inp.value, false); }); });
+    var fb = [].filter.call(el.querySelectorAll(".fmBl"), function (x) { return !FM.typ[+x.dataset.k]; })[0]; if (fb && document.activeElement && !document.activeElement.classList.contains("fmBl")) fb.focus();
+    [].forEach.call(el.querySelectorAll(".fmKeys button"), function (b) {   // the ², ( ), A and B keys under the formula's box
       b.addEventListener("mousedown", function (e) { e.preventDefault(); });
-      b.addEventListener("click", function () { var f = $(b.parentNode.dataset.for); if (!f) return; var i = f.selectionStart == null ? f.value.length : f.selectionStart, j = f.selectionEnd == null ? i : f.selectionEnd, mid = f.value.slice(i, j); f.focus(); if (b.dataset.k === "()") { f.setRangeText("(" + mid + ")", i, j, "end"); if (!mid) f.setSelectionRange(i + 1, i + 1); } else f.setRangeText("²", i, j, "end"); f.dispatchEvent(new Event("input", { bubbles: true })); });
+      b.addEventListener("click", function () { var t = $(b.parentNode.dataset.for); if (!t) return; var i = t.selectionStart == null ? t.value.length : t.selectionStart, j = t.selectionEnd == null ? i : t.selectionEnd, mid = t.value.slice(i, j); t.focus(); if (b.dataset.k === "()") { t.setRangeText("(" + mid + ")", i, j, "end"); if (!mid) t.setSelectionRange(i + 1, i + 1); } else t.setRangeText(b.dataset.k, i, j, "end"); t.dispatchEvent(new Event("input", { bubbles: true })); });
     });
-    [].forEach.call(el.querySelectorAll(".fmAB"), function (inp) { inp.addEventListener("keydown", function (e) { e.stopPropagation(); }); inp.addEventListener("input", function () { fmAB(inp.dataset.w, inp.value); }); });
-    var first = el.querySelector(".fmAB"); if (first) first.focus();
-    [].forEach.call(el.querySelectorAll("[data-fp]"), function (b) { b.addEventListener("click", function () { fmForm(b.dataset.fp); }); });
-    [].forEach.call(el.querySelectorAll("[data-ff]"), function (b) { b.addEventListener("click", function () { fmFacPick(b.dataset.ff); }); });
-    if (sw) [].forEach.call(sw.querySelectorAll(".fmChip"), function (c) { c.addEventListener("pointerdown", function (e) { e.stopPropagation(); drag(e, c, null, function (t) { var d = t.dataset.drop || ""; if (d.indexOf("fa:") === 0) fmABDrop(d.slice(3), +c.dataset.j); }, ["fa:"]); }); });
-    [].forEach.call(el.querySelectorAll(".fmV.fmDrag"), function (c) { c.addEventListener("pointerdown", function (e) { e.stopPropagation(); drag(e, c, null, function (t) { var d = t.dataset.drop || ""; if (d.indexOf("fs:") === 0) fmSubDrop(+d.slice(3), c.dataset.w); }, ["fs:"]); }); });
+    if (sw) [].forEach.call(sw.querySelectorAll(".fmChip"), function (c) { c.addEventListener("pointerdown", function (e) { e.stopPropagation(); drag(e, c, null, function (t) { var d = t.dataset.drop || ""; if (d.indexOf("fs:") === 0) fmDropOpt(d.slice(3), +c.dataset.j); }, ["fs:"]); }); });
   }
   function fmToggle() { }
   function fmTxt(m) { return exSay([fmTerm(m)]); }
   function fmHint() { return ""; }
   function fmFinish() {
-    FM.done = true; var g = fmGroup(), its = fmSideOf(FM.S || "L").slice(), demo = mode === "demo" && DM4.run && !DM4.paused, S = FM.S, V = fmVals(), form = FM.form;
+    FM.done = true; var g = fmGroup(), its = fmSideOf(FM.S || "L").slice(), demo = mode === "demo" && DM4.run && !DM4.paused, S = FM.S, V = fmVals(), form = fmWant();
     wkBox = { fm: form, T: fmTermsTxt(its, FM.fit), A: V.A, B: V.B, res: exSay([g]) };
     var msg = (form === "dos" ? "A difference of squares: " : "A perfect square trinomial: ") + FMF[form].P + " = " + FMF[form].Fs + ", with A = " + V.A + " and B = " + V.B + ". " + exSay(its) + " = " + exSay([g]) + ".";
     FM.t.push(setTimeout(function () {
@@ -2325,24 +2275,21 @@
       }
       else { EXP.grp = true; exSet([g], msg); }
       if (demo && !locked) (EXP.eq ? eqDemoStep : exDemoStep)(900);
-    }, 1800));
+    }, 1200));
   }
   function fmAnchor() { var a = $("fmAnchor"); if (!a) { a = document.createElement("div"); a.id = "fmAnchor"; a.style.cssText = "position:fixed;width:40px;height:20px;visibility:hidden;pointer-events:none"; document.body.appendChild(a); } var r = $("exRow").getBoundingClientRect(); a.style.left = (r.left + r.width / 2 - 20) + "px"; a.style.top = (r.top - 120) + "px"; return "#fmAnchor"; }
-  function fmDemoStep(ms) {   // the hand drags the terms up, picks the formula, drags A and B into place, picks the factored part and fills the shell
+  function fmDemoStep(ms) {   // the hand drags the squared term up (the box opens), then drags A and then B into the blanks
     clearTimeout(DM4.t);
     DM4.t = setTimeout(function () {
       if (!EXP || !DM4.run || DM4.paused || locked) return;
       var S = EXP.eq ? (fmFits(EXP.L) ? "L" : fmFits(EXP.R) ? "R" : "L") : null, its = fmSideOf(S || "L"), f = fmFits(its), sel = function (i) { return (EXP.eq ? "#exRow .exT[data-s=\"" + S + "\"]" : "#exRow .exT") + "[data-i=\"" + i + "\"]"; }, more = function () { fmDemoStep(700); };
       if (!f) return; if (FM && FM.done) return;
       if (dnOne()) return;   // (Demo next step: one move, then the work goes back)
-      if (!FM) { exMoveDemo(sel(f.ia), fmAnchor(), function () { fmShow(S, f.ia); }, more, true); return; }
-      if (FM.st === "terms") { var q = fmOrder().filter(function (n) { return !FM.T[n]; })[0]; exMoveDemo(sel(q), "#fmBox", function () { fmPlaceT(q); }, more, true); return; }
-      if (FM.st === "form") { var w = fmWant(); exTapDemo("#fmBox [data-fp=\"" + w + "\"]", function () { fmForm(w); }, more); return; }
-      if (FM.st === "ab") { var ww = !FM.A ? "A" : "B", want = ww === "A" ? FM.fit.A : FM.fit.B, j = (FM.opts || []).map(fmMono).findIndex(function (m) { return fmABm(ww, m); });
-        exMoveDemo("#fmSide .fmChip[data-j=\"" + j + "\"]", "#fmBox [data-drop=\"fa:" + ww + "\"]", function () { if (!fmAB(ww, null, want)) fmAB(ww, null, want); }, more); return; }
-      if (FM.st === "fac") { var w2 = FM.form; exTapDemo("#fmBox [data-ff=\"" + w2 + "\"]", function () { fmFacPick(w2); }, more); return; }
-      if (FM.st === "sub") { var k = fmShell().findIndex(function (x, n) { return !FM.sub[n]; }), wv = fmShell()[k];
-        exMoveDemo("#fmBox .fmV[data-w=\"" + wv + "\"]", "#fmBox [data-drop=\"fs:" + k + "\"]", function () { fmSubDrop(k, wv); }, more); return; }
+      if (!FM) { exMoveDemo(sel(f.ia), fmAnchor(), function () { fmShow(S); }, more, true); return; }
+      if (FM.st === "formula") { FM.st = "fill"; fmDraw(); more(); return; }
+      var ww = !FM.sub.A ? "A" : "B", want = ww === "A" ? FM.fit.A : FM.fit.B; if (!FM.opts) fmDraw();
+      var j = (FM.opts || []).map(fmMono).findIndex(function (m) { return fmABm(ww, m); });
+      exMoveDemo("#fmSide .fmChip[data-j=\"" + j + "\"]", "#fmBox [data-drop=\"fs:" + ww + "\"]", function () { fmDropOpt(ww, j); }, more);
     }, ms);
   }
   // a finished formula box stays on the screen (the formula typed, A and B, the factoring) until the student clicks anywhere; the Demo still puts it away itself
@@ -5153,9 +5100,9 @@
   function wkMath(e) { return String(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&(?:amp|lt|gt);|[a-z]/g, function (m) { return m.length > 1 ? m : "<i>" + m + "</i>"; }).replace(/\^2(?![0-9])/g, "\u00b2").replace(/\^3(?![0-9])/g, "\u00b3").replace(/\^(\d)/g, "<sup>$1</sup>"); }
   function wkBoxHTML(b) {   // the grouping box (row factors on the left, column factors on top) or the formula panel, drawn small in Show work
     var td = "border:1.5px solid #1B2433;padding:.35em .7em;text-align:center;min-width:3.5em", fc = "padding:.35em .7em;text-align:center";
-    if (b.fm) {   // the formula box's five lines: the terms, the formula, A = … beside B = …, the factored part, and A and B put into it
-      var fk = FMF[b.fm] ? b.fm : b.fm === "pst" ? "pp" : "dos", row = function (x) { return "<div class=\"r\" style=\"padding:.1rem 0\"><span class=\"m\"></span><span>" + x + "</span></div>"; };
-      return (b.T ? row(wkMath(b.T)) : "") + row(FMF[fk].P) + row("A = " + wkMath(b.A) + "\u2003\u2003B = " + wkMath(b.B)) + row(FMF[fk].Fs) + (b.res ? row(wkMath(b.res)) : "");
+    if (b.fm) {   // the formula box, as on the screen: the problem's terms | the formula's first half, over the factored problem | the formula's factored half
+      var fk = FMF[b.fm] ? b.fm : b.fm === "pst" ? "pp" : "dos", c = "padding:.15em .8em;text-align:center", bl = "border-left:1.5px solid #9AA0A8";
+      return "<div class=\"r\" style=\"padding:.2rem 0\"><span class=\"m\"></span><table style=\"border-collapse:collapse\"><tr><td style=\"" + c + "\">" + (b.T ? wkMath(b.T) : "") + "</td><td style=\"" + c + ";" + bl + "\">" + FMF[fk].P + "</td></tr><tr><td style=\"" + c + "\">" + (b.res ? wkMath(b.res) : "") + "</td><td style=\"" + c + ";" + bl + "\">" + FMF[fk].Fs + "</td></tr></table></div>";
     }
     var nT = b.cf.length;   // (any size: 1 x 2 for 3(x - 1), 2 x 2, 2 x 3 ...)
     return "<div class=\"r\" style=\"padding:.4rem 0\"><span class=\"m\"></span><table style=\"border-collapse:collapse;font-size:.85em\"><tr><td></td>" + b.cf.map(function (c) { return "<td style=\"" + fc + "\">" + wkMath(c) + "</td>"; }).join("") + "</tr>" +

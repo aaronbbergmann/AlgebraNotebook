@@ -974,3 +974,10 @@
   .csPgGo{margin-top:.6rem;background:#8E2465;border-color:#8E2465;color:#fff}.csPgGo:hover{background:#6E1A4E;border-color:#6E1A4E}
   .csPiles.csPaged{grid-template-columns:repeat(3,minmax(0,1fr))}.csPaged .csCard{font-size:.95rem;padding:.5rem .4rem}.csPaged .csCard .lm{white-space:nowrap}.csPaged .csPile .csCard{cursor:grab}.csDeck.csPaged .csCard{max-width:20rem}
   @media (max-width:760px){.csPiles.csPaged{grid-template-columns:1fr}}
+  /* the formula box (2 x 2): the problem's terms | the formula's first half, over the factored shell | the formula's factored half */
+  #fmBox .fmQuad,#fmKept .fmQuad{display:grid;grid-template-columns:auto auto;align-items:center;white-space:nowrap}
+  #fmBox .fmQ,#fmKept .fmQ{padding:.25em .9em;text-align:center}
+  #fmBox .fmQ2,#fmBox .fmQ4,#fmKept .fmQ2,#fmKept .fmQ4{border-left:2px solid color-mix(in srgb,var(--ink) 30%,transparent)}
+  #fmBox .fmSlot.full,#fmKept .fmSlot.full{border:none;min-width:0;padding:0}
+  #fmBox .fmBl{width:2.6em;font:inherit;font-size:.8em;text-align:center;border:2px solid var(--ink);border-radius:8px;padding:0 .2em;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text}
+  #fmBox #fmF{width:13em;-webkit-user-select:text;user-select:text}
