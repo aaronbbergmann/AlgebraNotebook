@@ -10742,6 +10742,7 @@ var ESPIC = {
   // a review item: switch to the original exercise it stands for
   function revGo(i, fresh) {
     msSave();   // the work in the item being left is kept (see "Switching modes keeps the work")
+    ["csN", "grN", "gwN", "ivN", "vfN"].forEach(function (c) { document.body.classList.remove(c); });   // (the screen of a card sort, Circle Back questions or a graph question goes with it: the next item puts its own back)
     var it = BUILT[rev].items[i]; revI = i; try { sessionStorage.removeItem("an.mode." + it.act); } catch (e) { }
     if (fresh || it.act !== act) {
       var wasSolver = !!BUILT[act].solver; EXP = null; SOL.fresh = true; SOL.lvl = 0; act = it.act; gdCustom = null; wfCustom = null; c2Custom = null; lesson = it.lesson; subx = !!it.subx;
