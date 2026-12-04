@@ -1264,11 +1264,12 @@
       EXP.items = r; exEnd(); $("exSolo").hidden = true; return;
     }
     if (!exSame(exTot(r), exTot(EXP.items))) { m.className = "bad"; m.textContent = "Not quite. Check your work and try again."; return; }
-    if (EXP.grp && exProd(r)) { if (!grPrim(r[0].items) || !grPrim(r[0].b)) { m.className = "bad"; m.textContent = "That is the same value, but one of the parentheses can still be factored."; return; } EXP.items = r; exEnd(); $("exSolo").hidden = true; return; }
-    if (EXP.fac) { if (facNeg(r)) { m.className = "bad"; m.textContent = "That is the same value, but the leading coefficient is negative: factor out a negative number."; return; } if (!facDone(r)) { m.className = "bad"; m.textContent = "That is the same value, but it is not fully factored yet."; return; } EXP.items = r; exEnd(); $("exSolo").hidden = true; return; }
+    if (EXP.grp && exProd(r)) { if (!grPrim(r[0].items) || !grPrim(r[0].b)) { m.className = "bad"; m.textContent = "That is the same value, but one of the parentheses can still be factored."; return; } EXP.items = fmBest(r); exEnd(); $("exSolo").hidden = true; return; }
+    if (EXP.fac) { if (facNeg(r)) { m.className = "bad"; m.textContent = "That is the same value, but the leading coefficient is negative: factor out a negative number."; return; } if (!facDone(r)) { m.className = "bad"; m.textContent = "That is the same value, but it is not fully factored yet."; return; } EXP.items = fmBest(r); exEnd(); $("exSolo").hidden = true; return; }
     if (EXP.goal === "factor" && !exProd(r) && !(r.length === 1 && r[0].k === "g")) { m.className = "bad"; m.textContent = "That is the same value, but it is not factored. Type it as a product, like (x + 3)(x + 5)."; return; }   // (Factor: the answer is the factored form, never the expression as it was)
     if (!exFin(r)) { m.className = "bad"; m.textContent = "That is the same value, but it is not fully simplified yet."; return; }
     var gi0 = EXP.items.findIndex(function (t) { return t.k === "g" && bxFac(t); }); if (gi0 >= 0) { var g0 = EXP.items[gi0], it0 = EXP.items.slice(); it0.splice.apply(it0, [gi0, 1].concat(exDist(g0))); bxWk(g0); EXP.items = it0; exRender(); }   // (Show work: the box, then the answer)
+    r = fmBest(r);
     EXP.items = r; exEnd(); $("exSolo").hidden = true;
   }
   function exUndo() {
@@ -2120,6 +2121,10 @@
   function fmCand(its) {   // two or three terms, one of them a positive square with letters (x^2, 4y^2, a^2x^2, 9/4 x^2)
     if (!its || its.length < 2 || its.length > 3) return false; var ms = its.map(fmMono); if (ms.some(function (m) { return !m || !m.n.n; })) return false;
     return ms.some(function (m) { return fmDeg(m) > 0 && fmSq(m); });
+  }
+  function fmBest(r) {   // a typed factored answer accepted in any order, like (2 + x)(x + 2): shown in its best form, (x + 2)², when the problem fits a formula
+    var fc = !EXP.eq && fmFits(EXP.orig); if (!fc) return r; var fA = fmTerm(fc.A), fB = fmTerm(fc.B), fnB = fmTerm(fc.B, true), fsB = fc.kind === "pst" && fc.sgn < 0 ? fnB : fB;
+    return [fc.kind === "dos" ? { k: "g", m: mk(1), items: [fA, fB], b: [JSON.parse(JSON.stringify(fA)), fnB] } : { k: "g", m: mk(1), items: [fA, fsB], b: [JSON.parse(JSON.stringify(fA)), JSON.parse(JSON.stringify(fsB))], pw: true }];
   }
   function fmFits(its) {   // the problem is a difference of squares ("dos") or a perfect square trinomial ("pst"): { kind, A, B, sgn, ia, ib, iab }
     if (!fmCand(its)) return null; var ms = its.map(fmMono), idx = ms.map(function (m, i) { return i; });
@@ -5154,6 +5159,8 @@
   // answer is the one saved when it was solved (w.ans), or else the last step of a finished problem; the graph goes in Work
   function stepQwa(w, pic) {
     var st = (w.steps || []).filter(function (x, i) { return !(pic && x.tbl && i); }), fin = !!(w.ans || w.fin) && st.length > 1, useLast = !w.ans && fin;
+    if (w.ans && st.length > 1) { var tx = function (h) { return String(h).replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "").replace(/[\s\u2063]+/g, ""); }, lw = st[st.length - 1];   // (the last line is the answer: printed once, in the Answer)
+      if (!lw.txt && lw.eqs && lw.eqs.length && tx(wkMath(lw.eqs[lw.eqs.length - 1])) === tx(wkMath(w.ans))) { if (lw.box || lw.eqs.length > 1) st = st.slice(0, -1).concat([Object.assign({}, lw, { eqs: lw.eqs.slice(0, -1), ms: lw.ms && lw.ms.slice(0, -1) })]); else useLast = true; } }
     var mid = st.slice(1, useLast ? st.length - 1 : st.length), lastH = useLast ? workHTML([st[st.length - 1]]) : "";
     var W = []; if (mid.length) W.push([workHTML(mid, fin), null]);   // (a finished problem: its values only in the Answer) if (pic) W.push(["<div class=\"wpic\" style=\"display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start\">" + pic + "</div>", null]);
     return { qwa: { Q: [[st.length ? workHTML(st.slice(0, 1)) : "", null]].concat(w.unk ? [[w.unk, null]] : []), W: W, A: w.ans ? [["<div class=\"r\"><span class=\"m\"></span><span>" + wkMath(w.ans) + "</span></div>", null]] : useLast ? [[lastH, null]] : [] } };   // (the answer in the same column as the Question and Work)
