@@ -68,6 +68,10 @@
   .crow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .crow .cn { font-weight: 600; } .crow a.cn, .crow .cn a { color: var(--blue); }
   .opt { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-weight: 400; }
+  details.acc { margin: 0 0 12px; } details.acc > summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; padding: 8px 2px; list-style: none; display: flex; align-items: center; gap: 8px; }
+  details.acc > summary::-webkit-details-marker { display: none; } details.acc > summary::before { content: "▸"; color: var(--muted); transition: transform .15s; } details.acc[open] > summary::before { transform: rotate(90deg); }
+  details.acc > summary .n { color: var(--muted); font-weight: 400; font-size: .9em; }
+  .oth .rh, .oth .thd { grid-template-columns: 6.5rem minmax(18rem, 1fr) 21rem 5.5rem 5.5rem; } @media (max-width: 760px) { .oth .rh, .oth .thd { grid-template-columns: 5.5rem 1fr; } }
 </style>
 </head>
 <body>
@@ -78,7 +82,10 @@
 <div class="wrap">
   <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span>
     <span class="flt"><input type="search" id="fq" placeholder="Find an assignment or author" aria-label="Find an assignment"><label title="Assignments with a due date: those due within 7 days of today (or made in the last 7 days), and at least the 3 due nearest today"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span></div>
+  <details class="acc" id="accMine" open><summary>My Assignments <span class="n" id="mineN"></span></summary>
   <div class="list" id="mine"><div class="empty" style="padding:10px 14px">Loading…</div></div>
+  </details>
+  <div id="others"></div>
 </div>
 <div class="ov" id="bankOv" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bankH">
@@ -183,7 +190,7 @@
   $("fq").addEventListener("input", function () { keepFields(); draw(); });
   function dueOf(c) { var ks = Object.keys(c.cls).filter(function (k) { return c.cls[k] && c.due[k]; }).map(function (k) { return c.due[k]; }).sort(); return ks[0] || c.dueAll || ""; }   // (the earliest of its classes' dates)
   function draw() {
-    var L = rows();
+    var L = rows(); drawOthers(); $("mineN").textContent = MINE.length ? "(" + MINE.length + ")" : "";
     if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">" + (MINE.length ? "No assignments match the filters." : "No assignments yet. Click New assignment.") + "</div>"; return; }
     $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span title=\"Visible? Students see only the assignments that are visible. Untick one to hide it from students for now.\">Visible?</span></div>" + L.map(function (a) {
       var key = a ? a.id : "new", on = SEL === key, c = on ? cur : a ? fromRec(a) : blank(), d = dueOf(c), cells;
@@ -400,7 +407,44 @@
     if (!canSave()) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">" + (window.AN && AN.enabled && AN.user && !AN.user.teacher ? "This page is for teachers." : "Sign in as a teacher to see your assignments.") + "</div>"; return; }
     AN.api("listAssignments").then(function (j) { MINE = (j.assignments || []).slice().reverse(); draw(); }).catch(function (e) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px;color:#8a1c1c\">" + esc(e.message || "Could not load your assignments.") + "</div>"; });
   }
-  loadMine(); loadClasses();
+  // ---- Other teachers' assignments: one section each, under their name (closed at first); read only, with a copy into My Assignments
+  var OTH = [], OSEL = null, OPEN = {};
+  try { OPEN = JSON.parse(localStorage.getItem("an.bOpen") || "{}") || {}; } catch (e) { }
+  function drawOthers() {
+    var f = $("fq").value.trim().toLowerCase(), h = "";
+    OTH.forEach(function (t) {
+      if (!t.assignments.length) return;
+      var L = t.assignments.filter(function (a) { return !f || (a.abbr + " " + a.title + " " + t.name).toLowerCase().indexOf(f) >= 0; });
+      h += "<details class=\"acc\" data-t=\"" + esc(t.email) + "\"" + (OPEN[t.email] || (f && L.length) ? " open" : "") + "><summary>" + esc(t.name) + " <span class=\"n\">(" + t.assignments.length + ")</span></summary><div class=\"list oth\">" +
+        (L.length ? "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span></div>" + L.map(function (a) {
+          var key = t.email + "|" + a.id, on = OSEL === key, d = (a.due || {}).all || Object.keys(a.due || {}).filter(function (k) { return k !== "mine"; }).map(function (k) { return a.due[k]; }).sort()[0] || "";
+          return "<div class=\"row" + (on ? " on" : "") + "\" data-o=\"" + esc(key) + "\"><div class=\"rh\"><span class=\"ab\">" + esc(a.abbr) + "</span><span>" + esc(a.title) + "</span><span class=\"c\">" + (d ? esc(fmtT(d)) : "–") + "</span><span class=\"c\">" + (a.items || []).length + "</span><span class=\"c\">" + (+a.points || 5) + "</span></div>" +
+            (on ? "<div class=\"ed\"><div class=\"field\"><span class=\"lab\">Questions</span><ul class=\"items\">" + (a.items || []).map(function (it) { return "<li><div class=\"it\"><span><span class=\"ref\">" + esc(refOf(it.q)) + "</span>" + esc(it.name || label(it)) + "</span></div></li>"; }).join("") + "</ul></div>" +
+              "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button class=\"pri\" data-copy>Copy to My Assignments</button><button data-close>Close</button><span class=\"note au\" title=\"" + esc((a.author || {}).e || "") + "\">Author: " + esc((a.author || {}).n || t.name) + "</span><span class=\"note\" data-msg></span>" +
+              "<span class=\"acts\" style=\"margin-left:auto\"><a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student\" aria-label=\"View as student\">" + IC_EYE + "</a></span></div></div>" : "") + "</div>";
+        }).join("") : "<div class=\"empty\" style=\"padding:10px 14px\">No assignments match the filters.</div>") + "</div></details>";
+    });
+    $("others").innerHTML = h;
+  }
+  $("others").addEventListener("toggle", function (e) { var d = e.target; if (!d.matches || !d.matches("details[data-t]")) return; OPEN[d.getAttribute("data-t")] = d.open; try { localStorage.setItem("an.bOpen", JSON.stringify(OPEN)); } catch (er) { } }, true);
+  $("accMine").addEventListener("toggle", function () { OPEN._mine = this.open; try { localStorage.setItem("an.bOpen", JSON.stringify(OPEN)); } catch (er) { } });
+  if (OPEN._mine === false) $("accMine").open = false;
+  $("others").addEventListener("click", function (e) {
+    var row = e.target.closest("[data-o]"); if (!row) return; var key = row.getAttribute("data-o");
+    if (e.target.closest("[data-close]")) { OSEL = null; drawOthers(); return; }
+    var cp = e.target.closest("[data-copy]");
+    if (cp) {
+      var p = key.split("|"), m = row.querySelector("[data-msg]"); cp.disabled = true; cp.textContent = "Copying…";
+      AN.api("copyMine", { owner: p[0], id: p.slice(1).join("|") }).then(function (j) {
+        if (j && j.error) throw new Error(j.message); var a = j.assignment; MINE.unshift(a); OSEL = null; $("accMine").open = true; select(a.id); say("Copied " + a.abbr + " to My Assignments (hidden from students until you tick Visible?). Choose its classes and save to post it.");
+      }).catch(function (er) { cp.disabled = false; cp.textContent = "Copy to My Assignments"; if (m) { m.textContent = er.message || "Could not copy it."; m.className = "note bad"; } });
+      return;
+    }
+    if (e.target.closest("a, button")) return;
+    OSEL = OSEL === key ? null : key; drawOthers();
+  });
+  function loadOthers() { if (!canSave()) return; AN.api("othersAssignments").then(function (j) { OTH = (j && j.teachers) || []; drawOthers(); }).catch(function () { }); }
+  loadMine(); loadClasses(); loadOthers();
 })();
 </script>
 </body>

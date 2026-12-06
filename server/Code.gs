@@ -24,7 +24,7 @@ var TEACHERS = ["abergmann@sch.org"];     // may open the class progress page
 var SESSION_DAYS = 90;
 var FIRST_AUTHOR = { n: "Aaron Bergmann", e: "abergmann@sch.org" };   // (the author of every assignment saved before authors were recorded, and of the converted activities)
 var CHUNK = 45000;
-var TACTS = ["setHidden", "topics", "setTopics", "coteachers", "setCoteachers", "setupState", "setupDone", "copyTo", "roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor"];                        // a cell holds at most 50,000 characters
+var TACTS = ["setHidden", "topics", "setTopics", "coteachers", "setCoteachers", "setupState", "setupDone", "copyTo", "roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor", "othersAssignments", "copyMine"];                        // a cell holds at most 50,000 characters
 
 function doPost(e) {
   var req;
@@ -74,6 +74,8 @@ function teacherAction(req, who) {
     if (req.action === "setupState") return setupState();
     if (req.action === "setupDone") return setupDone();
     if (req.action === "copyTo") return copyTo(who, req.email, req.assignment || {});
+    if (req.action === "othersAssignments") return othersAssignments(who);   // (the builder: each other teacher's assignments, under their name)
+    if (req.action === "copyMine") return copyMine(who, req.owner, req.id);
   return { error: "bad", message: "Unknown action." };
 }
 function doGet() { return out({ ok: true, service: "Algebra Notebook" }); }
@@ -492,6 +494,30 @@ function copyTo(who, email, a) {   // a copy of an assignment into a co-teacher'
   var src = a.id ? asgRows().rows.filter(function (r) { return String(r[0]) === String(a.id); })[0] : null, au = src ? asgAuthor(src) : { n: String(who.name || who.email), e: String(who.email).toLowerCase() };   // (the copy keeps its author: whoever created the original)
   var go = function () { var r = saveAssignment({ email: email }, rec, au), n = 2; while (r.error && /already have an assignment/.test(r.message || "") && n < 20) { rec.abbr = a.abbr + "-" + n++; r = saveAssignment({ email: email }, rec, au); } return r; };
   return isOwner(email) ? go() : asTeacher(email, go);
+}
+// ---- Other teachers' assignments (the builder's other sections): every teacher's own Sheet, read as the Admin's server can (each Sheet is in your Drive)
+function withBookOf(email, fn) {   // fn on that teacher's own Sheet (yours: the Admin's); null if they have none
+  var keep = BOOK, id = isOwner(email) ? "" : teacherSheetId(email); if (!id && !isOwner(email)) return null;
+  BOOK = id ? SpreadsheetApp.openById(id) : null; try { return fn(); } finally { BOOK = keep; }
+}
+function allTeachers() { var L = TEACHERS.map(function (e) { return { email: String(e).toLowerCase(), name: String(e).toLowerCase() === FIRST_AUTHOR.e ? FIRST_AUTHOR.n : String(e) }; }); tabRows(teachersTab(), 2).forEach(function (r) { var e = String(r[0]).toLowerCase(); if (e && !L.some(function (t) { return t.email === e; })) L.push({ email: e, name: String(r[1] || e) }); }); return L; }
+function othersAssignments(who) {   // each other teacher: the assignments they authored themselves (not their copies of someone else's, not hidden ones), newest first
+  var me = String(who.email).toLowerCase(), out = [];
+  allTeachers().forEach(function (t) {
+    if (t.email === me) return;
+    var L = []; try { L = withBookOf(t.email, function () { return asgRows().rows.filter(function (r) { var au = asgAuthor(r); return String(r[3]).toLowerCase() === t.email && au.e === t.email && !asgExtra(r).hidden; }).map(asgRec); }) || []; } catch (e) { }
+    L = L.map(function (a) { return { id: a.id, title: a.title, abbr: a.abbr, items: a.items, points: a.points, due: a.due, created: a.created, author: a.author, owner: t.email }; }).reverse();
+    out.push({ email: t.email, name: L.length ? L[0].author.n : t.name, assignments: L });
+  });
+  return { ok: true, teachers: out };
+}
+function copyMine(who, owner, id) {   // a copy of another teacher's assignment into your own list (it keeps its author; you choose its classes and post it)
+  owner = String(owner || "").toLowerCase(); var src = null;
+  try { src = withBookOf(owner, function () { var r = asgRows().rows.filter(function (x) { return String(x[0]) === String(id); })[0]; return r ? { rec: asgRec(r), au: asgAuthor(r) } : null; }); } catch (e) { }
+  if (!src) return { error: "bad", message: "That assignment was not found." };
+  var a = src.rec, rec = { title: a.title, abbr: a.abbr, points: a.points, items: a.items, due: {}, classes: [], post: false, hidden: true }, r = saveAssignment(who, rec, src.au), n = 2;
+  while (r.error && /already have an assignment/.test(r.message || "") && n < 20) { rec.abbr = a.abbr + "-" + n++; r = saveAssignment(who, rec, src.au); }
+  return r;
 }
 function setCode(id, code) { if (!id) return { error: "bad", message: "No class." }; putSetting("code:" + id, String(code || "").trim()); CacheService.getScriptCache().remove("meet:" + String(code || "").trim()); return { ok: true, meetings: meetings(String(code || "").trim()) }; }
 function classroomDue(local) {   // "yyyy-MM-ddTHH:mm" in New York time -> Classroom's dueDate and dueTime (UTC)
