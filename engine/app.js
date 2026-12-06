@@ -6444,6 +6444,7 @@
   }
   function d3Ds() {
     var s = $("d3"), S = D3.P, box = $("d3Ds"); if (!s || !S || !box) return;
+    if (S.dim !== 2) { box.hidden = true; if (s.classList.contains("ds")) { s.classList.remove("ds"); d3Loop(); } return; }   // (3×3 keeps its own 3D drawing: no Desmos 3D)
     sgLoad(function () {
       if (D3.P !== S || s.hidden) return;
       var two = S.dim === 2, vs = two ? ["x", "y"] : ["x", "y", "z"];
