@@ -3626,15 +3626,29 @@
   function deSysGo(i) {
     var q = ws[i], sb = SUB(), v = sb ? (function () { var o = null; q.L.concat(q.R).forEach(function (t) { if (t.k === "t" && t.v) o = t.v; if (t.k === "g") t.in.forEach(function (u) { if (u.v) o = u.v; }); }); return o; })() : allV().filter(function (n) { return q[CK[n]].n; })[0], keep = { sub: sb, ws: ws, orig: orig, sys: sys, sysV: sysV, vals: vals, steps: steps, hist: hist, ops: ops, colMin: colMin, elimInfo: elimInfo, i: i, v: v, sysLines: lines() };
     var t = (sb ? fmtSub(q) : fmt(q, false)).replace(/\u2212/g, "-").replace(new RegExp("(^|[^a-z])" + v + "(?![a-z])", "g"), "$1x").replace(/\((-?\d+(?:\/\d+)?)\)\(/g, "$1("), r = deParse(t, { main: true });   // ((-2)(-5), a value put in, reads as -2(-5)) if (!r.exp) return false;   // (the engine works in x and shows the system's letter: 10y = 30)
-    DE_SYS = keep; EXP = r.exp; EXP.goal = ""; EXP.svk = lesson; SV = v; exBegin();
+    keep.topD = $("top").style.display; keep.valsD = $("vals").style.display;   // (put back as they were once the value goes back to the system)
+    sysCtxShow(i); DE_SYS = keep; EXP = r.exp; EXP.goal = ""; EXP.svk = lesson; SV = v; exBegin();
     if (mode === "demo") { DM4.run = true; DM4.paused = false; dmUI("playing"); exDemoStep(900); }   // (the Demo carries on, in the Drag Equation)
-    $("exNote").textContent = "The system: " + keep.sysLines.filter(function (l) { return !/=\s*$/.test(l); }).slice(0, 3).join(",   ") + ".   Now solve for " + v + ".";
     return true;
   }
+  // while the Drag Equation solves one row, the rest of the system stays on the screen above it (a still copy: the original equations, the
+  // two-variable equations, the values found so far and any other rows), so nothing seems to vanish
+  function sysCtxShow(i) {
+    sysCtxHide(); var top = $("top"), c = document.createElement("div"); c.id = "sysCtx"; c.setAttribute("aria-label", "The system");
+    var t = top.cloneNode(true); t.removeAttribute("id"); t.style.display = "";
+    var V = $("vals"); if (V && V.parentNode !== top) { var vc = V.cloneNode(true); vc.removeAttribute("id"); t.appendChild(vc); }
+    var vs = curVs(), rs = SUB() ? [] : ws.filter(function (q, k) { return k !== i; });   // (the system's other rows still being worked on)
+    if (rs.length) { var o = document.createElement("section"); o.className = "eqs orig"; o.style.setProperty("--nc", 2 * vs.length + 3); rs.forEach(function (q) { o.appendChild(mkRow(q, false, vs)); }); t.insertBefore(o, t.lastElementChild); }
+    t.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
+    t.querySelectorAll("section").forEach(function (e) { e.style.visibility = ""; e.style.display = e.children.length ? "" : "none"; });
+    c.appendChild(t); top.parentNode.insertBefore(c, top.nextSibling);
+  }
+  function sysCtxHide() { var c = $("sysCtx"); if (c) c.remove(); }
   function deSysBack() {   // the equation is solved: its value goes back to the system
     clearTimeout(DM4.t); handHide();
     var K = DE_SYS, so = eqSolution(EXP.orig.L, EXP.orig.R, EXP.orig.rel || "="), val = so && so.x;
-    DE_SYS = null; EXP = null; exHide(); document.body.classList.remove("solver", "svEx"); $("exNote").textContent = "";
+    DE_SYS = null; EXP = null; sysCtxHide(); exHide(); document.body.classList.remove("solver", "svEx"); $("exNote").textContent = "";
+    $("top").style.display = K.topD || ""; $("vals").style.display = K.valsD || "";   // (the system's equations and values come back)
     ws = K.ws; orig = K.orig; sys = K.sys; sysV = K.sysV; vals = K.vals; steps = K.steps; hist = K.hist; ops = K.ops; colMin = K.colMin; elimInfo = K.elimInfo; locked = false;
     var q = ws[K.i];
     if (K.sub) { if (q && val) ws[K.i] = { L: [T(mk(1), K.v)], R: [T(val)] }; $("wsEl").style.display = ""; subDone(K.i); }
@@ -3667,7 +3681,7 @@
     DE_WPSKIP = true; try { var st; while ((st = m3Step()) && (DE_WPT.test(st.type) || (st.type === "num" && /^c\d$/.test(st.id || "")))) m3Accept(st, st.type === "num" ? String(m3V(st.ans)) : ""); } finally { DE_WPSKIP = false; }   // (Calculate's typed arithmetic between them was asked by the Drag Equation)
     drawPlay(); pqPanel();
   }
-  function deCancel() { clearTimeout(DM4.t); handHide(); if (DE_WP) DE_WP.cls.forEach(function (c) { document.body.classList.add(c); }); DE_WP = null; DE_SYS = null; EXP = null; exHide(); $("exNote").textContent = ""; document.body.classList.remove("svEx"); }
+  function deCancel() { clearTimeout(DM4.t); handHide(); if (DE_WP) DE_WP.cls.forEach(function (c) { document.body.classList.add(c); }); DE_WP = null; DE_SYS = null; EXP = null; sysCtxHide(); exHide(); $("exNote").textContent = ""; document.body.classList.remove("svEx"); }
   function dePat(id, rows) {   // a bank question's own pattern string (step 7b): a problem for the main solver, or (rows) a system's row equations
     var d = AN_BANK[id]; if (!deOn() || !d || !d.pattern) return null;
     var t = dePattern(d.pattern), r = deParse(t, rows ? null : { main: true });
@@ -6065,7 +6079,7 @@
   function svOn() { return SV !== "x" && !!BUILT[act] && !!BUILT[act].solver; }
   function svTitle() { return !(EXP && !EXP.eq) ? "Solve for " + SV + (qMethod() ? " " + (Q_METHOD[qMethod()] || "by " + qMethod()) : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
-    var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = ".ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
+    var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = "#sysCtx,.ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
     function fixText(n) {
       if (!svOn()) return; var t = n.nodeValue; if (!t || t.indexOf("x") < 0) return; var e = n.parentElement; if (e && e.closest(skipSel)) return;
       var u = t.replace(RX, SV); if (u !== t) n.nodeValue = u;

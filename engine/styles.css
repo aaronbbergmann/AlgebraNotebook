@@ -996,3 +996,4 @@
   #fmBox .fmSlot.full,#fmKept .fmSlot.full{border:none;min-width:0;padding:0}
   #fmBox .fmBl{width:2.6em;font:inherit;font-size:.8em;text-align:center;border:2px solid var(--ink);border-radius:8px;padding:0 .2em;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text}
   #fmBox #fmF{width:13em;-webkit-user-select:text;user-select:text}
+  #sysCtx{pointer-events:none;margin-bottom:.6rem}   /* the rest of a system, kept on the screen while one of its equations is solved */
