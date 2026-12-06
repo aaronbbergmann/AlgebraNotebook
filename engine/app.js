@@ -16357,13 +16357,28 @@ var ESPIC = {
     if (key) rows = rows.slice().sort(function (p, q) { var x = key(p), y = key(q); return (typeof x === "string" ? x.localeCompare(y, undefined, { numeric: true }) : x < y ? -1 : x > y ? 1 : 0) * DS.d || p.n - q.n; });
     var hd = function (k, t, lbl) { return "<th style=\"padding:.3rem\"" + (DS.k === k ? " aria-sort=\"" + (DS.d > 0 ? "ascending" : "descending") + "\"" : "") + "><button type=\"button\" data-dsort=\"" + k + "\" aria-label=\"Sort by " + lbl + "\">" + t + " " + (DS.k === k ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>"; };
     var teach = !!(window.AN && AN.user && AN.user.teacher), aT = teach ? "<a href=\"" + pre + "teacher/build/\" data-nosort=\"1\" style=\"color:#2d70b3\">Assignment Builder</a>" : "Assignment";
-    h += "<table class=\"dashT\" style=\"width:100%;border-collapse:collapse\"><thead><tr style=\"text-align:left;color:#4B5563;font-size:.85rem\">" + hd("abbr", "Abbr.", "abbreviation") +
-      "<th style=\"padding:.3rem\">" + aT + " <button type=\"button\" data-dsort=\"name\" aria-label=\"Sort by assignment name\">" + (DS.k === "name" ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>" + hd("due", "Due", "due date") + hd("stars", "Stars", "stars") + hd("status", "Status", "status") + "</tr></thead><tbody>";
-    rows.forEach(function (r) {
-      var st = stOf(r);
-      h += "<tr style=\"border-top:1px solid #DDE1E7\"><td style=\"padding:.4rem .3rem;font-weight:700\"><a href=\"" + pre + (r.href || slugOf(r.id) + "/") + "\">" + r.id + "</a></td><td style=\"padding:.4rem .3rem\"><a href=\"" + pre + (r.href || slugOf(r.id) + "/") + "\" style=\"color:inherit\">" + r.title + "</a></td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + fmt(r.due) + "</td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + starTxt(r.s10) + (r.late && r.fin ? "L" : "") + "</td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + st + "</td></tr>";
-    });
-    h += "</tbody></table>";
+    var tbl = function (rs) {
+      var t = "<table class=\"dashT\" style=\"width:100%;border-collapse:collapse\"><thead><tr style=\"text-align:left;color:#4B5563;font-size:.85rem\">" + hd("abbr", "Abbr.", "abbreviation") +
+        "<th style=\"padding:.3rem\">" + aT + " <button type=\"button\" data-dsort=\"name\" aria-label=\"Sort by assignment name\">" + (DS.k === "name" ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>" + hd("due", "Due", "due date") + hd("stars", "Stars", "stars") + hd("status", "Status", "status") + "</tr></thead><tbody>";
+      rs.forEach(function (r) {
+        var st = stOf(r);
+        t += "<tr style=\"border-top:1px solid #DDE1E7\"><td style=\"padding:.4rem .3rem;font-weight:700\"><a href=\"" + pre + (r.href || slugOf(r.id) + "/") + "\">" + r.id + "</a></td><td style=\"padding:.4rem .3rem\"><a href=\"" + pre + (r.href || slugOf(r.id) + "/") + "\" style=\"color:inherit\">" + r.title + "</a></td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + fmt(r.due) + "</td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + starTxt(r.s10) + (r.late && r.fin ? "L" : "") + "</td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + st + "</td></tr>";
+      });
+      return t + "</tbody></table>";
+    };
+    if (rows.length <= 5) h += tbl(rows);
+    else {   // more than 5 assignments: an accordion. Recent = due in the last 2 weeks (or later) or the 6 most recent by due date, whichever is fewer
+      var byRec = rows.slice().sort(function (p, q) { var a = p.due == null ? -Infinity : p.due, b = q.due == null ? -Infinity : q.due; return b > a ? 1 : b < a ? -1 : p.n - q.n; });   // (newest due date first; no due date counts as old)
+      var cut = Date.now() - 14 * 864e5, n2 = byRec.filter(function (r) { return r.due != null && r.due >= cut; }).length, rec = {};
+      byRec.slice(0, Math.min(n2, 6)).forEach(function (r) { rec[r.n] = 1; });
+      [["ru", "Recent & Uncompleted", function (r) { return rec[r.n] && !r.fin; }], ["rc", "Recent & Completed", function (r) { return rec[r.n] && r.fin; }],
+       ["oc", "Old Completed", function (r) { return !rec[r.n] && r.fin; }], ["ou", "Old Uncompleted", function (r) { return !rec[r.n] && !r.fin; }]].forEach(function (g) {
+        var rs = rows.filter(g[2]); if (!rs.length) return;   // (a heading with no assignments is not shown)
+        var op = DASHOPEN[g[0]] != null ? DASHOPEN[g[0]] : g[0] === "ru";
+        h += "<details class=\"dashAcc\" data-acc=\"" + g[0] + "\"" + (op ? " open" : "") + " style=\"border-top:1px solid #DDE1E7;padding:.2rem 0\"><summary style=\"cursor:pointer;font-weight:700;padding:.5rem .2rem;font-size:1.05rem\">" + g[1] + " (" + rs.length + ")</summary>" + tbl(rs) + "</details>";
+      });
+    }
+    h += "<!--DASHEND-->";
     var sk = dashSkills(rows).filter(function (e) { return e.n; }), strong = sk.filter(function (e) { return e.p >= 80; }).sort(function (a, b) { return b.p - a.p; }).slice(0, 5), weak = sk.filter(function (e) { return e.p < 80; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 5);
     if (strong.length || weak.length) {
       h += "<div class=\"dashSk\" style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:1.2rem\">";
@@ -16371,13 +16386,15 @@ var ESPIC = {
       h += "<div><div style=\"font-weight:700;margin-bottom:.3rem\">Practice next</div>" + weak.map(function (e) { return "<div><a href=\"" + pre + "q/?id=" + encodeURIComponent(e.q) + "\">" + e.t + "</a> · " + starTxt(Math.floor(e.p / 2)) + "</div>"; }).join("") + "</div></div>";
     }
     var pgs = ACTS.filter(function (a) { return /^Play /.test(a[0]); });
-    h = h.replace("</tbody></table>", "</tbody></table><div class=\"dashPg\" style=\"margin-top:1rem\"><div style=\"font-weight:700;margin-bottom:.3rem\">Playgrounds</div>" + pgs.map(function (a) { return "<div><a href=\"" + pre + slugOf(a[0]) + "/\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</a></div>"; }).join("") + "</div>");
+    h = h.replace("<!--DASHEND-->", "<div class=\"dashPg\" style=\"margin-top:1rem\"><div style=\"font-weight:700;margin-bottom:.3rem\">Playgrounds</div>" + pgs.map(function (a) { return "<div><a href=\"" + pre + slugOf(a[0]) + "/\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</a></div>"; }).join("") + "</div>");
     W.innerHTML = h + "<div style=\"margin-top:1.2rem;font-size:.9rem\"><a href=\"" + pre + "q/\">Practice any question in the bank</a></div></div>";
     DASHD = D;
   }
   window.addEventListener("an:due", function (e) { dashRender(e.detail); });
   // the dashboard's columns sort (Abbr., Assignment, Due, Stars, Status); the choice is remembered
-  var DASHD = null, DASHSORT = (function () { try { return JSON.parse(localStorage.getItem("an.dashSort") || "null") || { k: "", d: 1 }; } catch (e) { return { k: "", d: 1 }; } })();
+  var DASHOPEN = {};   // (which accordion headings the student opened or closed on this visit, kept across re-renders such as sorting)
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.getAttribute && d.getAttribute("data-acc")) DASHOPEN[d.getAttribute("data-acc")] = d.open; }, true);
+  var DASHD = null, DASHSORT =(function () { try { return JSON.parse(localStorage.getItem("an.dashSort") || "null") || { k: "", d: 1 }; } catch (e) { return { k: "", d: 1 }; } })();
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-dsort]"); if (!b || !welcome) return;
     var k = b.getAttribute("data-dsort"); DASHSORT = DASHSORT.k === k ? { k: k, d: -DASHSORT.d } : { k: k, d: k === "stars" ? -1 : 1 };
