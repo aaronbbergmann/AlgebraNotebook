@@ -6015,7 +6015,7 @@
   function sgShow(kind) {   // the problem is finished: the button appears (grey: the graph is not shown yet)
     sgHide(); if (SIM || DE_SYS || DE_WP || !BUILT[act]) return;
     var sp = sgSpec(kind); if (!sp) return;
-    SG.spec = sp; SG.on = false; var b = $("sgBtn"); b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); $("sgCalc").hidden = true; $("sgBox").hidden = false;
+    SG.spec = sp; SG.on = false; var b = $("sgBtn"); b.textContent = sp.ex ? "Expressions Graphed" : "Solution Graphed"; b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); $("sgCalc").hidden = true; $("sgBox").hidden = false;
   }
   function sgPane() {   // the one-variable pane (Play Solve's first demo, ax = b): its equation as the Drag Equation reads it, with the value found
     if (EXP || !BUILT[act] || !BUILT[act].solver || lesson !== 1 || orig.length !== 1 || DE_SYS || DE_WP) return; sgHide();
@@ -6023,7 +6023,7 @@
     var dr = deParse(deText(null, orig), { main: true }), E = dr && dr.exp; if (!E || !E.eq || (E.rel || "=") !== "=") return;
     var L = sgParse(exSay(E.L)), R = sgParse(exSay(E.R)); if (!L || !R) return;
     var v = q.n / q.d, xt = sgNum(v); if (Math.abs(L.f(v) - R.f(v)) > 1e-6 * Math.max(1, Math.abs(L.f(v)))) return;
-    SG.spec = { ex: false, A: L, B: R, pts: [[v, L.f(v), { v: v, tex: xt.tex, say: xt.say }]] }; $("sgBox").hidden = false;
+    SG.spec = { ex: false, A: L, B: R, pts: [[v, L.f(v), { v: v, tex: xt.tex, say: xt.say }]] }; $("sgBtn").textContent = "Solution Graphed"; $("sgBox").hidden = false;
   }
   function sgHide() { var x = $("sgBox"); if (!x) return; x.hidden = true; SG.on = false; SG.spec = null; var b = $("sgBtn"); b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); $("sgCalc").hidden = true; }
   function sgToggle() {
