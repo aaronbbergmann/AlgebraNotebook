@@ -131,6 +131,10 @@
         var ORD = ORDER.map(function (a) { return ASG["A:P-" + a] ? "A:P-" + a : a; });   // (a converted activity keeps its place in the order)
         acts = ORD.filter(function (a) { return seen[a]; }).concat(Object.keys(seen).filter(function (a) { return ORDER.indexOf(a) < 0 && !isA(a); }).sort())
           .concat(Object.keys(seen).filter(function (a) { return isA(a) && ORD.indexOf(a) < 0; }).sort(function (x, y) { return aT(y) < aT(x) ? -1 : aT(y) > aT(x) ? 1 : 0; }));   // (assignments last, newest first)
+        // only the assignments this teacher authored: an assignment by its author (a copy from a co-teacher keeps theirs); an assignment of another
+        // teacher's that a student worked on is not listed; the old activities (not yet assignments) are Aaron Bergmann's, like everything made before authors
+        var FIRST = "abergmann@sch.org", authorOf = function (a) { return isA(a) ? (ASG[a] ? String((ASG[a].author || {}).e || FIRST).toLowerCase() : "") : FIRST; };
+        acts = acts.filter(function (a) { return authorOf(a) === me; });
         draw();
       });
     }).catch(function (e) { msg(e.message || "Could not load the class."); });
