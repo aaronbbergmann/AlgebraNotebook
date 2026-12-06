@@ -145,6 +145,15 @@
   .nlBox .nlTk{stroke:#000;stroke-width:1.5}
   .nlBox .nlSh{stroke:#000;stroke-width:7;stroke-linecap:butt;fill:none}
   .nlBox .nlAr{fill:#000}
+  /* Solution Graphed: grey until clicked, plum red while the Desmos graph shows */
+  .sgBox{display:flex;flex-direction:column;align-items:center;gap:.6rem;margin:.8rem auto 0;width:640px;max-width:100%}
+  .sgBox[hidden]{display:none}
+  #sgBtn{background:#e3e3e3;border-color:#bdbdbd;color:#444;font-weight:600}
+  #sgBtn:hover{background:#d6d6d6}
+  #sgBtn.on{background:#8E2465;border-color:#8E2465;color:#fff}
+  #sgBtn.on:hover{background:#6E1A4E;border-color:#6E1A4E}
+  .sgCalc{width:100%;height:420px;border:1px solid #ccc;border-radius:.4em;overflow:hidden;background:#fff}
+  .sgCalc[hidden]{display:none}
   .nlBox .nlDot{stroke:#000;stroke-width:3}
   #wsEl.nlGone{display:none!important}
   .nlBox .nlLbs{position:relative;height:2.2em}.nlBox .nlTop{height:3em;margin-bottom:-.35em}.nlBox .nlTop .nlLb{top:auto;bottom:0}.nlBox .nlB{font-weight:700}

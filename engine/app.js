@@ -1096,6 +1096,7 @@
   function exEnd() {
     locked = true; exRender(); closeAsk(false);
     workAns(exSay(EXP.items));
+    if (!EXONE) sgShow("one");
     if (EXONE) { exOneEnd(); return; }   // (Demo next step reached the end: no credit, and the work goes back)
     if (mode === "solo") { var m = $("exMsg"); m.className = "ok"; m.textContent = cheer(); } else note((EXP.fac || (EXP.grp && exProd(EXP.items)) ? "Fully factored: " : "Fully simplified: ") + exSay(EXP.items) + ".");
     if (mode === "demo") { handHide(); onSolved(); DM4.run = DM4.paused = false; dmUI("idle"); dmCap(EXP.fac || (EXP.grp && exProd(EXP.items)) ? "Fully factored!" : "Fully simplified!"); solverFinish(); }
@@ -1275,11 +1276,12 @@
   function exUndo() {
     if (FM && !FM.done) { fmHide(); return; }   // Undo first closes the formula
     if (!hist.length) return;
-    distHide(); if (EXP.eq) { eqUndo(); return; } EXP.items = JSON.parse(hist.pop()); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false);
+    sgHide(); distHide(); if (EXP.eq) { eqUndo(); return; } EXP.items = JSON.parse(hist.pop()); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false);
     clearLog(); exRender(); updUndo();
   }
   function exHide() { $("exBox").hidden = true; $("wsEl").style.display = ""; }
   function exBegin() {
+    sgHide();
     document.body.classList.remove("swErr"); var sg = $("exSoloGo"); if (sg) { sg.textContent = svWr() ? "Submit" : "Check"; sg.classList.toggle("next", svWr()); }   // (a Progress exercise's Write: a plum-red Submit)
     if (svWr()) { up = null; $("next").hidden = true; $("exMsg").className = ""; $("exMsg").textContent = ""; }
     $("exNote").textContent = "";   // (a new problem: no message below the equation)   // (a new problem: no Try Another or Next until it is answered)
@@ -3266,7 +3268,7 @@
       var cur = { L: EXP.L, R: EXP.R }; tidy(cur); EXP.L = cur.L; EXP.R = cur.R; if (EXP.zp) { EXP.zp.eqs.forEach(function (e) { if (!e.rel || e.rel === "=") tidy(e); }); EXP.zp.eqs[EXP.zp.act] = { L: EXP.L, R: EXP.R, rel: "=" }; }
     }
     if (SIM) { SIM.done = true; eqRender(); return; }
-    locked = true; eqRender(); closeAsk(false); nlEq(kind);
+    locked = true; eqRender(); closeAsk(false); nlEq(kind); sgShow(kind);
     var iq = eqIneq(), txt = kind === "one" ? "Solved: " + (EXP.zp ? zpSay() : exSay(EXP.L) + " " + (EXP.rel || "=") + " " + (EXP.lit ? litSay(EXP.R) : exSay(EXP.R))) + "." : kind === "none" ? (iq ? "No solution: the inequality is never true." : EXP.negSq ? "No real solution: no number squares to a negative number." : EXP.av ? "No solution: an absolute value is a distance from 0, so it can never be negative." : "No solution: the two sides can never be equal.") : (iq ? "Every number is a solution: the inequality is always true." : "Infinitely many solutions: the two sides are always equal.");
     workAns(txt.replace(/^Solved: /, "").replace(/\.$/, ""));
     if (mode === "solo") { var m = $("exMsg"); m.className = "ok"; m.textContent = cheer(); } else note(txt);
@@ -5892,7 +5894,7 @@
     dnTake(); pgOne = {}; pgDemo();
   }
   // ---- Play Solve: a solved inequality is graphed on a number line: an open dot for < or > (the boundary is not a solution), a closed dot for \u2264 or \u2265 (it is), and the solutions shaded ----
-  function nlHide() { var b = $("nlBox"); $("wsEl").classList.remove("nlGone"); if (b && !b.hidden) { b.hidden = true; b.innerHTML = ""; } }
+  function nlHide() { sgHide(); var b = $("nlBox"); $("wsEl").classList.remove("nlGone"); if (b && !b.hidden) { b.hidden = true; b.innerHTML = ""; } }
   function nlShow(kind, bv, rel) {   // kind "one": x rel bv (bv a fraction); "inf": every number; "none": no number
     if (kind !== "one") { nlDraw([], kind === "inf" ? "all" : "none", kind === "inf" ? "Every number is a solution." : "No number is a solution."); return; }
     var left = rel === "<" || rel === "≤", strict = rel === "<" || rel === ">";
@@ -5945,9 +5947,114 @@
     var L = EXP.L, R = EXP.R, rel = EXP.rel || "=", isV = function (a) { return a.length === 1 && a[0].k === "x"; }, isC = function (a) { return a.length === 1 && a[0].k === "c"; };
     if (isV(L) && isC(R)) nlShow("one", R[0].n, rel); else if (isV(R) && isC(L)) nlShow("one", L[0].n, relRev(rel));
   }
+  // ---- "Solution Graphed": once a Drag Equation equation is solved, a Show/Hide button (grey, plum red when on) graphs y = left side and y = right side in Desmos,
+  // with the solution(s) as point(s) where they meet. A simplified or factored expression graphs y = the beginning and y = the end (the end dotted): they coincide.
+  // Systems keep their own 2D/3D graphs and inequalities keep their number lines (no button for them).
+  var SG = { on: false, calc: null, spec: null };
+  function sgParse(txt) {   // exSay's plain text -> { tex, f } (LaTeX for Desmos, a JS function of x), or null when it cannot be graphed (±, letters other than the variable)
+    var s = String(txt).replace(/−/g, "-").replace(/·|⋅/g, "*").replace(/\s+/g, ""), i = 0, abs = 0, vars = {};
+    if (!s || /[±]/.test(s)) return null;
+    function pk() { return s[i]; }
+    function num() { var m = /^\d+(?:\.\d+)?/.exec(s.slice(i)); if (!m) return null; i += m[0].length; var v = parseFloat(m[0]); return { t: m[0], f: function () { return v; }, k: "n" }; }
+    function atom() {
+      var c = pk(); if (c == null) throw 0;
+      if (/\d/.test(c)) return num();
+      if (/[a-z]/i.test(c)) { i++; vars[c] = 1; return { t: "x", f: function (x) { return x; }, k: "v" }; }
+      if (c === "(") { i++; var a = expr(); if (pk() !== ")") throw 0; i++; return { t: "\\left(" + a.t + "\\right)", f: a.f, k: "p" }; }
+      if (c === "|") { i++; abs++; var b = expr(); abs--; if (pk() !== "|") throw 0; i++; return { t: "\\left|" + b.t + "\\right|", f: function (x) { return Math.abs(b.f(x)); }, k: "p" }; }
+      if (c === "√") { i++; var r = pow(); return { t: "\\sqrt{" + r.t + "}", f: function (x) { return Math.sqrt(r.f(x)); }, k: "r" }; }
+      throw 0;
+    }
+    function nd(t, f, k) { return { t: t, f: f, k: k }; }   // (each node keeps its own parts: no shared loop variables in the closures)
+    function mulN(A, B, tx) { return nd(tx, function (x) { return A.f(x) * B.f(x); }, "m"); }
+    function divN(A, B) { return nd("\\frac{" + A.t + "}{" + B.t + "}", function (x) { return A.f(x) / B.f(x); }, "m"); }
+    function addN(A, B, op) { return nd(A.t + op + B.t, op === "+" ? function (x) { return A.f(x) + B.f(x); } : function (x) { return A.f(x) - B.f(x); }, "s"); }
+    function negN(A) { return nd("-" + A.t, function (x) { return -A.f(x); }, "s"); }
+    function powN(A, E) { return nd("{" + A.t + "}^{" + E.t + "}", function (x) { return Math.pow(A.f(x), E.f(x)); }, "w"); }
+    function pow() { var a = atom(); if (pk() === "^") { i++; return powN(a, atom()); } return a; }
+    function term() {
+      var a = pow();
+      for (;;) {
+        var c = pk();
+        if (c === "*") { i++; var b = pow(); a = mulN(a, b, a.t + "\\cdot " + b.t); continue; }
+        if (c === "/") { i++; a = divN(a, pow()); continue; }
+        if (c != null && (/[a-z(\u221a\d]/i.test(c) || (c === "|" && !abs))) { var e2 = pow(); a = mulN(a, e2, a.t + (e2.k === "n" ? "\\cdot " : "") + e2.t); continue; }
+        return a;
+      }
+    }
+    function expr() {
+      var neg = false; if (pk() === "-") { neg = true; i++; } else if (pk() === "+") i++;
+      var a = term(); if (neg) a = negN(a);
+      while (pk() === "+" || pk() === "-") { var op = s[i++]; a = addN(a, term(), op); }
+      return a;
+    }
+    try { var r = expr(); if (i !== s.length || Object.keys(vars).length > 1) return null; return { tex: r.t, f: r.f }; } catch (e) { return null; }
+  }
+  function sgNum(v) {   // a coordinate as LaTeX and as text: whole numbers, fractions with small denominators, otherwise 3 decimal places
+    if (Math.abs(v - Math.round(v)) < 1e-9) { var n = Math.round(v); return { tex: String(n), say: String(n) }; }
+    for (var d = 2; d <= 12; d++) { var p = v * d; if (Math.abs(p - Math.round(p)) < 1e-9) { var q = Math.round(p); return { tex: (q < 0 ? "-" : "") + "\\frac{" + Math.abs(q) + "}{" + d + "}", say: q + "/" + d }; } }
+    var r = Math.round(v * 1000) / 1000; return { tex: String(r), say: "≈ " + r };
+  }
+  function sgSpec(kind) {   // what to graph for the problem just finished, or null
+    if (!EXP || !EXP.orig || EXP.lit || (EXP.eq && (eqIneq() || EXP.cmp || EXP.orig.cmp || EXP.orig.qf))) return null;
+    if (!EXP.eq) {   // an expression: the beginning and the end coincide
+      var b = sgParse(exSay(EXP.orig)), e = sgParse(exSay(EXP.items)); if (!b || !e) return null;
+      return { ex: true, A: b, B: e };
+    }
+    var L = sgParse(exSay(EXP.orig.L)), R = sgParse(exSay(EXP.orig.R)); if (!L || !R) return null;
+    var rows = EXP.zp ? EXP.zp.eqs : [{ L: EXP.L, R: EXP.R }], xs = [];
+    if (kind === "one") rows.forEach(function (r) {
+      [[r.L, r.R], [r.R, r.L]].forEach(function (p) {
+        if (p[0].length !== 1 || p[0][0].k !== "x" || (p[0][0].v || "x") !== "x" || !same(p[0][0].n, mk(1))) return;
+        var say = exSay(p[1]), o = sgParse(say); if (!o) return; var v = o.f(0); if (!isFinite(v)) return;
+        if (Math.abs(L.f(v) - R.f(v)) < 1e-6 * Math.max(1, Math.abs(L.f(v))) && !xs.some(function (w) { return w.v === v || Math.abs(w.v - v) < 1e-9; })) xs.push({ v: v, tex: o.tex, say: say });
+      });
+    });
+    return { ex: false, A: L, B: R, inf: kind === "inf", pts: xs.map(function (x) { return [x.v, L.f(x.v), x]; }) };
+  }
+  function sgShow(kind) {   // the problem is finished: the button appears (grey: the graph is not shown yet)
+    sgHide(); if (SIM || DE_SYS || DE_WP || !BUILT[act]) return;
+    var sp = sgSpec(kind); if (!sp) return;
+    SG.spec = sp; SG.on = false; var b = $("sgBtn"); b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); $("sgCalc").hidden = true; $("sgBox").hidden = false;
+  }
+  function sgPane() {   // the one-variable pane (Play Solve's first demo, ax = b): its equation as the Drag Equation reads it, with the value found
+    if (EXP || !BUILT[act] || !BUILT[act].solver || lesson !== 1 || orig.length !== 1 || DE_SYS || DE_WP) return; sgHide();
+    var n = allV()[0], q = vals[n]; if (!q || valRel(n) !== "=") return;
+    var dr = deParse(deText(null, orig), { main: true }), E = dr && dr.exp; if (!E || !E.eq || (E.rel || "=") !== "=") return;
+    var L = sgParse(exSay(E.L)), R = sgParse(exSay(E.R)); if (!L || !R) return;
+    var v = q.n / q.d, xt = sgNum(v); if (Math.abs(L.f(v) - R.f(v)) > 1e-6 * Math.max(1, Math.abs(L.f(v)))) return;
+    SG.spec = { ex: false, A: L, B: R, pts: [[v, L.f(v), { v: v, tex: xt.tex, say: xt.say }]] }; $("sgBox").hidden = false;
+  }
+  function sgHide() { var x = $("sgBox"); if (!x) return; x.hidden = true; SG.on = false; SG.spec = null; var b = $("sgBtn"); b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); $("sgCalc").hidden = true; }
+  function sgToggle() {
+    if (!SG.spec) return; SG.on = !SG.on; var b = $("sgBtn"); b.classList.toggle("on", SG.on); b.setAttribute("aria-pressed", SG.on ? "true" : "false");
+    $("sgCalc").hidden = !SG.on; if (SG.on) sgLoad(sgDraw);
+  }
+  (function () { var b = document.getElementById("sgBtn"); if (b) b.addEventListener("click", function () { sgToggle(); }); })();
+  function sgLoad(done) {   // the Desmos API (the same script the Desmos exercises load; once on the page it is shared)
+    if (window.Desmos) { done(); return; }
+    var ex = document.querySelector("script[src*='desmos.com/api']");
+    if (!ex) { ex = document.createElement("script"); ex.src = "https://www.desmos.com/api/v1.11/calculator.js?apiKey=" + DESMOS_KEY; ex.async = true; document.head.appendChild(ex); }
+    var n = 0; (function wait() { if (window.Desmos) { done(); return; } if (++n > 150) { $("sgCalc").textContent = "Desmos could not load here."; return; } setTimeout(wait, 100); })();
+  }
+  function sgDraw() {
+    var sp = SG.spec; if (!sp || !SG.on) return;
+    try {
+      if (!SG.calc) SG.calc = Desmos.GraphingCalculator($("sgCalc"), { keypad: false, expressions: true, settingsMenu: false, expressionsTopbar: false, zoomButtons: true, border: false, images: false, folders: false, notes: false, sliders: false, lockViewport: false });
+      var C = SG.calc; C.setBlank();
+      C.setExpression({ id: "a", latex: "y=" + sp.A.tex, color: Desmos.Colors.BLUE, lineWidth: 3 });
+      C.setExpression({ id: "b", latex: "y=" + sp.B.tex, color: sp.ex ? Desmos.Colors.RED : Desmos.Colors.PURPLE, lineWidth: sp.ex || sp.inf ? 5 : 3, lineStyle: sp.ex || sp.inf ? Desmos.Styles.DOTTED : Desmos.Styles.SOLID });
+      var xs = [0], ys = [0];
+      (sp.pts || []).forEach(function (p, k) { var X = sgNum(p[0]), Y = sgNum(p[1]); if (/\u221a/.test(p[2].say)) { X = { tex: p[2].tex, say: p[2].say.replace(/\s+/g, "") }; if (/\u2248/.test(Y.say)) Y = { tex: sp.A.tex.replace(/x/g, "\\left(" + p[2].tex + "\\right)"), say: Y.say };  }   /* (an answer with a square root: the exact value, which Desmos works out) */ xs.push(p[0]); ys.push(p[1]); C.setExpression({ id: "p" + k, latex: "\\left(" + X.tex + "," + Y.tex + "\\right)", color: Desmos.Colors.BLACK, pointSize: 14, showLabel: true, label: "(" + X.say + ", " + Y.say + ")" }); });
+      if (!sp.ex && !(sp.pts || []).length) { var y0 = sp.A.f(0); if (isFinite(y0)) ys.push(y0); }
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y_0 = Math.min.apply(null, ys), y_1 = Math.max.apply(null, ys);
+      var span = Math.max(20, (x1 - x0) * 1.6, (y_1 - y_0) * 1.6), cx = (x0 + x1) / 2, cy = (y_0 + y_1) / 2, W = $("sgCalc").clientWidth || 600, H = $("sgCalc").clientHeight || 400, k = H / W;
+      C.setMathBounds({ left: cx - span / 2, right: cx + span / 2, bottom: cy - span * k / 2, top: cy + span * k / 2 });
+    } catch (e) { $("sgCalc").textContent = "Desmos could not draw this graph."; }
+  }
   function onSolved() {
     if (DNX) return;
-    nlPane();
+    nlPane(); sgPane();
     if (d3On()) { d3Show(); if (mode === "demo" && lesson === 2) d2Demo(); }   // 2×2, Substitution and 3×3: the solved system, graphed (lines in 2D, planes in 3D)
     tally(); nxShow(); if (mode !== "demo" && !BUILT[act].solver) $("next").focus();   // (in Play Solve Next changes the mode, so Enter on the last answer must not land on it)
   }
