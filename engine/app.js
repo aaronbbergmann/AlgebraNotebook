@@ -10825,7 +10825,10 @@ var ESPIC = {
     var here = soon || rev || view || act; if (fixedAct) document.title = fullTitle(here) + " | AlgebraNotebook"; $("actBtn").setAttribute("aria-label", "Activity: " + fullTitle(here));
     var pg = ACTS.filter(function (a) { return /^Play /.test(a[0]); }), curA = rev && BUILT[rev] && BUILT[rev].asg, rows = [];   // the playgrounds, then the assignments (the activities are not listed)
     try { rows = dashRows(JSON.parse(localStorage.getItem("an:due") || "{}")).filter(function (r) { return r.href; }); } catch (e) { }
-    $("actList").innerHTML = "<li class=\"hd\" role=\"presentation\">Playgrounds</li>" + pg.map(function (a) {
+    // the pages first: Home (everyone), then a teacher's Class Progress and Assignment Builder (their links next to the name are folded in here)
+    var teach = false; try { teach = !!(window.AN && AN.user && AN.user.teacher); } catch (e) { }
+    var nav = [["", "Home"]].concat(teach ? [["teacher/", "Class Progress"], ["teacher/build/", "Assignment Builder"]] : []);
+    $("actList").innerHTML = nav.map(function (n) { return "<li role=\"option\" class=\"nav\" data-href=\"" + (rootPre() + n[0] || "./") + "\" tabindex=\"-1\" aria-selected=\"false\">" + n[1] + "</li>"; }).join("") + "<li class=\"hd\" role=\"presentation\">Playgrounds</li>" + pg.map(function (a) {
       var sel = (!welcome || !!soon) && a[0] === here;
       return "<li role=\"option\" data-id=\"" + a[0] + "\" tabindex=\"-1\" aria-selected=\"" + sel + "\" class=\"" + (sel ? "sel" : "") + "\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</li>";
     }).join("") + (rows.length ? "<li class=\"hd\" role=\"presentation\">Assignments</li>" + rows.map(function (r) {

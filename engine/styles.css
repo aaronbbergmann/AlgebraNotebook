@@ -347,6 +347,8 @@
   .actList li{padding:.5em .8em;border-radius:9px;cursor:pointer;white-space:nowrap}
   .actList li.sel{font-weight:700;background:color-mix(in srgb,var(--plus) 18%,transparent)}
   .actList li:not(.soon):hover,.actList li:not(.soon):focus{background:color-mix(in srgb,var(--plus) 28%,transparent);outline:none}
+  .actList li.nav{font-weight:600}.actList li.nav+li.hd{margin-top:.3rem;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding-top:.6em;border-radius:0}
+  body:not(.wel) #anChip a.anT{display:none}
   .actList li.soon{cursor:default;opacity:.45;text-decoration:line-through}
   .actList li.hd{cursor:default;padding:.5em .8em .15em;font-size:.8em;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.65}.actList li.hd:hover{background:none}
   body.wel .ctl-sel .act{display:none!important}
