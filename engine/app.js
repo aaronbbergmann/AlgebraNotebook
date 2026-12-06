@@ -16403,17 +16403,38 @@ var ESPIC = {
     var DS = DASHSORT, key = { abbr: function (r) { return String(r.id).toLowerCase(); }, name: function (r) { return String(r.title).toLowerCase(); }, due: function (r) { return r.due == null ? Infinity : r.due; }, stars: function (r) { return r.s10; }, status: function (r) { return ["Late", "Not started", "In progress", "Done, late", "Done"].indexOf(stOf(r)); } }[DS.k];
     if (key) rows = rows.slice().sort(function (p, q) { var x = key(p), y = key(q); return (typeof x === "string" ? x.localeCompare(y, undefined, { numeric: true }) : x < y ? -1 : x > y ? 1 : 0) * DS.d || p.n - q.n; });
     var hd = function (k, t, lbl) { return "<th style=\"padding:.3rem\"" + (DS.k === k ? " aria-sort=\"" + (DS.d > 0 ? "ascending" : "descending") + "\"" : "") + "><button type=\"button\" data-dsort=\"" + k + "\" aria-label=\"Sort by " + lbl + "\">" + t + " " + (DS.k === k ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>"; };
-    var teach = !!(window.AN && AN.user && AN.user.teacher), aT = teach ? "<a href=\"" + pre + "teacher/build/\" data-nosort=\"1\" style=\"color:#2d70b3\">Assignment Builder</a>" : "Assignment";
-    var tbl = function (rs) {
+    var teach = !!(window.AN && AN.user && AN.user.teacher); if (teach) tdashLoad(); var aT = teach ? "<a href=\"" + pre + "teacher/build/\" data-nosort=\"1\" style=\"color:#2d70b3\">Assignment Builder</a>" : "Assignment";
+    var tbl = function (rs, tq) {
       var t = "<table class=\"dashT\" style=\"width:100%;border-collapse:collapse\"><thead><tr style=\"text-align:left;color:#4B5563;font-size:.85rem\">" + hd("abbr", "Abbr.", "abbreviation") +
-        "<th style=\"padding:.3rem\">" + aT + " <button type=\"button\" data-dsort=\"name\" aria-label=\"Sort by assignment name\">" + (DS.k === "name" ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>" + hd("due", "Due", "due date") + hd("stars", "Stars", "stars") + hd("status", "Status", "status") + "</tr></thead><tbody>";
+        "<th style=\"padding:.3rem\">" + aT + " <button type=\"button\" data-dsort=\"name\" aria-label=\"Sort by assignment name\">" + (DS.k === "name" ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>" + hd("due", "Due", "due date") + (tq ? "<th style=\"padding:.3rem\">Questions</th>" : hd("stars", "Stars", "stars") + hd("status", "Status", "status")) + "</tr></thead><tbody>";
       rs.forEach(function (r) {
         var st = stOf(r);
+        if (tq) { t += "<tr style=\"border-top:1px solid #DDE1E7\"><td style=\"padding:.4rem .3rem;font-weight:700\"><a href=\"" + pre + r.href + "\">" + r.id + "</a></td><td style=\"padding:.4rem .3rem\"><a href=\"" + pre + r.href + "\" style=\"color:inherit\">" + r.title + "</a></td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + fmt(r.due) + "</td><td style=\"padding:.4rem .3rem\">" + r.tq + "</td></tr>"; return; }
         t += "<tr style=\"border-top:1px solid #DDE1E7\"><td style=\"padding:.4rem .3rem;font-weight:700\"><a href=\"" + pre + (r.href || slugOf(r.id) + "/") + "\">" + r.id + "</a></td><td style=\"padding:.4rem .3rem\"><a href=\"" + pre + (r.href || slugOf(r.id) + "/") + "\" style=\"color:inherit\">" + r.title + "</a></td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + fmt(r.due) + "</td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + starTxt(r.s10) + (r.late && r.fin ? "L" : "") + "</td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + st + "</td></tr>";
       });
       return t + "</tbody></table>";
     };
-    if (rows.length <= 5) h += tbl(rows);
+    var accH = function (k, title, rs, open0) { var op = DASHOPEN[k] != null ? DASHOPEN[k] : open0; return "<details class=\"dashAcc\" data-acc=\"" + k.replace(/"/g, "&quot;") + "\"" + (op ? " open" : "") + " style=\"border-top:1px solid #DDE1E7;padding:.2rem 0\"><summary style=\"cursor:pointer;font-weight:700;padding:.5rem .2rem;font-size:1.05rem\">" + title + "</summary>" + tbl(rs, rs.length && rs[0].tq != null) + "</details>"; };
+    if (teach && TDASH.data) {   // a teacher's home page: My Recent Assignments for each class, My Old Assignments, then each other teacher's assignments (accordion)
+      var TD = TDASH.data, esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); };
+      var tRow = function (a, dv, i) { return { id: esc(a.abbr), title: esc(a.title) + (a.hidden ? " <span style=\"color:#6B7280\">(hidden)</span>" : ""), href: "a/?id=" + encodeURIComponent(a.id), s10: 0, due: dueT(dv), fin: false, late: false, started: false, n: i, tq: (a.items || []).length }; };
+      var srt = function (rs) { return key ? rs.slice().sort(function (p, q) { var x = key(p), y = key(q); return (typeof x === "string" ? x.localeCompare(y, undefined, { numeric: true }) : x < y ? -1 : x > y ? 1 : 0) * DS.d || p.n - q.n; }) : rs; };
+      var anyDue = function (a) { return Object.keys(a.due || {}).filter(function (k) { return k !== "mine" && a.due[k]; }).map(function (k) { return a.due[k]; }).sort()[0] || ""; };
+      var mine = TD.mine || [], isOld = {}, firstOpen = true;
+      mine.forEach(function (a, i) { isOld[i] = true; });
+      (TD.classes || []).forEach(function (c) {   // (recent within each class: due in the last 2 weeks or later, or the class's 6 most recent by due date, whichever is fewer)
+        var L = []; mine.forEach(function (a, i) { if ((a.classes || []).indexOf(c.id) >= 0) L.push(tRow(a, (a.due || {})[c.id] || (a.due || {}).all, i)); });
+        var byRec = L.filter(function (r) { return r.due != null; }).sort(function (p, q) { return q.due - p.due || p.n - q.n; }), n2 = byRec.filter(function (r) { return r.due >= Date.now() - 14 * 864e5; }).length, R = byRec.slice(0, Math.min(n2, 6));
+        R.forEach(function (r) { isOld[r.n] = false; });
+        if (R.length) { h += accH("c:" + c.id, "My Recent Assignments (" + esc(c.name) + " · " + R.length + ")", srt(R), firstOpen); firstOpen = false; }
+      });
+      var O = []; mine.forEach(function (a, i) { if (isOld[i]) O.push(tRow(a, anyDue(a), i)); });
+      if (O.length) h += accH("old", "My Old Assignments", srt(O), false);
+      (TD.others || []).forEach(function (t) { var L = (t.assignments || []).map(function (a, i) { return tRow(a, anyDue(a), i); }); if (L.length) h += accH("t:" + t.email, esc(t.name) + "’s Assignments", srt(L), false); });
+      if (!mine.length && !(TD.others || []).some(function (t) { return (t.assignments || []).length; })) h += "<div style=\"color:#4B5563;padding:.6rem 0\">No assignments yet.</div>";
+    }
+    else if (teach && TDASH.loading) h += "<div style=\"color:#4B5563;padding:.6rem 0\">Loading assignments…</div>";
+    else if (rows.length <= 5) h += tbl(rows);
     else {   // more than 5 assignments: an accordion. Recent = due in the last 2 weeks (or later) or the 6 most recent by due date, whichever is fewer
       var byRec = rows.slice().sort(function (p, q) { var a = p.due == null ? -Infinity : p.due, b = q.due == null ? -Infinity : q.due; return b > a ? 1 : b < a ? -1 : p.n - q.n; });   // (newest due date first; no due date counts as old)
       var cut = Date.now() - 14 * 864e5, n2 = byRec.filter(function (r) { return r.due != null && r.due >= cut; }).length, rec = {};
@@ -16421,8 +16442,7 @@ var ESPIC = {
       [["ru", "Recent & Uncompleted", function (r) { return rec[r.n] && !r.fin; }], ["rc", "Recent & Completed", function (r) { return rec[r.n] && r.fin; }],
        ["oc", "Old Completed", function (r) { return !rec[r.n] && r.fin; }], ["ou", "Old Uncompleted", function (r) { return !rec[r.n] && !r.fin; }]].forEach(function (g) {
         var rs = rows.filter(g[2]); if (!rs.length) return;   // (a heading with no assignments is not shown)
-        var op = DASHOPEN[g[0]] != null ? DASHOPEN[g[0]] : g[0] === "ru";
-        h += "<details class=\"dashAcc\" data-acc=\"" + g[0] + "\"" + (op ? " open" : "") + " style=\"border-top:1px solid #DDE1E7;padding:.2rem 0\"><summary style=\"cursor:pointer;font-weight:700;padding:.5rem .2rem;font-size:1.05rem\">" + g[1] + " (" + rs.length + ")</summary>" + tbl(rs) + "</details>";
+        h += accH(g[0], g[1] + " (" + rs.length + ")", rs, g[0] === "ru");
       });
     }
     h += "<!--DASHEND-->";
@@ -16439,6 +16459,14 @@ var ESPIC = {
   }
   window.addEventListener("an:due", function (e) { dashRender(e.detail); });
   // the dashboard's columns sort (Abbr., Assignment, Due, Stars, Status); the choice is remembered
+  var TDASH = { data: null, loading: false };   // (a teacher's home page: their assignments, their classes and the other teachers' assignments, from the server)
+  function tdashLoad() {
+    if (TDASH.data || TDASH.loading || TDASH.failed || !(window.AN && AN.api && AN.user && AN.user.teacher)) return; TDASH.loading = true;
+    var j = function (r) { return r && r.json ? r.json() : r; };
+    Promise.all([AN.api("listAssignments").then(j), AN.api("classes").then(j), AN.api("othersAssignments").then(j).catch(function () { return {}; })]).then(function (R) {
+      TDASH.data = { mine: (R[0] && R[0].assignments) || [], classes: (R[1] && R[1].classes) || [], others: (R[2] && R[2].teachers) || [] }; TDASH.loading = false; dashRender(DASHD || {});
+    }).catch(function () { TDASH.loading = false; TDASH.failed = true; dashRender(DASHD || {}); });   // (if it fails, the student table stays)
+  }
   var DASHOPEN = {};   // (which accordion headings the student opened or closed on this visit, kept across re-renders such as sorting)
   document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.getAttribute && d.getAttribute("data-acc")) DASHOPEN[d.getAttribute("data-acc")] = d.open; }, true);
   var DASHD = null, DASHSORT =(function () { try { return JSON.parse(localStorage.getItem("an.dashSort") || "null") || { k: "", d: 1 }; } catch (e) { return { k: "", d: 1 }; } })();
