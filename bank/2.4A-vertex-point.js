@@ -3,6 +3,7 @@
 // graphs the parabola in Desmos and answers a question about a third point.  Used by 2.4A and 3.1C.
 (window.AN_BANK || (window.AN_BANK = {}))["2.4A-vertex-point"] = {
   id: "2.4A-vertex-point",
+  author: "Aaron Bergmann",
   version: 5,   // 4: supplemental text (rounding) in its one place, the smaller line just below the step
   ref: "2.4.1", title: "Vertex and a Point",
   section: "2.4", example: 1,

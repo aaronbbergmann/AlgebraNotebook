@@ -2,6 +2,7 @@
 // Used by 1.2A Translations and Stretches, 1.2B Reflections, 1.2C Combining and Profit (each kind chosen by the exercise) and RevT1 Q4. generate(n) returns n different problems.
 (window.AN_BANK || (window.AN_BANK = {}))["1.2-write-transformations"] = {
   id: "1.2-write-transformations",
+  author: "Aaron Bergmann",
   ref: "1.2.1", title: "Writing Transformations",
   section: "1.2",
   example: 1,

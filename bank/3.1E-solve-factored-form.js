@@ -3,6 +3,7 @@
 // it into two equations (Zero Product Property). Split from 3.1E Solve by Factoring. Its problems come from the Play Solve levels named in solve (zp).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1E-solve-factored-form"] = {
   id: "3.1E-solve-factored-form", version: 3, ref: "3.1.3.2", title: "Solve Factored Form", section: "3.1", example: 21,
+  author: "Aaron Bergmann",
   method: "factoring",   // ("Solve for x by factoring"; no Quadratic Formula button)
   skills: ["zero product property"], tiers: [0], modes: ["demo", "sequence", "calculate", "solo"], engine: "equation", writeRounds: 2, showWork: "steps",
   patterns: { sequence: "Try Another", calculate: "Try Another", solo: "Submit" },

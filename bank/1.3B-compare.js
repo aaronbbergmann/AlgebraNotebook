@@ -1,6 +1,7 @@
 // Bank question 1.3B-compare: Comparing Linear Equations (Algebra 2, 1.3 Example 2).
 (window.AN_BANK || (window.AN_BANK = {}))["1.3B-compare"] = {
   id: "1.3B-compare",
+  author: "Aaron Bergmann",
   ref: "1.3.2", title: "Comparing Linear Equations",
   section: "1.3",
   example: 2,

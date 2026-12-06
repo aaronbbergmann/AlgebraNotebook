@@ -3,6 +3,7 @@
 // (Zero Product Property). Its problems come from its own pattern string (the Drag Equation), the same trinomials as 3.1G-factor-ac.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1G-solve-zero"] = {
   id: "3.1G-solve-zero", version: 3, ref: "3.1.4.3", title: "Solve ax² + bx + c = 0 by Setting Equal to Zero", section: "3.1", example: 34,
+  author: "Aaron Bergmann",
   method: "factoring",   // ("Solve for x by factoring"; no Quadratic Formula button)
   skills: ["standard form", "factoring trinomials", "ac method", "zero product property"], tiers: [0], modes: ["demo", "sequence", "calculate", "solo"], engine: "equation", writeRounds: 2, showWork: "steps",
   patterns: { sequence: "Try Another", calculate: "Try Another", solo: "Submit" },

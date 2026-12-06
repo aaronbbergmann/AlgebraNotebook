@@ -3,6 +3,7 @@
 // (Zero Product Property). Split from 3.1E Solve by Factoring. Its problems come from its own pattern string (the Drag Equation).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1E-solve-zero"] = {
   id: "3.1E-solve-zero", version: 3, ref: "3.1.3.4", title: "Solve by Setting Equal to Zero", section: "3.1", example: 22,
+  author: "Aaron Bergmann",
   method: "factoring",   // ("Solve for x by factoring"; no Quadratic Formula button)
   skills: ["standard form", "factoring", "zero product property"], tiers: [0], modes: ["demo", "sequence", "calculate", "solo"], engine: "equation", writeRounds: 2, showWork: "steps",
   patterns: { sequence: "Try Another", calculate: "Try Another", solo: "Submit" },

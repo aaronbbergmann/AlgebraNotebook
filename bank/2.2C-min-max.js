@@ -1,6 +1,7 @@
 // Bank question 2.2C-min-max: Minimum and Maximum Values (Algebra 2, 2.2 Example 3).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-min-max"] = {
   id: "2.2C-min-max",
+  author: "Aaron Bergmann",
   ref: "2.2.3.1", title: "Minimum and Maximum Values",
   section: "2.2",
   example: 3,

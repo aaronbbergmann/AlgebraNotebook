@@ -2,6 +2,7 @@
 // Distribute with the 1 x 2 box: 3(x - 2) = 3x - 6. Used by 2.4B and 3.1D Box Method. Returns the items.
 (window.AN_BANK || (window.AN_BANK = {}))["2.4B-distributing"] = {
   id: "2.4B-distributing", version: 4, ref: "2.4.S4", title: "Distributing", section: "2.4", example: 8,
+  author: "Aaron Bergmann",
   // pattern (the Drag Equation; makes the same kinds of problems as generate() below), e.g. 3(x - 2), -4(2x + 7) ; simplify
   pattern: "{s=1,1,1,1,-1}{n=2..9}{k=1,1,1,1,1,1,1,1,1,2,3,4}{c=±1..9}{s*n}({k}x + {c}) ; simplify",
   skills: ["distributing", "box method"], tiers: [0], modes: ["demo", "sequence", "calculate", "solo"], engine: "equation", writeRounds: 2, showWork: "steps",

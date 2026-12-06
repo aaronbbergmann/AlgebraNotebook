@@ -1,6 +1,7 @@
 // Bank question 2.2B-increasing: Increasing (Algebra 2, 2.2 Example 9).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2B-increasing"] = {
   id: "2.2B-increasing",
+  author: "Aaron Bergmann",
   ref: "2.2.3.4", title: "Increasing",
   section: "2.2",
   example: 9,

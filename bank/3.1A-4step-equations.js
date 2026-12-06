@@ -2,6 +2,7 @@
 // 3(x - 2) + 4 = x + 10. Its own generator (below); the engine builds the equation from what it returns.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1A-4step-equations"] = {
   id: "3.1A-4step-equations", version: 4, ref: "3.1.S1", title: "4-Step Equations", section: "3.1", example: 14,
+  author: "Aaron Bergmann",
   // pattern (the Drag Equation; makes the same kinds of problems as generate() below), e.g. 3(x - 2) + 4 = x + 10
   pattern: "{a=2..6}{b=±1..8}{c=±1..12}{d=1..5}{x=±1..9}{? d!=a && a*(x+b)+c-d*x!=0 && x+b!=0}{a}(x + {b}) + {c} = {d}x + {a*(x+b)+c-d*x}",
   skills: ["linear equations", "distributing", "variables on both sides"], tiers: [0], modes: ["demo", "sequence", "calculate", "solo"], engine: "equation", writeRounds: 2, showWork: "steps",

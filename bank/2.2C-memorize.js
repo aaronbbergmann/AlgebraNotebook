@@ -1,6 +1,7 @@
 // Bank question 2.2C-memorize: Memorizing the Forms (Algebra 2, 2.2 Example 11).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-memorize"] = {
   id: "2.2C-memorize",
+  author: "Aaron Bergmann",
   ref: "2.2.S2", title: "Memorizing the Forms",
   section: "2.2",
   example: 11,

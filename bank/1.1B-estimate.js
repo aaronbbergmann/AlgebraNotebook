@@ -2,6 +2,7 @@
 // Used by 1.1B Estimate and Play Data. generate(n) returns n problems, each from a different kind (ESTT, in the engine).
 (window.AN_BANK || (window.AN_BANK = {}))["1.1B-estimate"] = {
   id: "1.1B-estimate",
+  author: "Aaron Bergmann",
   ref: "1.1.6", title: "Estimating a Value from a Graph",
   section: "1.1",
   example: 3,

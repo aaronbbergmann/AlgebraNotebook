@@ -9,6 +9,7 @@
 //   4. Find the Pairs: A² − B² = (A + B)(A − B) and Difference of Squares; … Perfect Square Trinomial (Addition); … Perfect Square Trinomial (Subtraction).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-factor-formulas"] = {
   id: "3.1F-factor-formulas", version: 4, ref: "3.1.S4", title: "Memorize and Recognize Factoring Formulas", section: "3.1", example: 33,
+  author: "Aaron Bergmann",
   skills: ["difference of squares", "perfect square trinomials", "formulas", "choosing a method"], tiers: [0], modes: ["sequence"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {

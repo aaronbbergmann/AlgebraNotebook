@@ -3,6 +3,7 @@
 // and answers questions from the curve.
 (window.AN_BANK || (window.AN_BANK = {}))["2.4B-quadratic-regression"] = {
   id: "2.4B-quadratic-regression",
+  author: "Aaron Bergmann",
   ref: "2.4.4", title: "Quadratic Regression",
   section: "2.4",
   example: 4,

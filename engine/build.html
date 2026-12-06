@@ -77,14 +77,14 @@
 </header>
 <div class="wrap">
   <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span>
-    <span class="flt"><input type="search" id="fq" placeholder="Find an assignment" aria-label="Find an assignment"><label title="Assignments with a due date: those due within 7 days of today (or made in the last 7 days), and at least the 3 due nearest today"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span></div>
+    <span class="flt"><input type="search" id="fq" placeholder="Find an assignment or author" aria-label="Find an assignment"><label title="Assignments with a due date: those due within 7 days of today (or made in the last 7 days), and at least the 3 due nearest today"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span></div>
   <div class="list" id="mine"><div class="empty" style="padding:10px 14px">Loading…</div></div>
 </div>
 <div class="ov" id="bankOv" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bankH">
     <div class="top"><h2 id="bankH" style="margin:0">The question bank</h2><button id="bankX" aria-label="Close">✕</button></div>
     <div class="filters">
-      <input type="search" id="find" placeholder="Find by number, title or skill" aria-label="Find a question">
+      <input type="search" id="find" placeholder="Find by number, title, skill or author" aria-label="Find a question">
       <select id="sec" aria-label="Section"><option value="">Every section</option></select>
     </div>
     <div class="bank" id="bank"></div>
@@ -133,10 +133,10 @@
   function drawBank() {
     var f = $("find").value.trim().toLowerCase(), s = $("sec").value, h = "";
     sorted().forEach(function (id) {
-      var d = B[id], hay = (refOf(id) + " " + id + " " + d.title + " " + (d.skills || []).join(" ")).toLowerCase();
+      var d = B[id], hay = (refOf(id) + " " + id + " " + d.title + " " + (d.skills || []).join(" ") + " " + (d.author || "")).toLowerCase();
       if (s && bookSec(id) !== s) return; if (f && hay.indexOf(f) < 0) return;
       var vs = variants(id), pick = vs.length > 1 ? "<select data-v=\"" + esc(id) + "\" aria-label=\"Which exercise\">" + vs.map(function (v) { return "<option value=\"" + v.i + "\">" + esc(v.name) + "</option>"; }).join("") + "</select>" : "";
-      h += "<div class=\"q\"><div><div class=\"t\"><span class=\"ref\">" + esc(refOf(id)) + "</span>" + esc(d.title) + "</div><div class=\"m\">" + esc((d.skills || []).join(", ")) + "</div></div>" +
+      h += "<div class=\"q\"><div><div class=\"t\"><span class=\"ref\">" + esc(refOf(id)) + "</span>" + esc(d.title) + "</div><div class=\"m\">" + esc((d.skills || []).join(", ")) + (d.author ? " <span class=\"au\">· by " + esc(d.author) + "</span>" : "") + "</div></div>" +
         "<div class=\"b\">" + pick + "<a href=\"" + SITE + "q/?id=" + encodeURIComponent(id) + "\" target=\"_blank\" rel=\"noopener\">Preview</a><button data-add=\"" + esc(id) + "\">Add</button></div></div>";
     });
     $("bank").innerHTML = h || "<div class=\"empty\">No question matches.</div>";
@@ -168,7 +168,7 @@
     var near = function (a) { var ds = dates(a); return ds.length ? Math.min.apply(null, ds.map(function (t) { return Math.abs(t - now); })) : Infinity; };   // (how near its due date is to today)
     var L = MINE.filter(function (a) {
       if (a.id === SEL) return true;
-      if (f && (a.abbr + " " + a.title).toLowerCase().indexOf(f) < 0) return false;
+      if (f && (a.abbr + " " + a.title + " " + ((a.author || {}).n || "")).toLowerCase().indexOf(f) < 0) return false;
       if (vs && a.hidden) return false;
       return true;
     });
@@ -201,7 +201,7 @@
     return "<div class=\"ed\">" +
       "<div class=\"field\"><div id=\"cls\"></div></div>" +
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ul class=\"items\" id=\"items\"></ul></div>" +
-      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button" + (cur.dirty ? " class=\"pri\"" : " disabled") + " id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\"" + (cur.dirty ? "" : " class=\"pri\"") + ">" + (cur.dirty ? "Discard Changes" : "Close") + "</button><span class=\"note\" id=\"edMsg\"></span>" +
+      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button" + (cur.dirty ? " class=\"pri\"" : " disabled") + " id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\"" + (cur.dirty ? "" : " class=\"pri\"") + ">" + (cur.dirty ? "Discard Changes" : "Close") + "</button><span class=\"note\" id=\"edMsg\"></span>" + (a && a.author ? "<span class=\"note au\" title=\"" + esc(a.author.e) + "\">Author: " + esc(a.author.n) + "</span>" : "") +
         (a ? "<span class=\"acts\" style=\"margin-left:auto\"><button data-ln title=\"Copy the students' link\">Copy link</button>" +
           "<a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student\" aria-label=\"View as student\">" + IC_EYE + "</a>" +
           ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GRADES + "</button>" : "") +
@@ -382,7 +382,7 @@
         .then(function () { return Object.keys(posts).length ? AN.api("setPosts", { id: a.id, posts: posts }) : null; }).then(function () { a.posted = Object.keys(posts); j.warnings = warn; return j; });
     }).then(function (j) {
       var id = j.assignment.id; try { navigator.clipboard.writeText(linkOf(id)).catch(function () { }); } catch (er) { }
-      copies.forEach(function (m) { AN.api("copyTo", { email: m, assignment: rec }).then(function (r) { if (r && r.error) say(r.message, true); }).catch(function (er) { say("Copy to " + m + ": " + (er.message || "failed"), true); }); });   // (copies for co-teachers' builders)
+      rec.id = id; copies.forEach(function (m) { AN.api("copyTo", { email: m, assignment: rec }).then(function (r) { if (r && r.error) say(r.message, true); }).catch(function (er) { say("Copy to " + m + ": " + (er.message || "failed"), true); }); });   // (copies for co-teachers' builders)
       SEL = null; cur = null; editName = false;
       say("Saved " + j.assignment.abbr + ". Its link is copied: " + linkOf(id) + ((j.warnings || []).length ? "   Google Classroom: " + j.warnings.join(" ") : rec.post && (j.assignment.posted || []).length ? "   Posted in Google Classroom." : rec.post ? "" : "   Not posted in Google Classroom."), (j.warnings || []).length);
       loadMine();

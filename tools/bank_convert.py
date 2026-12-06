@@ -5,7 +5,7 @@
 
 spec.json:
 {
-  "id": "2.4A-point-intercepts", "title": "...", "section": "2.4", "example": 2, "skills": [...], "tiers": [0, 1, 2],
+  "id": "2.4A-point-intercepts", "author": "Aaron Bergmann", "title": "...", "section": "2.4", "example": 2, "skills": [...], "tiers": [0, 1, 2],
   "modes": ["demo", "sequence", "calculate", "solo"], "engine": "word", "writeRounds": 1, "showWork": "GUESS",
   "patterns": {"solo": "Submit"}, "about": "one or two comment lines",
   "ranges": [["  var C2S242 = [", "  function c2M242(tier) {"], ["  function c2M242(tier) {", "  function vpFrmOkI(raw) {"]],
@@ -84,7 +84,7 @@ for old, new in spec.get('engineEdits', []):
     s = s.replace(old, new)
 open(p, 'w', encoding='utf-8').write(s)
 
-meta = {k: spec[k] for k in ('id', 'version', 'title', 'section', 'example', 'skills', 'tiers', 'modes', 'engine', 'writeRounds', 'showWork', 'patterns') if k in spec}
+meta = {k: spec[k] for k in ('id', 'author', 'version', 'title', 'section', 'example', 'skills', 'tiers', 'modes', 'engine', 'writeRounds', 'showWork', 'patterns') if k in spec}
 meta.setdefault('version', 1)
 head = ''.join('  %s: %s,\n' % (k, json.dumps(v, ensure_ascii=False)) for k, v in meta.items())
 body = '\n'.join(('  ' + l if l.strip() else l) for l in moved)

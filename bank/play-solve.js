@@ -4,6 +4,7 @@
 // Drag Equation and classified by Play Solve onto its own rung. (Play Solve still uses its old generators until step 4 switches it over.)
 (window.AN_BANK || (window.AN_BANK = {}))["play-solve"] = {
   id: "play-solve", version: 2, title: "Play Solve", engine: "drag",
+  author: "Aaron Bergmann",
   ladder: [
     "{x=±1..9}{k=±1..9}{a=±2..6}{d=2..5}{q=±1..4}{? x+k!=0}[x + {k} = {x+k}|{k} + x = {x+k}|{a}x = {a*x}|1/{d}x = {q}|x + {k} = {x+k}|{k} + x = {x+k}|{a}x = {a*x}|1/{d}x = {q}|{x+k} = x + {k}|{x+k} = {k} + x|{a*x} = {a}x|{q} = 1/{d}x]",   // 0 {e:"pane",one:1}: x + 5 = 9, 3x = -12, 1/4x = 2 (a third with x on the right)
     "{d=2,3,4,5,6,8,10,12}{e=2,3,4,5,6,8,10,12}{n=1..11}{m=1..11}{s=1,1,-1}{? d!=e && d*e/gcd(d,e)<=24 && n<d && m<e && gcd(n,d)=1 && gcd(m,e)=1}[{n}/{d} + {s*m}/{e} = x|x = {n}/{d} + {s*m}/{e}|x = {n}/{d} + {s*m}/{e}]",   // 1 {e:"eq",fd:1}: x = 1/2 + 2/3

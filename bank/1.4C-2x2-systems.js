@@ -2,6 +2,7 @@
 // Two equations in x and y with one solution (generateDeg, in the engine, makes the special ones). Also RevT1 Q2 and Q6 Elimination.
 (window.AN_BANK || (window.AN_BANK = {}))["1.4C-2x2-systems"] = {
   id: "1.4C-2x2-systems",
+  author: "Aaron Bergmann",
   ref: "1.4.S4", title: "2x2 Systems",
   section: "1.4",
   skills: ["systems of equations", "elimination"],

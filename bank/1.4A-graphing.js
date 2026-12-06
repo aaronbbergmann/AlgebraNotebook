@@ -1,6 +1,7 @@
 // Bank question 1.4A-graphing: Solving Systems by Graphing (word problem) (Algebra 2, 1.4 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["1.4A-graphing"] = {
   id: "1.4A-graphing",
+  author: "Aaron Bergmann",
   ref: "1.4.S1", title: "Solving Systems by Graphing (word problem)",
   section: "1.4",
   example: 4,

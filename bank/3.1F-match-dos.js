@@ -3,6 +3,7 @@
 // and their answers, x² − 100, 1 − 9x², shuffled; the student drags each card onto its partner's pile (piles of two). Calculate: one product at a time, choose its answer.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-match-dos"] = {
   id: "3.1F-match-dos", version: 2, ref: "3.1.3.S2", title: "Match: FOIL a Difference of Squares", section: "3.1", example: 24,
+  author: "Aaron Bergmann",
   skills: ["FOIL", "difference of squares"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {

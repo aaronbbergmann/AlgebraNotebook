@@ -1,6 +1,7 @@
 // Bank question 2.2B-domain: Domain (Algebra 2, 2.2 Example 7).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2B-domain"] = {
   id: "2.2B-domain",
+  author: "Aaron Bergmann",
   ref: "2.2.3.2", title: "Domain",
   section: "2.2",
   example: 7,

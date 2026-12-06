@@ -2,6 +2,7 @@
 // Three equations in x, y and z with one solution. Also RevT1 Q7.
 (window.AN_BANK || (window.AN_BANK = {}))["1.4D-3x3-systems"] = {
   id: "1.4D-3x3-systems",
+  author: "Aaron Bergmann",
   ref: "1.4.2", title: "3x3 Systems",
   section: "1.4",
   skills: ["systems of equations", "elimination", "three variables"],

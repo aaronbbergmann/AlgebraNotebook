@@ -2,6 +2,7 @@
 // a x + k = c, k before or after the x. Play Solve (its copy) draws from its own levels instead.
 (window.AN_BANK || (window.AN_BANK = {}))["1.4B-one-variable"] = {
   id: "1.4B-one-variable",
+  author: "Aaron Bergmann",
   ref: "1.4.S2", title: "One Variable",
   section: "1.4",
   skills: ["two-step equations", "inverse operations"],

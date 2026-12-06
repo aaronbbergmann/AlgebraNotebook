@@ -1,6 +1,7 @@
 // Bank question 2.2A-vertex-form: Graphing Vertex Form (Algebra 2, 2.2 Example 1).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2A-vertex-form"] = {
   id: "2.2A-vertex-form",
+  author: "Aaron Bergmann",
   ref: "2.2.1", title: "Graphing Vertex Form",
   section: "2.2",
   example: 1,

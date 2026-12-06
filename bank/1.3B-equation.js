@@ -1,6 +1,7 @@
 // Bank question 1.3B-equation: Equation from a Graph (Algebra 2, 1.3 Example 1).
 (window.AN_BANK || (window.AN_BANK = {}))["1.3B-equation"] = {
   id: "1.3B-equation",
+  author: "Aaron Bergmann",
   ref: "1.3.1", title: "Equation from a Graph",
   section: "1.3",
   example: 1,

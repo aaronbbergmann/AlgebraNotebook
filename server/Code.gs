@@ -7,7 +7,8 @@
  *   Students  - one row per student: email, name, last saved, then one column per activity (stars, 0.0 to 5.0)
  *   Data      - the raw saved progress (JSON, split over columns if long)
  *   Sessions  - sign-in sessions (a random key per device, valid 90 days)
- *   Assignments - one row per assignment a teacher saved: id, title, abbreviation, owner, classes, due (JSON), items (JSON), created
+ *   Assignments - one row per assignment a teacher saved: id, title, abbreviation, owner, classes, due (JSON), items (JSON), created,
+ *               Classroom posts (JSON), extra (JSON: points, topics, hidden, nopost, author = { n: name, e: email } of the teacher who created it)
  *   Attempts  - one row per finished problem of an assignment or of practice (append only): time, student, class, assignment, question,
  *               version, seed, mode, tier, correct, tries
  *   Settings  - due dates (due:<activity> = yyyy-mm-ddThh:mm, or yyyy-mm-dd from older saves), the Google Classroom classes last synced, and their teachers
@@ -21,6 +22,7 @@ var SHEET_ID = "1HryFKwRUEdEqvbsTO52QCFk07JIp1gBzzlBbiFl-7kk";   // the progress
 var DOMAIN = "sch.org";                   // only this Google Workspace domain may sign in
 var TEACHERS = ["abergmann@sch.org"];     // may open the class progress page
 var SESSION_DAYS = 90;
+var FIRST_AUTHOR = { n: "Aaron Bergmann", e: "abergmann@sch.org" };   // (the author of every assignment saved before authors were recorded, and of the converted activities)
 var CHUNK = 45000;
 var TACTS = ["setHidden", "topics", "setTopics", "coteachers", "setCoteachers", "setupState", "setupDone", "copyTo", "roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor"];                        // a cell holds at most 50,000 characters
 
@@ -359,15 +361,16 @@ function logAttempts0(who, rows) {
 // ---- The builder (step 6): a teacher saves an assignment; its id makes the student link /a/?id=<id>
 function asgRows() { var sh = assignmentsSheet(), n = sh.getLastRow(); return { sh: sh, rows: n < 2 ? [] : sh.getRange(2, 1, n - 1, 10).getValues() }; }
 function asgExtra(r) { var x = {}; try { x = JSON.parse(r[9] || "{}") || {}; } catch (e) { } return x; }
+function asgAuthor(r) { var a = asgExtra(r).author; return a && a.e ? { n: String(a.n || a.e), e: String(a.e).toLowerCase() } : FIRST_AUTHOR; }   // (who created it: kept through edits and copies to co-teachers)
 function asgPoints(r) { var p = +asgExtra(r).points; return p > 0 ? p : 5; }   // (an assignment's points in Google Classroom: 5 unless the teacher chose another number)
 function asgRec(r) { var items = [], due = {}; try { items = JSON.parse(r[6] || "[]"); } catch (e) { } try { due = JSON.parse(r[5] || "{}"); } catch (e) { }
   var posts = {}; try { posts = JSON.parse(r[8] || "{}"); } catch (e) { }
-  return { id: String(r[0]), title: String(r[1]), abbr: String(r[2]), owner: String(r[3]), classes: String(r[4]).split(/\s*,\s*/).filter(String), due: due, items: items, created: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ""), posted: Object.keys(posts), posts: posts, points: asgPoints(r), topics: asgExtra(r).topics || {}, hidden: !!asgExtra(r).hidden, post: !asgExtra(r).nopost }; }
+  return { id: String(r[0]), title: String(r[1]), abbr: String(r[2]), owner: String(r[3]), classes: String(r[4]).split(/\s*,\s*/).filter(String), due: due, items: items, created: r[7] instanceof Date ? r[7].toISOString() : String(r[7] || ""), posted: Object.keys(posts), posts: posts, points: asgPoints(r), topics: asgExtra(r).topics || {}, hidden: !!asgExtra(r).hidden, post: !asgExtra(r).nopost, author: asgAuthor(r) }; }
 function listAssignments(who) {
   var me = String(who.email).toLowerCase();
   return { assignments: asgRows().rows.filter(function (r) { return String(r[3]).toLowerCase() === me; }).map(asgRec) };
 }
-function saveAssignment(who, a) {
+function saveAssignment(who, a, author) {   // (author: only from this server, a copy or a converted activity; otherwise the teacher saving a new one)
   var me = String(who.email).toLowerCase(), title = String(a.title || "").trim(), abbr = String(a.abbr || "").trim();
   var items = (a.items || []).filter(function (it) { return it && typeof it.q === "string" && it.q; }).map(function (it) { var o = { q: it.q }; if (+it.v) o.v = +it.v; if (it.name) o.name = String(it.name).slice(0, 60); return o; });   // (name: a review's own question names, "Q6 Substitution")
   if (!title) return { error: "bad", message: "Give the assignment a title." };
@@ -388,8 +391,9 @@ function saveAssignment(who, a) {
     }
     var due = a.due && typeof a.due === "object" ? a.due : (a.due ? { all: String(a.due) } : {}), cls = (a.classes || []).map(String).filter(String);
     var posts = {}; if (at >= 0) { try { posts = JSON.parse(rows[at][8] || "{}"); } catch (e) { } }
+    var au = at >= 0 ? asgAuthor(rows[at]) : author && author.e ? author : { n: String(who.name || me), e: me };
     var pts = Math.max(1, Math.min(1000, Math.round(+a.points || 5))), tps = {}; Object.keys(a.topics || {}).forEach(function (c) { if (cls.indexOf(c) >= 0 && a.topics[c]) tps[c] = String(a.topics[c]); });
-    var row = [id, title, abbr, me, cls.join(", "), JSON.stringify(due), JSON.stringify(items), at >= 0 ? rows[at][7] : new Date(), JSON.stringify(posts), JSON.stringify((function () { var x = { points: pts, topics: tps }; if (a.hidden) x.hidden = true; if (a.post === false) x.nopost = true; return x; })())];   // (nopost: the teacher chose not to post it in Classroom; the editor remembers)
+    var row = [id, title, abbr, me, cls.join(", "), JSON.stringify(due), JSON.stringify(items), at >= 0 ? rows[at][7] : new Date(), JSON.stringify(posts), JSON.stringify((function () { var x = { points: pts, topics: tps, author: au }; if (a.hidden) x.hidden = true; if (a.post === false) x.nopost = true; return x; })())];   // (nopost: the teacher chose not to post it in Classroom; the editor remembers)
     if (at >= 0) A.sh.getRange(at + 2, 1, 1, 10).setValues([row]); else { A.sh.getRange(A.sh.getLastRow() + 1, 1, 1, 10).setValues([row]); at = A.sh.getLastRow() - 2; }
   } finally { lock.releaseLock(); }
   // Google Classroom: a post in each chosen class (an assignment out of 5 points, the link, that class's due date); an edit updates the post
@@ -424,7 +428,7 @@ function ensureConverted() {
     asgRows().rows.forEach(function (r) { have[String(r[0])] = 1; });
     bt[1].forEach(function (a) {
       if (have[a.id]) return; var ab = a.id.slice(2);
-      var r = saveAssignment(me, { id: a.id, convert: true, title: a.title, abbr: a.abbr, items: a.items, due: dues[ab] ? { all: dues[ab] } : {}, classes: [], post: false });
+      var r = saveAssignment(me, { id: a.id, convert: true, title: a.title, abbr: a.abbr, items: a.items, due: dues[ab] ? { all: dues[ab] } : {}, classes: [], post: false }, FIRST_AUTHOR);
       if (r.error) warn.push(ab + ": " + r.message);
     });
     putSetting(bt[0], new Date().toISOString() + (warn.length ? " " + warn.join(" ") : ""));
@@ -485,7 +489,8 @@ function copyTo(who, email, a) {   // a copy of an assignment into a co-teacher'
   email = String(email || "").toLowerCase(); if (coteachers().indexOf(email) < 0) return { error: "bad", message: email + " is not one of your co-teachers (add them in Setup)." };
   if (!isTeacher(email)) return { error: "bad", message: email + " does not have Algebra Notebook yet: ask your Admin to add them as a teacher." };
   var rec = { title: a.title, abbr: a.abbr, points: a.points, items: a.items, due: {}, classes: [], post: false };
-  var go = function () { var r = saveAssignment({ email: email }, rec), n = 2; while (r.error && /already have an assignment/.test(r.message || "") && n < 20) { rec.abbr = a.abbr + "-" + n++; r = saveAssignment({ email: email }, rec); } return r; };
+  var src = a.id ? asgRows().rows.filter(function (r) { return String(r[0]) === String(a.id); })[0] : null, au = src ? asgAuthor(src) : { n: String(who.name || who.email), e: String(who.email).toLowerCase() };   // (the copy keeps its author: whoever created the original)
+  var go = function () { var r = saveAssignment({ email: email }, rec, au), n = 2; while (r.error && /already have an assignment/.test(r.message || "") && n < 20) { rec.abbr = a.abbr + "-" + n++; r = saveAssignment({ email: email }, rec, au); } return r; };
   return isOwner(email) ? go() : asTeacher(email, go);
 }
 function setCode(id, code) { if (!id) return { error: "bad", message: "No class." }; putSetting("code:" + id, String(code || "").trim()); CacheService.getScriptCache().remove("meet:" + String(code || "").trim()); return { ok: true, meetings: meetings(String(code || "").trim()) }; }

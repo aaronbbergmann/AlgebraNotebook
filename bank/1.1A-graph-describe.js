@@ -2,6 +2,7 @@
 // Used by 1.1A Graph & Describe, Play Graph and RevT1 Q3. generate(fam) returns the shift { h, k } for the family fam.
 (window.AN_BANK || (window.AN_BANK = {}))["1.1A-graph-describe"] = {
   id: "1.1A-graph-describe",
+  author: "Aaron Bergmann",
   ref: "1.1.2", title: "Graphing and Describing Translations",
   section: "1.1",
   example: 2,

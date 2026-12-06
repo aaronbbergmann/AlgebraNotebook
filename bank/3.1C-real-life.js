@@ -1,6 +1,7 @@
 // Bank question 3.1C-real-life: Real Life (Algebra 2, 3.1 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1C-real-life"] = {
   id: "3.1C-real-life",
+  author: "Aaron Bergmann",
   ref: "3.1.6.1", title: "Real Life",
   section: "3.1",
   example: 4,

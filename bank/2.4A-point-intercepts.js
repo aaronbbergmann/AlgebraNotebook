@@ -3,6 +3,7 @@
 // graphs the parabola in Desmos and reads the vertex (h or k).
 (window.AN_BANK || (window.AN_BANK = {}))["2.4A-point-intercepts"] = {
   id: "2.4A-point-intercepts",
+  author: "Aaron Bergmann",
   ref: "2.4.2", title: "Point and x-Intercepts",
   section: "2.4",
   example: 2,

@@ -1,6 +1,7 @@
 // Bank question 1.3B-best-fit: Line of Best Fit (Algebra 2, 1.3 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["1.3B-best-fit"] = {
   id: "1.3B-best-fit",
+  author: "Aaron Bergmann",
   ref: "1.3.4", title: "Line of Best Fit",
   section: "1.3",
   example: 4,

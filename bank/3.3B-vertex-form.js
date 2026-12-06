@@ -1,6 +1,7 @@
 // Bank question 3.3B-vertex-form: Vertex Form by Completing the Square (Algebra 2, 3.3 Example 11).
 (window.AN_BANK || (window.AN_BANK = {}))["3.3B-vertex-form"] = {
   id: "3.3B-vertex-form",
+  author: "Aaron Bergmann",
   ref: "3.3.4", title: "Vertex Form by Completing the Square",
   section: "3.3",
   example: 11,

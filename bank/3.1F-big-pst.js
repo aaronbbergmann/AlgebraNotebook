@@ -4,6 +4,7 @@
 // called, and a formula used once, x² + 6x + 9.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-big-pst"] = {
   id: "3.1F-big-pst", version: 2, ref: "3.1.3.S8", title: "Big Idea: Perfect Square Trinomials", section: "3.1", example: 30,
+  author: "Aaron Bergmann",
   skills: ["perfect square trinomials", "formulas"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {

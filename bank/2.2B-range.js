@@ -1,6 +1,7 @@
 // Bank question 2.2B-range: Range (Algebra 2, 2.2 Example 8).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2B-range"] = {
   id: "2.2B-range",
+  author: "Aaron Bergmann",
   ref: "2.2.3.3", title: "Range",
   section: "2.2",
   example: 8,

@@ -2,6 +2,7 @@
 // Used by 2.1A Translations, 2.1A Reflect & Stretch, 2.1B Write g and RevQ2's copies. generate(i) returns problem i of a round (they get harder).
 (window.AN_BANK || (window.AN_BANK = {}))["2.1A-graph-transformations"] = {
   id: "2.1A-graph-transformations",
+  author: "Aaron Bergmann",
   ref: "2.1.1", title: "Transformations of Quadratic Functions",
   section: "2.1",
   example: 1,

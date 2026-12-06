@@ -3,6 +3,7 @@
 // x² + 8x + 16, 1 − 6x + 9x², shuffled; the student drags each card onto its partner's pile (piles of two). Calculate: one square at a time, choose its answer.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-match-square"] = {
   id: "3.1F-match-square", version: 2, ref: "3.1.3.S6", title: "Match: FOIL a Perfect Square", section: "3.1", example: 28,
+  author: "Aaron Bergmann",
   skills: ["FOIL", "perfect square trinomials"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {

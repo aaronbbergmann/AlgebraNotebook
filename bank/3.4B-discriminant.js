@@ -1,6 +1,7 @@
 // Bank question 3.4B-discriminant: The Discriminant (Algebra 2, 3.4 Example 13).
 (window.AN_BANK || (window.AN_BANK = {}))["3.4B-discriminant"] = {
   id: "3.4B-discriminant",
+  author: "Aaron Bergmann",
   ref: "3.4.4", title: "The Discriminant",
   section: "3.4",
   example: 13,

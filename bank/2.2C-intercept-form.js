@@ -1,6 +1,7 @@
 // Bank question 2.2C-intercept-form: Graphing Intercept Form (Algebra 2, 2.2 Example 4).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-intercept-form"] = {
   id: "2.2C-intercept-form",
+  author: "Aaron Bergmann",
   ref: "2.2.4", title: "Graphing Intercept Form",
   section: "2.2",
   example: 4,

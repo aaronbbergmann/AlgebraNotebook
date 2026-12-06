@@ -1,6 +1,7 @@
 // Bank question 2.2C-characteristics: Characteristics of a Parabola (Algebra 2, 2.2 Example 12).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-characteristics"] = {
   id: "2.2C-characteristics",
+  author: "Aaron Bergmann",
   ref: "2.2.3.6", title: "Characteristics of a Parabola",
   section: "2.2",
   example: 12,

@@ -3,6 +3,7 @@
 // questions (3.1G-solve-zero, 3.1G-solve-factored-form). Its problems come from its own pattern string since 2026-12-04: Play Solve's rung 62 (grp:4) with a·c at most 105 in size (Play Solve unchanged).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1G-factor-ac"] = {
   id: "3.1G-factor-ac", version: 6, ref: "3.1.4.2", title: "Solve ax\u00b2 + bx + c = 0 by Factoring", section: "3.1", example: 9,
+  author: "Aaron Bergmann",
   aka: ["Factor ax² + bx + c", "Factor ax^2 + bx + c"],   // (its names before 2026-12-03: Class Progress matches stars saved under them)
   method: "factoring",   // ("Solve for x by factoring"; no Quadratic Formula button)
   skills: ["factoring trinomials", "ac method", "zero product property"], tiers: [0], modes: ["demo", "sequence", "calculate", "solo"], engine: "equation", writeRounds: 2, showWork: "steps",

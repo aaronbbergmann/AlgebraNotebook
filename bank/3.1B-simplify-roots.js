@@ -1,6 +1,7 @@
 // Bank question 3.1B-simplify-roots: Simplifying Square Roots (Algebra 2, 3.1 Example 16).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1B-simplify-roots"] = {
   id: "3.1B-simplify-roots",
+  author: "Aaron Bergmann",
   ref: "3.1.S2", title: "Simplifying Square Roots",
   section: "3.1",
   example: 16,

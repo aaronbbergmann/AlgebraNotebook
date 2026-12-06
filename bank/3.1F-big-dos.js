@@ -4,6 +4,7 @@
 // Sequence), what A² − B² is called, and the formula used once, x² − 49.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-big-dos"] = {
   id: "3.1F-big-dos", version: 2, ref: "3.1.3.S4", title: "Big Idea: Difference of Squares", section: "3.1", example: 26,
+  author: "Aaron Bergmann",
   skills: ["difference of squares", "formulas"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {

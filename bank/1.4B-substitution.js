@@ -2,6 +2,7 @@
 // One equation solved for y, the other in standard form; now and then (after a regular one) a system with no solution or infinitely many. Also RevT1 Q6 Substitution.
 (window.AN_BANK || (window.AN_BANK = {}))["1.4B-substitution"] = {
   id: "1.4B-substitution",
+  author: "Aaron Bergmann",
   ref: "1.4.S3", title: "Substitution",
   section: "1.4",
   skills: ["systems of equations", "substitution"],

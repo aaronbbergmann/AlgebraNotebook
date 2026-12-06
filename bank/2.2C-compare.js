@@ -1,6 +1,7 @@
 // Bank question 2.2C-compare: Comparing Different Forms (Algebra 2, 2.2 Example 5).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2C-compare"] = {
   id: "2.2C-compare",
+  author: "Aaron Bergmann",
   ref: "2.2.5", title: "Comparing Different Forms",
   section: "2.2",
   example: 5,

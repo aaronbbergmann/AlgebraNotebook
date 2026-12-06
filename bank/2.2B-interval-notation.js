@@ -1,6 +1,7 @@
 // Bank question 2.2B-interval-notation: Interval Notation (Algebra 2, 2.2 Example 6).
 (window.AN_BANK || (window.AN_BANK = {}))["2.2B-interval-notation"] = {
   id: "2.2B-interval-notation",
+  author: "Aaron Bergmann",
   ref: "2.2.S1", title: "Interval Notation",
   section: "2.2",
   example: 6,

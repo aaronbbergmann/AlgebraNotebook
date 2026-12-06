@@ -1,6 +1,7 @@
 // Bank question 3.1C-real-life-desmos: Real Life Desmos (Algebra 2, 3.1 Example 19).
 (window.AN_BANK || (window.AN_BANK = {}))["3.1C-real-life-desmos"] = {
   id: "3.1C-real-life-desmos",
+  author: "Aaron Bergmann",
   ref: "3.1.6.2", title: "Real Life Desmos",
   section: "3.1",
   example: 19,

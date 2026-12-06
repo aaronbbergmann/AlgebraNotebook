@@ -4,6 +4,7 @@
 // 45x² − 5x = 0, 10x² + 25x − 15 = 0, x² + 81 = 0, 16x² + 8x + 1 = 0, made new each time. Calculate: one equation at a time, choose its method.
 (window.AN_BANK || (window.AN_BANK = {}))["3.1F-match-method"] = {
   id: "3.1F-match-method", version: 2, ref: "3.1.3.S9", title: "Match Each Equation with a Method", section: "3.1", example: 31,
+  author: "Aaron Bergmann",
   skills: ["factoring", "choosing a method", "greatest common factor", "difference of squares", "perfect square trinomials"], tiers: [0], modes: ["demo", "sequence", "calculate"], engine: "word", writeRounds: 0, showWork: "steps",
   patterns: {},
   build: function () {
