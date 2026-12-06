@@ -126,6 +126,10 @@
   .d3 canvas:active{cursor:grabbing}
   .d3.flat canvas,.d3.flat canvas:active{cursor:default}
   .d3Txt{margin-top:.5rem;line-height:1.4}
+  /* the solved system in Desmos (2D lines, or 3D planes); the canvas picture stays only if Desmos cannot load */
+  .d3Ds{width:100%;height:440px;border-radius:10px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 15%,transparent);text-align:left}
+  .d3Ds[hidden]{display:none}
+  .d3.ds canvas{display:none}
   .modePick .mpT{font-weight:700;font-size:1.1rem}
   .modePick .mpRow{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center}
   .fr{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;vertical-align:middle;line-height:1.15;margin:0 .08em;font-size:.9em}

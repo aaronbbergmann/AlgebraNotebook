@@ -6031,11 +6031,11 @@
     $("sgCalc").hidden = !SG.on; if (SG.on) sgLoad(sgDraw);
   }
   (function () { var b = document.getElementById("sgBtn"); if (b) b.addEventListener("click", function () { sgToggle(); }); })();
-  function sgLoad(done) {   // the Desmos API (the same script the Desmos exercises load; once on the page it is shared)
+  function sgLoad(done, fail) {   // the Desmos API (the same script the Desmos exercises load; once on the page it is shared)
     if (window.Desmos) { done(); return; }
     var ex = document.querySelector("script[src*='desmos.com/api']");
     if (!ex) { ex = document.createElement("script"); ex.src = "https://www.desmos.com/api/v1.11/calculator.js?apiKey=" + DESMOS_KEY; ex.async = true; document.head.appendChild(ex); }
-    var n = 0; (function wait() { if (window.Desmos) { done(); return; } if (++n > 150) { $("sgCalc").textContent = "Desmos could not load here."; return; } setTimeout(wait, 100); })();
+    var n = 0; (function wait() { if (window.Desmos) { done(); return; } if (++n > 150) { if (fail) fail(); else $("sgCalc").textContent = "Desmos could not load here."; return; } setTimeout(wait, 100); })();
   }
   function sgDraw() {
     var sp = SG.spec; if (!sp || !SG.on) return;
@@ -6431,9 +6431,35 @@
     $("d3Txt").innerHTML = sol ? "Each equation is a plane. The three planes meet at one point, the solution <b>(" + sol.map(num).join(", ") + ")</b>."
       : "Each equation is a plane. These three planes do not meet at a single point, so there is no one solution.";
     s.hidden = false; D3.spin = !matchMedia("(prefers-reduced-motion: reduce)").matches; d3Loop();
+    d3Ds();
     setTimeout(function () { try { s.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) { } }, 300);
   }
   var D3C = ["#7A3FB5", "#C9731B", "#2D70B3"];
+  // the solved system in Desmos: each equation a line (2×2, Substitution) or a plane (3×3, Desmos 3D), the solution a labeled point; clicking a line
+  // in Desmos shows its points' coordinates. Until Desmos loads (or if it cannot) the canvas picture stays.
+  function d3Lat(p, vs) {   // a x + b y (+ c z) = d as LaTeX
+    var t = "";
+    vs.forEach(function (v, i) { var c = p[i]; if (Math.abs(c) < 1e-12) return; var a = sgNum(Math.abs(c)).tex; t += (c < 0 ? "-" : t ? "+" : "") + (a === "1" ? "" : a) + v; });
+    return (t || "0") + "=" + sgNum(p[vs.length]).tex;
+  }
+  function d3Ds() {
+    var s = $("d3"), S = D3.P, box = $("d3Ds"); if (!s || !S || !box) return;
+    sgLoad(function () {
+      if (D3.P !== S || s.hidden) return;
+      var two = S.dim === 2, vs = two ? ["x", "y"] : ["x", "y", "z"];
+      try {
+        if (D3.dc && D3.dcK !== (two ? 2 : 3)) { D3.dc.destroy(); D3.dc = null; box.innerHTML = ""; }
+        box.hidden = false;
+        if (!D3.dc) { var o = { keypad: false, expressions: true, settingsMenu: false, expressionsTopbar: false, zoomButtons: true, border: false, images: false, folders: false, notes: false, sliders: false }; D3.dc = two ? Desmos.GraphingCalculator(box, o) : Desmos.Calculator3D(box, o); D3.dcK = two ? 2 : 3; }
+        var C = D3.dc; C.setBlank(); C.resize && C.resize();
+        S.planes.forEach(function (p, i) { C.setExpression({ id: "e" + i, latex: d3Lat(p, vs), color: D3C[i], lineWidth: 3 }); });
+        if (S.sol) { var X = S.sol.map(function (v) { return sgNum(v); }); C.setExpression({ id: "sol", latex: "\\left(" + X.map(function (x) { return x.tex; }).join(",") + "\\right)", color: "#000000", pointSize: 14, showLabel: true, label: "(" + X.map(function (x) { return x.say; }).join(", ") + ")" }); }
+        if (two) { var R = S.R + 1, k = (box.clientHeight || 440) / (box.clientWidth || 560); C.setMathBounds({ left: -R / Math.min(1, k), right: R / Math.min(1, k), bottom: -R * Math.max(1, k), top: R * Math.max(1, k) }); }
+        else if (S.R > 9) { try { C.setMathBounds({ xmin: -S.R, xmax: S.R, ymin: -S.R, ymax: S.R, zmin: -S.R, zmax: S.R }); } catch (e) { } }
+        s.classList.add("ds"); cancelAnimationFrame(D3.raf);
+      } catch (e) { box.hidden = true; s.classList.remove("ds"); if (two) d2Draw(); else d3Loop(); }
+    }, function () { box.hidden = true; s.classList.remove("ds"); });
+  }
   // ---- the same picture in two dimensions (2×2 and Substitution): a x + b y = c is a line; where the two lines cross is the solution
   function d2Show(s) {
     var P = d3Planes().map(function (p) { return [p[0], p[1], p[3]]; }), A = P[0], B = P[1], det = A[0] * B[1] - A[1] * B[0], sol = null, kind = "one";
@@ -6449,6 +6475,7 @@
     s.classList.add("flat"); s.querySelector(".d3T").textContent = "The system graphed"; s.setAttribute("aria-label", "The system graphed in two dimensions");
     $("d3Cv").setAttribute("aria-label", "The two lines of the system" + (sol ? " and the point where they cross" : ""));
     s.hidden = false; d2Draw();
+    d3Ds();
     setTimeout(function () { try { s.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) { } }, 300);
   }
   function d2Draw() {
@@ -6536,6 +6563,7 @@
   }
   function d3Loop() {
     cancelAnimationFrame(D3.raf);
+    if ($("d3").classList.contains("ds")) return;   // (Desmos draws the planes)
     var last = 0;
     (function fr(ts) {
       if (!D3.P || $("d3").hidden) return;
@@ -16290,8 +16318,9 @@ var ESPIC = {
       var p = S.planes[0], inv = Math.abs(p[0]) > Math.abs(p[1]), base = S.sol ? Math.round(S.sol[inv ? 1 : 0]) + 2 : 1, q = null;
       for (var d = 0; d < 6 && !q; d++) [base + d, base - d].forEach(function (t) { var c = { c: 0, inv: inv, t: t }, P = d2Pt(S, c); if (!q && P && Math.abs(P[0]) <= S.R - 1 && Math.abs(P[1]) <= S.R - 1 && !(S.sol && Math.abs(P[0] - S.sol[0]) < .5 && Math.abs(P[1] - S.sol[1]) < .5)) q = c; });
       if (!q) return; var P = d2Pt(S, q), cv = $("d3Cv"), r = cv.getBoundingClientRect(), M = d2Map(), pt = { x: r.left + M.cx + M.sc * P[0], y: r.top + M.cy - M.sc * P[1] };
+      var dsOn = $("d3").classList.contains("ds") && D3.dc && D3.dcK === 2; if (dsOn) { var mp = D3.dc.mathToPixels({ x: P[0], y: P[1] }), rb = $("d3Ds").getBoundingClientRect(); pt = { x: rb.left + mp.x, y: rb.top + mp.y }; }   // (Desmos: the hand clicks the line there and the point appears with its coordinates)
       handGo(pt, 650);
-      setTimeout(function () { if (g0 !== MS.gen || mode !== "demo" || D3.P !== S) { handHide(); return; } handTap(); d2Show2(q); dmCap("A point’s coordinates: (" + gpN(P[0]) + ", " + gpN(P[1]) + ")."); setTimeout(handHide, 1600); }, 850);
+      setTimeout(function () { if (g0 !== MS.gen || mode !== "demo" || D3.P !== S) { handHide(); return; } handTap(); if (dsOn) { var Xp = sgNum(P[0]), Yp = sgNum(P[1]); D3.dc.setExpression({ id: "demoPt", latex: "\\left(" + Xp.tex + "," + Yp.tex + "\\right)", color: D3C[q.c], pointSize: 11, showLabel: true, label: "(" + Xp.say + ", " + Yp.say + ")" }); } else d2Show2(q); dmCap("A point’s coordinates: (" + gpN(P[0]) + ", " + gpN(P[1]) + ")."); setTimeout(handHide, 1600); }, 850);
     }, 1400);
   }
   buildActs(); buildLessons(); updProg();
