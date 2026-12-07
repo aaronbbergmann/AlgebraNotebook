@@ -16389,11 +16389,11 @@ var ESPIC = {
     var stOf = function (r) { return r.fin ? (r.late ? "Done, late" : "Done") : r.late ? "Late" : r.started ? "In progress" : "Not started"; };
     var DS = DASHSORT, key = { abbr: function (r) { return String(r.id).toLowerCase(); }, name: function (r) { return String(r.title).toLowerCase(); }, due: function (r) { return r.due == null ? Infinity : r.due; }, stars: function (r) { return r.s10; }, status: function (r) { return ["Late", "Not started", "In progress", "Done, late", "Done"].indexOf(stOf(r)); } }[DS.k];
     if (key) rows = rows.slice().sort(function (p, q) { var x = key(p), y = key(q); return (typeof x === "string" ? x.localeCompare(y, undefined, { numeric: true }) : x < y ? -1 : x > y ? 1 : 0) * DS.d || p.n - q.n; });
-    var hd = function (k, t, lbl) { return "<th style=\"padding:.3rem\"" + (DS.k === k ? " aria-sort=\"" + (DS.d > 0 ? "ascending" : "descending") + "\"" : "") + "><button type=\"button\" data-dsort=\"" + k + "\" aria-label=\"Sort by " + lbl + "\">" + t + " " + (DS.k === k ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>"; };
-    var teach = !!(window.AN && AN.user && AN.user.teacher); if (teach) tdashLoad(); var aT = teach ? "<a href=\"" + pre + "teacher/build/\" data-nosort=\"1\" style=\"color:#2d70b3\">Assignment Builder</a>" : "Assignment";
+    var hd = function (k, t, lbl) { return "<th style=\"padding:.3rem\"" + (DS.k === k ? " aria-sort=\"" + (DS.d > 0 ? "ascending" : "descending") + "\"" : "") + "><button type=\"button\" data-dsort=\"" + k + "\" aria-label=\"Sort by " + lbl + "\">" + t + (DS.k === k ? " " + (DS.d > 0 ? "▲" : "▼") : "") + "</button></th>"; };
+    var teach = !!(window.AN && AN.user && AN.user.teacher); if (teach) tdashLoad();
     var tbl = function (rs, tq) {
-      var t = "<table class=\"dashT\" style=\"width:100%;border-collapse:collapse\"><thead><tr style=\"text-align:left;color:#4B5563;font-size:.85rem\">" + hd("abbr", "Abbr.", "abbreviation") +
-        "<th style=\"padding:.3rem\">" + aT + " <button type=\"button\" data-dsort=\"name\" aria-label=\"Sort by assignment name\">" + (DS.k === "name" ? (DS.d > 0 ? "▲" : "▼") : "↕") + "</button></th>" + hd("due", "Due", "due date") + (tq ? "<th style=\"padding:.3rem\">Questions</th>" : hd("stars", "Stars", "stars") + hd("status", "Status", "status")) + "</tr></thead><tbody>";
+      var t = "<table class=\"dashT\" style=\"width:100%;border-collapse:collapse\">" + (rs.length < 6 ? "<tbody>" : "<thead><tr style=\"text-align:left;color:#4B5563;font-size:.85rem\">" + hd("abbr", "Abbr.", "abbreviation") +
+        hd("name", "Assignment", "assignment name") + hd("due", "Due", "due date") + (tq ? "<th style=\"padding:.3rem\">Questions</th>" : hd("stars", "Stars", "stars") + hd("status", "Status", "status")) + "</tr></thead><tbody>");   // (no column headings when fewer than 6 assignments show)
       rs.forEach(function (r) {
         var st = stOf(r);
         if (tq) { t += "<tr style=\"border-top:1px solid #DDE1E7\"><td style=\"padding:.4rem .3rem;font-weight:700\"><a href=\"" + pre + r.href + "\">" + r.id + "</a></td><td style=\"padding:.4rem .3rem\"><a href=\"" + pre + r.href + "\" style=\"color:inherit\">" + r.title + "</a></td><td style=\"padding:.4rem .3rem;white-space:nowrap\">" + fmt(r.due) + "</td><td style=\"padding:.4rem .3rem\">" + r.tq + "</td></tr>"; return; }
@@ -16402,6 +16402,7 @@ var ESPIC = {
       return t + "</tbody></table>";
     };
     var accH = function (k, title, rs, open0) { var op = DASHOPEN[k] != null ? DASHOPEN[k] : open0; return "<details class=\"dashAcc\" data-acc=\"" + k.replace(/"/g, "&quot;") + "\"" + (op ? " open" : "") + " style=\"border-top:1px solid #DDE1E7;padding:.2rem 0\"><summary style=\"cursor:pointer;font-weight:700;padding:.5rem .2rem;font-size:1.05rem\">" + title + "</summary>" + tbl(rs, rs.length && rs[0].tq != null) + "</details>"; };
+    if (teach) h += "<div style=\"margin:.2rem 0 .4rem\"><a href=\"" + pre + "teacher/build/\" style=\"color:#2d70b3;font-weight:600\">Assignment Builder</a></div>";   // (was in the Assignment column heading)
     if (teach && TDASH.data) {   // a teacher's home page: My Recent Assignments for each class, My Old Assignments, then each other teacher's assignments (accordion)
       var TD = TDASH.data, esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); };
       var tRow = function (a, dv, i) { return { id: esc(a.abbr), title: esc(a.title) + (a.hidden ? " <span style=\"color:#6B7280\">(hidden)</span>" : ""), href: "a/?id=" + encodeURIComponent(a.id), s10: 0, due: dueT(dv), fin: false, late: false, started: false, n: i, tq: (a.items || []).length }; };
