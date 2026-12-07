@@ -16429,7 +16429,7 @@ var ESPIC = {
         var L = []; mine.forEach(function (a, i) { if ((a.classes || []).indexOf(c.id) >= 0) L.push(tRow(a, (a.due || {})[c.id] || (a.due || {}).all, i)); });
         var byRec = L.filter(function (r) { return r.due != null; }).sort(function (p, q) { return q.due - p.due || p.n - q.n; }), n2 = byRec.filter(function (r) { return r.due >= Date.now() - 14 * 864e5; }).length, R = byRec.slice(0, Math.min(n2, 6));
         R.forEach(function (r) { isOld[r.n] = false; });
-        if (R.length) { h += accH("c:" + c.id, "My Recent Assignments (" + esc(c.abbr || c.name) + " · " + R.length + ")", srt(R), firstOpen); firstOpen = false; }
+        if (R.length) { h += accH("c:" + c.id, "My Recent Assignments", srt(R), firstOpen); firstOpen = false; }
       });
       var O = []; mine.forEach(function (a, i) { if (isOld[i]) O.push(tRow(a, CH ? (a.due || {})[CH] || (a.due || {}).all || "" : anyDue(a), i)); });
       if (O.length) h += accH("old", "My Old Assignments", srt(O), false);
