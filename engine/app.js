@@ -16385,8 +16385,22 @@ var ESPIC = {
     var nxt = dueNext(D || {}), today = rows.filter(function (r) { return r.id === nxt; })[0] || rows.filter(function (r) { return !r.fin && r.started; })[0] || rows.filter(function (r) { return !r.fin; })[0];
     var nDone = rows.filter(function (r) { return r.fin; }).length, nLate = rows.filter(function (r) { return r.late; }).length, avg = rows.length ? rows.reduce(function (t, r) { return t + r.s10; }, 0) / rows.length / 10 : 0;
     var h = "<div class=\"dash\" style=\"max-width:46rem;margin:0 auto;padding:1rem;text-align:left;font:1rem system-ui,sans-serif\"><div class=\"wsmall\">Welcome to</div><div class=\"wbig\" style=\"margin-bottom:1rem\">Algebra Notebook</div>";
-    if (today) h += "<a class=\"dashToday\" href=\"" + pre + (today.href || slugOf(today.id) + "/") + "\" style=\"display:block;padding:1rem 1.2rem;border-radius:14px;background:#8E2465;color:#fff;text-decoration:none;margin-bottom:1rem\"><div style=\"font-size:.85rem;opacity:.85\">" + (today.id === nxt ? "Due next" : "Keep going") + "</div><div style=\"font-size:1.35rem;font-weight:700\">" + today.id + " · " + today.title + "</div><div style=\"margin-top:.3rem\">" + (today.due != null ? "Due " + fmt(today.due) + " · " : "") + starsHTML(today.s10, 18) + " " + starTxt(today.s10) + "</div></a>";
-    h += "<div class=\"dashSum\" style=\"color:#4B5563;margin:.2rem 0 .8rem\">" + nDone + " of " + rows.length + " assignments done · " + avg.toFixed(1) + " stars average" + (nLate ? " · " + nLate + " late" : "") + "</div>";
+    var teach0 = !!(window.AN && AN.user && AN.user.teacher);
+    if (teach0) {   // a teacher's plum box (2026-12-07): their most current assignment (the next one due; if none is ahead, the one due most recently; with no due dates, the newest), then the Assignment Builder and Class progress links under it
+      var tc = null;
+      if (TDASH.data) {
+        var tm = (TDASH.data.mine || []).map(function (a, i) { var ds = Object.keys(a.due || {}).filter(function (k) { return k !== "mine" && a.due[k]; }).map(function (k) { return dueT(a.due[k]); }).filter(function (t) { return t != null; }); return { a: a, i: i, ds: ds }; });
+        var now = Date.now(), up = null, past = null;
+        tm.forEach(function (x) { x.ds.forEach(function (t) { if (t >= now) { if (!up || t < up.t) up = { x: x, t: t }; } else if (!past || t > past.t) past = { x: x, t: t }; }); });
+        var pick = up || past || (tm.length ? { x: tm[tm.length - 1], t: null } : null);
+        if (pick) { var ta = pick.x.a, te = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); };
+          tc = "<a class=\"dashToday\" href=\"" + pre + "a/?id=" + encodeURIComponent(ta.id) + "\" style=\"display:block;padding:1rem 1.2rem;border-radius:14px;background:#8E2465;color:#fff;text-decoration:none\"><div style=\"font-size:.85rem;opacity:.85\">" + (up ? "Due next" : past ? "Most recent" : "Newest") + "</div><div style=\"font-size:1.35rem;font-weight:700\">" + te(ta.abbr) + " · " + te(ta.title) + "</div><div style=\"margin-top:.3rem\">" + (pick.t != null ? "Due " + fmt(pick.t) + " · " : "") + (ta.items || []).length + " question" + ((ta.items || []).length === 1 ? "" : "s") + "</div></a>"; }
+      }
+      if (tc) h += tc;
+      h += "<div style=\"margin:.5rem 0 1rem\"><a href=\"" + pre + "teacher/build/\" style=\"color:#2d70b3;font-weight:600\">Assignment Builder</a><span style=\"color:#9CA3AF;margin:0 .6rem\">·</span><a href=\"" + pre + "teacher/\" style=\"color:#2d70b3;font-weight:600\">Class progress</a></div>";
+    }
+    else if (today) h +="<a class=\"dashToday\" href=\"" + pre + (today.href || slugOf(today.id) + "/") + "\" style=\"display:block;padding:1rem 1.2rem;border-radius:14px;background:#8E2465;color:#fff;text-decoration:none;margin-bottom:1rem\"><div style=\"font-size:.85rem;opacity:.85\">" + (today.id === nxt ? "Due next" : "Keep going") + "</div><div style=\"font-size:1.35rem;font-weight:700\">" + today.id + " · " + today.title + "</div><div style=\"margin-top:.3rem\">" + (today.due != null ? "Due " + fmt(today.due) + " · " : "") + starsHTML(today.s10, 18) + " " + starTxt(today.s10) + "</div></a>";
+    if (!teach0) h += "<div class=\"dashSum\" style=\"color:#4B5563;margin:.2rem 0 .8rem\">" + nDone + " of " + rows.length + " assignments done · " + avg.toFixed(1) + " stars average" + (nLate ? " · " + nLate + " late" : "") + "</div>";
     var stOf = function (r) { return r.fin ? (r.late ? "Done, late" : "Done") : r.late ? "Late" : r.started ? "In progress" : "Not started"; };
     var DS = DASHSORT, key = { abbr: function (r) { return String(r.id).toLowerCase(); }, name: function (r) { return String(r.title).toLowerCase(); }, due: function (r) { return r.due == null ? Infinity : r.due; }, stars: function (r) { return r.s10; }, status: function (r) { return ["Late", "Not started", "In progress", "Done, late", "Done"].indexOf(stOf(r)); } }[DS.k];
     if (key) rows = rows.slice().sort(function (p, q) { var x = key(p), y = key(q); return (typeof x === "string" ? x.localeCompare(y, undefined, { numeric: true }) : x < y ? -1 : x > y ? 1 : 0) * DS.d || p.n - q.n; });
@@ -16403,7 +16417,6 @@ var ESPIC = {
       return t + "</tbody></table>";
     };
     var accH = function (k, title, rs, open0) { var op = DASHOPEN[k] != null ? DASHOPEN[k] : open0; return "<details class=\"dashAcc\" data-acc=\"" + k.replace(/"/g, "&quot;") + "\"" + (op ? " open" : "") + " style=\"border-top:1px solid #DDE1E7;padding:.2rem 0\"><summary style=\"cursor:pointer;font-weight:700;padding:.5rem .2rem;font-size:1.05rem\">" + title + "</summary>" + tbl(rs, rs.length && rs[0].tq != null) + "</details>"; };
-    if (teach) h += "<div style=\"margin:.2rem 0 .4rem\"><a href=\"" + pre + "teacher/build/\" style=\"color:#2d70b3;font-weight:600\">Assignment Builder</a></div>";   // (was in the Assignment column heading)
     if (teach && TDASH.data) {   // a teacher's home page: My Recent Assignments for each class, My Old Assignments, then each other teacher's assignments (accordion)
       var TD = TDASH.data, esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); };
       var tRow = function (a, dv, i) { return { id: esc(a.abbr), title: esc(a.title) + (a.hidden ? " <span style=\"color:#6B7280\">(hidden)</span>" : ""), href: "a/?id=" + encodeURIComponent(a.id), s10: 0, due: dueT(dv), fin: false, late: false, started: false, n: i, tq: (a.items || []).length }; };
@@ -16434,8 +16447,15 @@ var ESPIC = {
     }
     h += "<!--DASHEND-->";
     var pgs = ACTS.filter(function (a) { return /^Play /.test(a[0]); });
-    h = h.replace("<!--DASHEND-->", "<div class=\"dashPg\" style=\"margin-top:1rem\"><div style=\"font-weight:700;margin-bottom:.3rem\">Playgrounds</div>" + pgs.map(function (a) { return "<div><a href=\"" + pre + slugOf(a[0]) + "/\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</a></div>"; }).join("") + "</div>");
-    W.innerHTML = h + "<div style=\"margin-top:1.2rem;font-size:.9rem\"><a href=\"" + pre + "q/\">Practice any question in the bank</a></div></div>";
+    var pgL = pgs.map(function (a) { return "<div style=\"padding:.15rem .2rem\"><a href=\"" + pre + slugOf(a[0]) + "/\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</a></div>"; }).join("");
+    if (teach) {   // (a teacher: Playgrounds is an accordion heading, closed to start, with the Question Bank under it)
+      var pgOp = DASHOPEN.pg != null ? DASHOPEN.pg : false;
+      h = h.replace("<!--DASHEND-->", "<details class=\"dashAcc dashPg\" data-acc=\"pg\"" + (pgOp ? " open" : "") + " style=\"border-top:1px solid #DDE1E7;padding:.2rem 0\"><summary style=\"cursor:pointer;font-weight:700;padding:.5rem .2rem;font-size:1.05rem\">Playgrounds</summary>" + pgL + "<div style=\"padding:.15rem .2rem .5rem\"><a href=\"" + pre + "q/\">Question Bank</a></div></details>");
+      W.innerHTML = h + "</div>";
+    } else {
+      h = h.replace("<!--DASHEND-->", "<div class=\"dashPg\" style=\"margin-top:1rem\"><div style=\"font-weight:700;margin-bottom:.3rem\">Playgrounds</div>" + pgL + "</div>");
+      W.innerHTML = h + "<div style=\"margin-top:1.2rem;font-size:.9rem\"><a href=\"" + pre + "q/\">Practice any question in the bank</a></div></div>";
+    }
     DASHD = D;
   }
   window.addEventListener("an:due", function (e) { dashRender(e.detail); });

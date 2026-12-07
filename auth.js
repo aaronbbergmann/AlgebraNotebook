@@ -161,7 +161,8 @@
       var c = document.createElement("div"); c.id = "anChip";
       // a teacher's pages first (on Class Progress: the Assignment Builder, and the other way round), then the name at the far right: it asks to sign out
       var pth = location.pathname.replace(/index\.html$/i, ""), onB = /\/teacher\/build\/?$/i.test(pth), onP = !onB && /\/teacher\/?$/i.test(pth);
-      c.innerHTML = (a.teacher ? (onB ? "" : "<a class=\"anT\" href=\"" + BASE + "teacher/build/\">Assignment Builder</a>") + (onP ? "" : "<a class=\"anT\" href=\"" + BASE + "teacher/\">Class Progress</a>") : "") + "<a id=\"anOut\" href=\"#\" title=\"Sign out\"></a>";
+      var onH = false; try { onH = new URL(BASE, location.href).pathname.replace(/index\.html$/i, "") === pth; } catch (e) { }   // (the home page has its own links under the plum box: none up here, 2026-12-07)
+      c.innerHTML = (a.teacher && !onH ? (onB ? "" : "<a class=\"anT\" href=\"" + BASE + "teacher/build/\">Assignment Builder</a>") + (onP ? "" : "<a class=\"anT\" href=\"" + BASE + "teacher/\">Class Progress</a>") : "") + "<a id=\"anOut\" href=\"#\" title=\"Sign out\"></a>";
       var me = c.querySelector("#anOut"); me.textContent = a.name || a.email;
       me.onclick = function (e) { e.preventDefault(); askOut(a); };
       place(c);
