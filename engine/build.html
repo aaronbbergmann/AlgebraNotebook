@@ -177,6 +177,7 @@
       if (a.id === SEL) return true;
       if (f && (a.abbr + " " + a.title + " " + ((a.author || {}).n || "")).toLowerCase().indexOf(f) < 0) return false;
       if (vs && a.hidden) return false;
+      var CH = (window.AN && AN.cls && AN.cls()) || ""; if (CH && (a.classes || []).indexOf(CH) < 0) return false;   // (the class chosen next to the name: only its assignments)
       return true;
     });
     if (rc) {   // Recent: assignments with a due date, due within 7 days of today (or made in the last 7 days); at least the 3 whose due dates are nearest today
@@ -375,7 +376,7 @@
   function loadClasses() {
     if (!canSave()) return;
     var cc = bcGet("classes"); if (cc && !CLS.length) { CLS = cc; try { drawCls(); } catch (e) { } }
-    AN.api("classes").then(function (j) { CLS = j.classes || []; bcPut("classes", CLS); drawCls(); return AN.api("setupState", {}); }).then(function (s) { COT = (s && s.coteachers) || []; if (s && s.ok && (!s.done || /setup/.test(location.hash))) openSetup(); return importTopics(false); }).catch(function () { });
+    AN.api("classes").then(function (j) { CLS = j.classes || []; bcPut("classes", CLS); try { if (AN.classesSaved) AN.classesSaved(CLS); } catch (e) { } drawCls(); return AN.api("setupState", {}); }).then(function (s) { COT = (s && s.coteachers) || []; if (s && s.ok && (!s.done || /setup/.test(location.hash))) openSetup(); return importTopics(false); }).catch(function () { });
   }
 
   // ---- saving (Build): the details close; the assignment is in the list, with its link
@@ -450,6 +451,7 @@
     OSEL = OSEL === key ? null : key; drawOthers();
   });
   function loadOthers() { if (!canSave()) return; var co = bcGet("others"); if (co && !(OTH || []).length) { OTH = co; try { drawOthers(); } catch (e) { } } AN.api("othersAssignments").then(function (j) { OTH = (j && j.teachers) || []; bcPut("others", OTH); drawOthers(); }).catch(function () { }); }
+  window.addEventListener("an:class", function () { try { draw(); } catch (e) { } });
   loadMine(); loadClasses(); loadOthers();
 })();
 </script>

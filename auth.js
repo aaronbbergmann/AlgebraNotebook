@@ -129,7 +129,7 @@
     "#anChip a{color:#111;cursor:pointer;margin-left:.9em;text-decoration:underline}#anChip #anOut,#anChip #anGo{font-weight:600}@media print{#anChip{display:none}}" +
     "#anOutDlg{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111}" +
     "#anOutDlg .anD{background:#fff;border-radius:12px;padding:18px 20px;width:min(340px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}#anOutDlg .anD.anDW{width:min(720px,100%)}#anOutDlg .anSet{margin-top:12px;padding-top:4px;border-top:1px solid #e3e3ea}#anOutDlg .anSet>a{display:block;padding:8px 0;color:#2d70b3}#anOutDlg .anDT{font-weight:700;font-size:1.05rem}#anOutDlg .anDE{color:#555;font-size:.9em}" +
-    "#anOutDlg .anGoL{display:flex;flex-direction:column;margin:10px 0 14px}#anOutDlg .anGoL a{color:#2d70b3;text-decoration:none;padding:7px 4px;border-radius:6px;font-weight:600}#anOutDlg .anGoL a:hover,#anOutDlg .anGoL a:focus{background:#f1f3f7}#anOutDlg .anGoH{font-size:.8em;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:10px 4px 2px;font-weight:700}#anOutDlg .anGoL .anGoH~a{padding-left:16px}#anOutDlg p{margin:12px 0 16px}#anOutDlg .anDB{display:flex;justify-content:flex-end;gap:8px}#anOutDlg button{font:inherit;padding:6px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}#anOutDlg #anOutNo{background:#8e1f4f;border-color:#8e1f4f;color:#fff}#anOutDlg #anOutGo{background:transparent;border-color:transparent;color:#c0262d}#anOutDlg #anOutGo:hover{text-decoration:underline}";
+    "#anOutDlg .anGoL{display:flex;flex-direction:column;margin:10px 0 14px}#anOutDlg .anGoL a{color:#2d70b3;text-decoration:none;padding:7px 4px;border-radius:6px;font-weight:600}#anOutDlg .anGoL a.on{color:#8E2465}#anOutDlg .anGoL a:hover,#anOutDlg .anGoL a:focus{background:#f1f3f7}#anOutDlg .anGoH{font-size:.8em;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:10px 4px 2px;font-weight:700}#anOutDlg .anGoL .anGoH~a{padding-left:16px}#anOutDlg p{margin:12px 0 16px}#anOutDlg .anDB{display:flex;justify-content:flex-end;gap:8px}#anOutDlg button{font:inherit;padding:6px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}#anOutDlg #anOutNo{background:#8e1f4f;border-color:#8e1f4f;color:#fff}#anOutDlg #anOutGo{background:transparent;border-color:transparent;color:#c0262d}#anOutDlg #anOutGo:hover{text-decoration:underline}";
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   function setMsg(t, err) { var m = document.getElementById("anMsg"); if (m) { m.textContent = t || ""; m.className = "anM" + (err ? " anE" : ""); } }
@@ -160,13 +160,38 @@
     whenBody(function () {
       var c = document.createElement("div"); c.id = "anChip";
       // a teacher: "Go to..." (a window of links: Home, Assignment Builder, Class Progress, the Playgrounds), then the name at the far right: it asks to sign out (2026-12-07)
-      c.innerHTML = (a.teacher ? "<a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "") + "<a id=\"anOut\" href=\"#\" title=\"Sign out\"></a>";
-      if (a.teacher) c.querySelector("#anGo").onclick = function (e) { e.preventDefault(); goTo(); };
+      // (and, first, the class chosen: every teacher page shows only that class's students and assignments, 2026-12-07)
+      c.innerHTML = (a.teacher ? "<a id=\"anCls\" href=\"#\" aria-haspopup=\"dialog\" title=\"Choose a class\"></a><a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "") + "<a id=\"anOut\" href=\"#\" title=\"Sign out\"></a>";
+      if (a.teacher) { c.querySelector("#anGo").onclick = function (e) { e.preventDefault(); goTo(); }; c.querySelector("#anCls").onclick = function (e) { e.preventDefault(); pickCls(); }; }
       var me = c.querySelector("#anOut"); me.textContent = a.name || a.email;
       me.onclick = function (e) { e.preventDefault(); askOut(a); };
-      place(c);
+      place(c); if (a.teacher) { clsLabel(); clsFetch(false); }
     });
   }
+  // ---- the teacher's chosen class (kept in this browser, the same on every page): AN.cls() is its id ("" = all classes); pages redraw on "an:class" ----
+  function clsKey(k) { return "an." + k + ":" + String((AUTHU && AUTHU.email) || "").toLowerCase(); }
+  function clsList() { try { return JSON.parse(get(clsKey("clsList")) || "[]") || []; } catch (e) { return []; } }
+  function clsGet() { var v = get(clsKey("cls")) || "", L = clsList(); return !v || !L.length || L.some(function (c) { return c.id === v; }) ? v : ""; }   // (a class no longer among the sections: all classes)
+  function clsName(c) { return c ? (c.abbr || c.name || c.id) : "All classes"; }
+  function clsLabel() { var e = document.getElementById("anCls"); if (!e) return; var id = clsGet(), c = clsList().filter(function (x) { return x.id === id; })[0]; e.textContent = (id && c ? clsName(c) : "All classes") + " ▾"; }
+  function clsSet(id) { put(clsKey("cls"), id || ""); clsLabel(); try { window.dispatchEvent(new CustomEvent("an:class", { detail: id || "" })); } catch (e) { } }
+  function clsSave(L) { put(clsKey("clsList"), JSON.stringify((L || []).map(function (c) { return { id: String(c.id), name: c.name || "", abbr: c.abbr || "" }; }))); clsLabel(); }
+  var clsAsked = false;
+  function clsFetch(force) {   // the class list: from the last visit at once, from the server once per page
+    if (clsAsked && !force) return Promise.resolve(clsList()); clsAsked = true;
+    return api("classes").then(function (j) { if (j && j.classes) clsSave(j.classes); return clsList(); }).catch(function () { return clsList(); });
+  }
+  function pickCls() {
+    if (document.getElementById("anOutDlg")) return;
+    var d = document.createElement("div"); d.id = "anOutDlg";
+    var body = function () { var cur = clsGet(), L = clsList(); return [{ id: "", name: "All classes" }].concat(L).map(function (c) { return "<a href=\"#\" data-cls=\"" + String(c.id).replace(/"/g, "&quot;") + "\"" + (c.id === cur ? " class=\"on\" aria-current=\"true\"" : "") + ">" + (c.id === cur ? "✓ " : "") + clsName(c.id ? c : null).replace(/[&<>]/g, function (x) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x]; }) + "</a>"; }).join("") + (L.length ? "" : "<div class=\"anGoH\" style=\"text-transform:none\">Loading your classes…</div>"); };
+    d.innerHTML = "<div class=\"anD\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anClsT\"><div id=\"anClsT\" class=\"anDT\">Choose a class</div><nav class=\"anGoL\">" + body() + "</nav><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">Close</button></div></div>";
+    var close = function () { d.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") close(); };
+    d.addEventListener("click", function (e) { var t = e.target.closest("[data-cls]"); if (t) { e.preventDefault(); clsSet(t.getAttribute("data-cls")); close(); return; } if (e.target === d || e.target.id === "anOutNo") close(); });
+    document.addEventListener("keydown", esc); document.body.appendChild(d);
+    if (!clsList().length) clsFetch(true).then(function () { var n = d.querySelector(".anGoL"); if (n) n.innerHTML = clsList().length ? body() : "<div class=\"anGoH\" style=\"text-transform:none\">No sections yet: choose them in Setup (click your name).</div>"; });
+  }
+  var AUTHU = null;
   var GOTO = [["", "Home"], ["teacher/build/", "Assignment Builder"], ["teacher/", "Class Progress"], ["Playgrounds"], ["playsolve/", "Equation Solver"], ["playgraph/", "Equation Table Graph Description"], ["playdata/", "Data"], ["q/", "Question Bank"]];
   function goTo() {   // the teacher's navigation window
     if (document.getElementById("anOutDlg")) return;
@@ -222,8 +247,8 @@
   }
 
   // ---- start ----
-  var a = auth();
-  window.AN = { enabled: true, user: a, account: function () { askOut(a); }, api: api, signOut: signOut, base: BASE };
+  var a = auth(); AUTHU = a;
+  window.AN = { enabled: true, user: a, account: function () { askOut(a); }, api: api, signOut: signOut, base: BASE, cls: function () { return a && a.teacher ? clsGet() : ""; }, classList: clsList, classesSaved: clsSave };
   if (!a) { if (isPlay) signInLink(); else showGate(); return; }
   chip(a);
   if (seg === "" || seg === "algebranotebook" || seg === "index.html") fetchDue();

@@ -96,25 +96,29 @@
     // the last class data loaded shows at once (kept in this browser), then both server calls run at the same time and redraw with fresh data (2026-12-07)
     var me = String(AN.user.email || "").toLowerCase(), CK = "an.cp.cache:" + me, cached = null;
     try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) { }
-    if (cached && cached.j && cached.k) { try { build(cached.j, cached.k); upd(true); } catch (e) { cached = null; } }
+    if (cached && cached.j && cached.k) { try { LAST = [JSON.stringify(cached.j), cached.k]; build(cached.j, cached.k); upd(true); } catch (e) { cached = null; } }
     if (!cached) msg("Loading…");
     Promise.all([AN.api("roster"), AN.api("listAssignments").catch(function () { return { assignments: [] }; })]).then(function (R) {
       try { localStorage.setItem(CK, JSON.stringify({ j: R[0], k: R[1], t: Date.now() })); } catch (e) { }
-      build(JSON.parse(JSON.stringify(R[0])), R[1]); upd(false);
+      LAST = [JSON.stringify(R[0]), R[1]]; build(JSON.parse(LAST[0]), R[1]); upd(false);
     }).catch(function (e) { if (cached) { upd(false); alertBar("Could not refresh: " + (e.message || "the server did not answer") + ". These numbers are from your last visit."); } else msg(e.message || "Could not load the class."); });
   }
   function upd(on) {   // a small "Updating…" note while the shown numbers are from the last visit
     var u = $("cpUpd"); if (!u) { u = document.createElement("div"); u.id = "cpUpd"; u.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#374151;color:#fff;padding:6px 14px;border-radius:999px;font:13px system-ui,sans-serif;z-index:50"; u.textContent = "Updating…"; document.body.appendChild(u); }
     u.hidden = !on;
   }
+  // the class chosen next to the name (auth.js): only its students and the assignments posted to it, each at that class's due date; the page redraws when it changes
+  var LAST = null;
+  function chosen() { try { return (AN.cls && AN.cls()) || ""; } catch (e) { return ""; } }
+  window.addEventListener("an:class", function () { if (LAST) { OPENA = null; build(JSON.parse(LAST[0]), LAST[1]); } });
   function build(j, k) {
-    var me = String(AN.user.email || "").toLowerCase();
+    var me = String(AN.user.email || "").toLowerCase(), CH = chosen();
     (function () {
-      rows = (j.students || []).filter(function (r) { return String(r.email || "").toLowerCase() !== me; });   // (the teacher's own progress is not a student's)
+      rows = (j.students || []).filter(function (r) { return String(r.email || "").toLowerCase() !== me && (!CH || (r.classes || []).indexOf(CH) >= 0); });   // (the teacher's own progress is not a student's)
       var seen = {}; rows.forEach(function (r) { Object.keys(r.detail || {}).forEach(function (a) { if (a.charAt(0) !== "_") seen[a] = 1; }); });
       due = j.due || {}; Object.keys(due).forEach(function (a) { seen[a] = 1; }); ORDER.forEach(function (a) { seen[a] = 1; });   // (every activity has a column, so a due date can be set before anyone starts it)
       (function () {
-        ASG = {}; (k.assignments || []).forEach(function (a) { ASG["A:" + a.id] = a; seen["A:" + a.id] = 1; var dd = a.due || {}, ks = Object.keys(dd).filter(function (k) { return k !== "all" && k !== "mine"; }).map(function (k) { return dd[k]; }).sort(); if (dd.all || ks.length) due["A:" + a.id] = dd.all || ks[0]; });
+        ASG = {}; (k.assignments || []).forEach(function (a) { ASG["A:" + a.id] = a; seen["A:" + a.id] = 1; var dd = a.due || {}, ks = Object.keys(dd).filter(function (k) { return k !== "all" && k !== "mine"; }).map(function (k) { return dd[k]; }).sort(); if (CH && dd[CH]) due["A:" + a.id] = dd[CH]; else if (dd.all || ks.length) due["A:" + a.id] = dd.all || ks[0]; });
         // a converted activity (P-2.4A, saved in the builder): one column, the assignment's. Each question's stars are the better of the assignment's and the
         // activity's (its exercises in the same order), so students who have not opened the site since the switch still show their stars
         Object.keys(ASG).forEach(function (pa) {
@@ -148,7 +152,7 @@
         // only the assignments this teacher authored: an assignment by its author (a copy from a co-teacher keeps theirs); an assignment of another
         // teacher's that a student worked on is not listed; the old activities (not yet assignments) are Aaron Bergmann's, like everything made before authors
         var FIRST = "abergmann@sch.org", authorOf = function (a) { return isA(a) ? (ASG[a] ? String((ASG[a].author || {}).e || FIRST).toLowerCase() : "") : FIRST; };
-        acts = acts.filter(function (a) { return authorOf(a) === me; });
+        acts = acts.filter(function (a) { return authorOf(a) === me && (!CH || (isA(a) && ASG[a] && (ASG[a].classes || []).indexOf(CH) >= 0)); });
         draw();
       })();
     })();

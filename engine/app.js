@@ -16389,7 +16389,8 @@ var ESPIC = {
     if (teach0) {   // a teacher's plum box (2026-12-07): their most current assignment (the next one due; if none is ahead, the one due most recently; with no due dates, the newest), the teacher pages are under "Go to..." by the name
       var tc = null;
       if (TDASH.data) {
-        var tm = (TDASH.data.mine || []).map(function (a, i) { var ds = Object.keys(a.due || {}).filter(function (k) { return k !== "mine" && a.due[k]; }).map(function (k) { return dueT(a.due[k]); }).filter(function (t) { return t != null; }); return { a: a, i: i, ds: ds }; });
+        var CH0 = tCls();   // (a class chosen by the name: only its assignments, at its own due dates)
+        var tm = (TDASH.data.mine || []).filter(function (a) { return !CH0 || (a.classes || []).indexOf(CH0) >= 0; }).map(function (a, i) { var ds = Object.keys(a.due || {}).filter(function (k) { return k !== "mine" && a.due[k] && (!CH0 || k === CH0 || (k === "all" && !a.due[CH0])); }).map(function (k) { return dueT(a.due[k]); }).filter(function (t) { return t != null; }); return { a: a, i: i, ds: ds }; });
         var now = Date.now(), up = null, past = null;
         tm.forEach(function (x) { x.ds.forEach(function (t) { if (t >= now) { if (!up || t < up.t) up = { x: x, t: t }; } else if (!past || t > past.t) past = { x: x, t: t }; }); });
         var pick = up || past || (tm.length ? { x: tm[tm.length - 1], t: null } : null);
@@ -16422,15 +16423,15 @@ var ESPIC = {
       var tRow = function (a, dv, i) { return { id: esc(a.abbr), title: esc(a.title) + (a.hidden ? " <span style=\"color:#6B7280\">(hidden)</span>" : ""), href: "a/?id=" + encodeURIComponent(a.id), s10: 0, due: dueT(dv), fin: false, late: false, started: false, n: i, tq: (a.items || []).length }; };
       var srt = function (rs) { return key ? rs.slice().sort(function (p, q) { var x = key(p), y = key(q); return (typeof x === "string" ? x.localeCompare(y, undefined, { numeric: true }) : x < y ? -1 : x > y ? 1 : 0) * DS.d || p.n - q.n; }) : rs; };
       var anyDue = function (a) { return Object.keys(a.due || {}).filter(function (k) { return k !== "mine" && a.due[k]; }).map(function (k) { return a.due[k]; }).sort()[0] || ""; };
-      var mine = TD.mine || [], isOld = {}, firstOpen = true;
+      var CH = tCls(), mine = (TD.mine || []).filter(function (a) { return !CH || (a.classes || []).indexOf(CH) >= 0; }), isOld = {}, firstOpen = true;   // (a class chosen by the name: only it, and only its assignments)
       mine.forEach(function (a, i) { isOld[i] = true; });
-      (TD.classes || []).forEach(function (c) {   // (recent within each class: due in the last 2 weeks or later, or the class's 6 most recent by due date, whichever is fewer)
+      (TD.classes || []).filter(function (c) { return !CH || c.id === CH; }).forEach(function (c) {   // (recent within each class: due in the last 2 weeks or later, or the class's 6 most recent by due date, whichever is fewer)
         var L = []; mine.forEach(function (a, i) { if ((a.classes || []).indexOf(c.id) >= 0) L.push(tRow(a, (a.due || {})[c.id] || (a.due || {}).all, i)); });
         var byRec = L.filter(function (r) { return r.due != null; }).sort(function (p, q) { return q.due - p.due || p.n - q.n; }), n2 = byRec.filter(function (r) { return r.due >= Date.now() - 14 * 864e5; }).length, R = byRec.slice(0, Math.min(n2, 6));
         R.forEach(function (r) { isOld[r.n] = false; });
-        if (R.length) { h += accH("c:" + c.id, "My Recent Assignments (" + esc(c.name) + " · " + R.length + ")", srt(R), firstOpen); firstOpen = false; }
+        if (R.length) { h += accH("c:" + c.id, "My Recent Assignments (" + esc(c.abbr || c.name) + " · " + R.length + ")", srt(R), firstOpen); firstOpen = false; }
       });
-      var O = []; mine.forEach(function (a, i) { if (isOld[i]) O.push(tRow(a, anyDue(a), i)); });
+      var O = []; mine.forEach(function (a, i) { if (isOld[i]) O.push(tRow(a, CH ? (a.due || {})[CH] || (a.due || {}).all || "" : anyDue(a), i)); });
       if (O.length) h += accH("old", "My Old Assignments", srt(O), false);
       (TD.others || []).forEach(function (t) { var L = (t.assignments || []).map(function (a, i) { return tRow(a, anyDue(a), i); }); if (L.length) h += accH("t:" + t.email, esc(t.name) + "’s Assignments", srt(L), false); });
       if (!mine.length && !(TD.others || []).some(function (t) { return (t.assignments || []).length; })) h += "<div style=\"color:#4B5563;padding:.6rem 0\">No assignments yet.</div>";
@@ -16455,13 +16456,15 @@ var ESPIC = {
     DASHD = D;
   }
   window.addEventListener("an:due", function (e) { dashRender(e.detail); });
+  function tCls() { try { return (window.AN && AN.cls && AN.cls()) || ""; } catch (e) { return ""; } }   // the class the teacher chose next to their name ("" = all)
+  window.addEventListener("an:class", function () { dashRender(DASHD || {}); });
   // the dashboard's columns sort (Abbr., Assignment, Due, Stars, Status); the choice is remembered
   var TDASH = { data: null, loading: false };   // (a teacher's home page: their assignments, their classes and the other teachers' assignments, from the server)
   function tdashLoad() {
     if (TDASH.data || TDASH.loading || TDASH.failed || !(window.AN && AN.api && AN.user && AN.user.teacher)) return; TDASH.loading = true;
     var j = function (r) { return r && r.json ? r.json() : r; };
     Promise.all([AN.api("listAssignments").then(j), AN.api("classes").then(j), AN.api("othersAssignments").then(j).catch(function () { return {}; })]).then(function (R) {
-      TDASH.data = { mine: (R[0] && R[0].assignments) || [], classes: (R[1] && R[1].classes) || [], others: (R[2] && R[2].teachers) || [] }; TDASH.loading = false; dashRender(DASHD || {});
+      TDASH.data = { mine: (R[0] && R[0].assignments) || [], classes: (R[1] && R[1].classes) || [], others: (R[2] && R[2].teachers) || [] }; TDASH.loading = false; try { if (AN.classesSaved && R[1] && R[1].classes) AN.classesSaved(R[1].classes); } catch (e) { } dashRender(DASHD || {});
     }).catch(function () { TDASH.loading = false; TDASH.failed = true; dashRender(DASHD || {}); });   // (if it fails, the student table stays)
   }
   var DASHF = { recent: true, todo: true };   // (the student's two filter checkboxes, kept across re-renders on this visit)

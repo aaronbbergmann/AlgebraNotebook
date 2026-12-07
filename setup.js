@@ -12,7 +12,7 @@
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function host() { return window.AN_setupHost || null; }
-  function tell() { var h = host(); if (h && h.set) try { h.set({ CLS: CLS, TOP: TOP, COT: COT }); } catch (e) { } }
+  function tell() { if (window.AN && AN.classesSaved) try { AN.classesSaved(CLS); } catch (e) { } var h = host(); if (h && h.set) try { h.set({ CLS: CLS, TOP: TOP, COT: COT }); } catch (e) { } }
   function gcLoad() { if (window.GC) return Promise.resolve(); return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = BASE + "teacher/gc.js"; s.onload = function () { ok(); }; s.onerror = function () { no(new Error("Could not load Google Classroom.")); }; document.head.appendChild(s); }); }
   function gcFirst() { return OWNER ? Promise.resolve() : gcLoad().then(function () { return GC.ready(); }); }
   function load() {
