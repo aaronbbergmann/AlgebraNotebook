@@ -16353,7 +16353,7 @@ var ESPIC = {
     return best;
   }
   // ---- The student dashboard (Question Bank migration, step 5): the home page lists today's assignment, every assignment with its stars (from the
-  // same stars as everywhere else), a summary line, and the skills that are strong and those to practise next (the bank's skill tags).  Until the
+  // same stars as everywhere else), a summary line (Strengths and Practice next were removed 2026-12-07).  Until the
   // builder (step 6), the assignments are today's activities and reviews.
   function dueT(v) { var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(v || ""); return !m ? null : m[4] == null ? new Date(+m[1], m[2] - 1, +m[3], 23, 59, 59).getTime() : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime(); }
   function dashRows(D) {
@@ -16377,19 +16377,6 @@ var ESPIC = {
     rows = rows.filter(function (r) { var m = /[?&]id=([^&]*)/.exec(r.href || ""); return teach || !m || !isHidden(decodeURIComponent(m[1])); });   // (assignments the teacher hid are not listed)
     rows.sort(function (p, q) { var a = p.fin ? 2 : p.due != null ? 0 : 1, b = q.fin ? 2 : q.due != null ? 0 : 1; return a - b || (a === 0 ? p.due - q.due : 0) || p.n - q.n; });
     return rows;
-  }
-  function dashSkills(rows) {   // each skill tag: the average percent of the exercises that use it (through the bank question each exercise runs)
-    var sk = {};
-    rows.forEach(function (r) {
-      var keys = VW[r.id] ? VW[r.id].ls : null, names = Object.keys(r.ex);
-      names.forEach(function (nm, i) {
-        var f = null; if (keys) { var a = VW[r.id].base, k = keys[i]; f = qFind(a, a === "1.4D" ? (k === "s" ? 2 : +k) : +k, k === "s"); }
-        else if ((r.items || (BUILT[r.id] && BUILT[r.id].items) || [])[i]) { var o = (r.items || BUILT[r.id].items)[i]; f = qFind(o.act, o.lesson, o.subx); }
-        if (!f || !AN_BANK[f[0]] || !(+r.ex[nm] > 0)) return;   // (only exercises begun: a skill not yet met is neither a strength nor a weakness)
-        (AN_BANK[f[0]].skills || []).forEach(function (t) { var e = sk[t] || (sk[t] = { t: t, sum: 0, n: 0, q: f[0] }); e.sum += +r.ex[nm] || 0; e.n++; });
-      });
-    });
-    return Object.keys(sk).map(function (t) { var e = sk[t]; e.p = e.sum / e.n; return e; });
   }
   function dashRender(D) {
     var W = $("welcome"); if (!W || !welcome || fixedAct || soon || QID !== null || AID !== null) return;   // (the home page only: not /q/ or /a/)
@@ -16434,24 +16421,16 @@ var ESPIC = {
       if (!mine.length && !(TD.others || []).some(function (t) { return (t.assignments || []).length; })) h += "<div style=\"color:#4B5563;padding:.6rem 0\">No assignments yet.</div>";
     }
     else if (teach && TDASH.loading) h += "<div style=\"color:#4B5563;padding:.6rem 0\">Loading assignments…</div>";
-    else if (rows.length <= 5) h += tbl(rows);
-    else {   // more than 5 assignments: an accordion. Recent = due in the last 2 weeks (or later) or the 6 most recent by due date, whichever is fewer
+    else {   // a student's assignments, filtered by two checkboxes (both checked to start): Recent = due in the last 2 weeks (or later) or the 5 most recent by due date, whichever is fewer; Not yet completed
       var byRec = rows.slice().sort(function (p, q) { var a = p.due == null ? -Infinity : p.due, b = q.due == null ? -Infinity : q.due; return b > a ? 1 : b < a ? -1 : p.n - q.n; });   // (newest due date first; no due date counts as old)
       var cut = Date.now() - 14 * 864e5, n2 = byRec.filter(function (r) { return r.due != null && r.due >= cut; }).length, rec = {};
-      byRec.slice(0, Math.min(n2, 6)).forEach(function (r) { rec[r.n] = 1; });
-      [["ru", "Recent & Uncompleted", function (r) { return rec[r.n] && !r.fin; }], ["rc", "Recent & Completed", function (r) { return rec[r.n] && r.fin; }],
-       ["oc", "Old Completed", function (r) { return !rec[r.n] && r.fin; }], ["ou", "Old Uncompleted", function (r) { return !rec[r.n] && !r.fin; }]].forEach(function (g) {
-        var rs = rows.filter(g[2]); if (!rs.length) return;   // (a heading with no assignments is not shown)
-        h += accH(g[0], g[1] + " (" + rs.length + ")", rs, g[0] === "ru");
-      });
+      byRec.slice(0, Math.min(n2, 5)).forEach(function (r) { rec[r.n] = 1; });
+      var rs = rows.filter(function (r) { return (!DASHF.recent || rec[r.n]) && (!DASHF.todo || !r.fin); });
+      var cb = function (k, t) { return "<label style=\"display:inline-flex;align-items:center;gap:.35rem;margin-right:1.2rem;cursor:pointer\"><input type=\"checkbox\" data-dashf=\"" + k + "\"" + (DASHF[k] ? " checked" : "") + " style=\"width:1.05rem;height:1.05rem;accent-color:#8E2463\">" + t + "</label>"; };
+      h += "<div class=\"dashF\" style=\"padding:.5rem .2rem;font-weight:600\">" + cb("recent", "Recent") + cb("todo", "Not yet completed") + "</div>";
+      h += rs.length ? tbl(rs) : "<div style=\"color:#4B5563;padding:.6rem .2rem\">" + (DASHF.recent && DASHF.todo ? "All caught up: every recent assignment is done. " : "No assignments match. ") + "Uncheck a box to see more.</div>";
     }
     h += "<!--DASHEND-->";
-    var sk = dashSkills(rows).filter(function (e) { return e.n; }), strong = sk.filter(function (e) { return e.p >= 80; }).sort(function (a, b) { return b.p - a.p; }).slice(0, 5), weak = sk.filter(function (e) { return e.p < 80; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 5);
-    if (strong.length || weak.length) {
-      h += "<div class=\"dashSk\" style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:1.2rem\">";
-      h += "<div><div style=\"font-weight:700;margin-bottom:.3rem\">Strengths</div>" + (strong.length ? strong.map(function (e) { return "<div>" + e.t + " · " + starTxt(Math.floor(e.p / 2)) + "</div>"; }).join("") : "<div style=\"color:#4B5563\">Finish an exercise to see your strengths.</div>") + "</div>";
-      h += "<div><div style=\"font-weight:700;margin-bottom:.3rem\">Practice next</div>" + weak.map(function (e) { return "<div><a href=\"" + pre + "q/?id=" + encodeURIComponent(e.q) + "\">" + e.t + "</a> · " + starTxt(Math.floor(e.p / 2)) + "</div>"; }).join("") + "</div></div>";
-    }
     var pgs = ACTS.filter(function (a) { return /^Play /.test(a[0]); });
     h = h.replace("<!--DASHEND-->", "<div class=\"dashPg\" style=\"margin-top:1rem\"><div style=\"font-weight:700;margin-bottom:.3rem\">Playgrounds</div>" + pgs.map(function (a) { return "<div><a href=\"" + pre + slugOf(a[0]) + "/\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</a></div>"; }).join("") + "</div>");
     W.innerHTML = h + "<div style=\"margin-top:1.2rem;font-size:.9rem\"><a href=\"" + pre + "q/\">Practice any question in the bank</a></div></div>";
@@ -16467,6 +16446,8 @@ var ESPIC = {
       TDASH.data = { mine: (R[0] && R[0].assignments) || [], classes: (R[1] && R[1].classes) || [], others: (R[2] && R[2].teachers) || [] }; TDASH.loading = false; dashRender(DASHD || {});
     }).catch(function () { TDASH.loading = false; TDASH.failed = true; dashRender(DASHD || {}); });   // (if it fails, the student table stays)
   }
+  var DASHF = { recent: true, todo: true };   // (the student's two filter checkboxes, kept across re-renders on this visit)
+  document.addEventListener("change", function (e) { var k = e.target && e.target.getAttribute && e.target.getAttribute("data-dashf"); if (!k) return; DASHF[k] = e.target.checked; dashRender(DASHD || {}); });
   var DASHOPEN = {};   // (which accordion headings the student opened or closed on this visit, kept across re-renders such as sorting)
   document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.getAttribute && d.getAttribute("data-acc")) DASHOPEN[d.getAttribute("data-acc")] = d.open; }, true);
   var DASHD = null, DASHSORT =(function () { try { return JSON.parse(localStorage.getItem("an.dashSort") || "null") || { k: "", d: 1 }; } catch (e) { return { k: "", d: 1 }; } })();
