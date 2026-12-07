@@ -171,11 +171,12 @@
   // ---- the teacher's chosen class (kept in this browser, the same on every page): AN.cls() is its id ("" = all classes); pages redraw on "an:class" ----
   function clsKey(k) { return "an." + k + ":" + String((AUTHU && AUTHU.email) || "").toLowerCase(); }
   function clsList() { try { return JSON.parse(get(clsKey("clsList")) || "[]") || []; } catch (e) { return []; } }
-  function clsGet() { var v = get(clsKey("cls")) || "", L = clsList(); return !v || !L.length || L.some(function (c) { return c.id === v; }) ? v : ""; }   // (a class no longer among the sections: all classes)
-  function clsName(c) { return c ? (c.abbr || c.name || c.id) : "All classes"; }
-  function clsLabel() { var e = document.getElementById("anCls"); if (!e) return; var id = clsGet(), c = clsList().filter(function (x) { return x.id === id; })[0]; e.textContent = (id && c ? clsName(c) : "All classes") + " ▾"; }
+  function clsSorted() { return clsList().slice().sort(function (x, y) { return clsName(x).localeCompare(clsName(y), undefined, { numeric: true }); }); }
+  function clsGet() { var v = get(clsKey("cls")) || "", L = clsList(); if (!L.length) return v; return L.some(function (c) { return c.id === v; }) ? v : clsSorted()[0].id; }   // (no class chosen yet, or one no longer among the sections: the alphabetically first)
+  function clsName(c) { return c ? (c.abbr || c.name || c.id) : ""; }
+  function clsLabel() { var e = document.getElementById("anCls"); if (!e) return; var id = clsGet(), c = clsList().filter(function (x) { return x.id === id; })[0]; e.textContent = (id && c ? clsName(c) : "Class") + " ▾"; }
   function clsSet(id) { put(clsKey("cls"), id || ""); clsLabel(); try { window.dispatchEvent(new CustomEvent("an:class", { detail: id || "" })); } catch (e) { } }
-  function clsSave(L) { put(clsKey("clsList"), JSON.stringify((L || []).map(function (c) { return { id: String(c.id), name: c.name || "", abbr: c.abbr || "" }; }))); clsLabel(); }
+  function clsSave(L) { var was = clsGet(); put(clsKey("clsList"), JSON.stringify((L || []).map(function (c) { return { id: String(c.id), name: c.name || "", abbr: c.abbr || "" }; }))); clsLabel(); var now = clsGet(); if (now !== was) try { window.dispatchEvent(new CustomEvent("an:class", { detail: now })); } catch (e) { } }   // (the class shown changed, e.g. the first visit: the pages redraw)
   var clsAsked = false;
   function clsFetch(force) {   // the class list: from the last visit at once, from the server once per page
     if (clsAsked && !force) return Promise.resolve(clsList()); clsAsked = true;
@@ -184,7 +185,7 @@
   function pickCls() {
     if (document.getElementById("anOutDlg")) return;
     var d = document.createElement("div"); d.id = "anOutDlg";
-    var body = function () { var cur = clsGet(), L = clsList(); return [{ id: "", name: "All classes" }].concat(L).map(function (c) { return "<a href=\"#\" data-cls=\"" + String(c.id).replace(/"/g, "&quot;") + "\"" + (c.id === cur ? " class=\"on\" aria-current=\"true\"" : "") + ">" + (c.id === cur ? "✓ " : "") + clsName(c.id ? c : null).replace(/[&<>]/g, function (x) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x]; }) + "</a>"; }).join("") + (L.length ? "" : "<div class=\"anGoH\" style=\"text-transform:none\">Loading your classes…</div>"); };
+    var body = function () { var cur = clsGet(), L = clsList(); return clsSorted().map(function (c) { return "<a href=\"#\" data-cls=\"" + String(c.id).replace(/"/g, "&quot;") + "\"" + (c.id === cur ? " class=\"on\" aria-current=\"true\"" : "") + ">" + (c.id === cur ? "✓ " : "") + clsName(c).replace(/[&<>]/g, function (x) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x]; }) + "</a>"; }).join("") + (L.length ? "" : "<div class=\"anGoH\" style=\"text-transform:none\">Loading your classes…</div>"); };
     d.innerHTML = "<div class=\"anD\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anClsT\"><div id=\"anClsT\" class=\"anDT\">Choose a class</div><nav class=\"anGoL\">" + body() + "</nav><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">Close</button></div></div>";
     var close = function () { d.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") close(); };
     d.addEventListener("click", function (e) { var t = e.target.closest("[data-cls]"); if (t) { e.preventDefault(); clsSet(t.getAttribute("data-cls")); close(); return; } if (e.target === d || e.target.id === "anOutNo") close(); });
