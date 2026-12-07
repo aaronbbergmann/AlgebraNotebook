@@ -24,7 +24,7 @@ var TEACHERS = ["abergmann@sch.org"];     // may open the class progress page
 var SESSION_DAYS = 90;
 var FIRST_AUTHOR = { n: "Aaron Bergmann", e: "abergmann@sch.org" };   // (the author of every assignment saved before authors were recorded, and of the converted activities)
 var CHUNK = 45000;
-var TACTS = ["setHidden", "topics", "setTopics", "coteachers", "setCoteachers", "setupState", "setupDone", "copyTo", "roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor", "othersAssignments", "copyMine"];                        // a cell holds at most 50,000 characters
+var TACTS = ["setHidden", "topics", "setTopics", "coteachers", "setCoteachers", "setupState", "setupDone", "copyTo", "roster", "setDue", "courses", "syncClassroom", "saveAssignment", "listAssignments", "deleteAssignment", "classes", "setCode", "setAbbrs", "sendGrades", "migrationCheck", "addTeacher", "listTeachers", "syncRoster", "setPosts", "gradesFor", "othersAssignments", "copyMine"];                        // a cell holds at most 50,000 characters
 
 function doPost(e) {
   var req;
@@ -57,6 +57,7 @@ function teacherAction(req, who) {
     if (req.action === "deleteAssignment") return (deleteAssignment(who, req.id));
     if (req.action === "classes") return (classes());   // (step 6: the synced classes, with their meetings from Calendar)
     if (req.action === "setCode") return (setCode(req.id, req.code));
+    if (req.action === "setAbbrs") return (setAbbrs(req.abbrs));
     if (req.action === "sendGrades") return (sendGrades(req.id, true));
     if (req.action === "migrationCheck") return (migrationCheck(req.snapshot));   // (step 7: the snapshot's activity stars against the presets now)
     if (req.action === "roster") return (roster());
@@ -471,7 +472,7 @@ function meetings(code) {   // the class's meetings in the next 5 months, from t
 }
 function classes() {
   var ids = []; try { ids = JSON.parse(getSetting("courses") || "[]"); } catch (e) { }
-  return { classes: ids.map(function (id) { var code = getSetting("code:" + id); return { id: id, name: className(id), code: code, meetings: meetings(code) }; }) };
+  return { classes: ids.map(function (id) { var code = getSetting("code:" + id); return { id: id, name: className(id), abbr: getSetting("abbr:" + id) || "", code: code, meetings: meetings(code) }; }) };
 }
 // ---- Setup (the teacher's one-time onboarding) and the builder's topics, co-teachers and copies
 function topics(again) {   // each synced class's Google Classroom topics (kept in Settings; again: read Classroom afresh)
@@ -518,6 +519,10 @@ function copyMine(who, owner, id) {   // a copy of another teacher's assignment 
   var a = src.rec, rec = { title: a.title, abbr: a.abbr, points: a.points, items: a.items, due: {}, classes: [], post: false, hidden: true }, r = saveAssignment(who, rec, src.au), n = 2;
   while (r.error && /already have an assignment/.test(r.message || "") && n < 20) { rec.abbr = a.abbr + "-" + n++; r = saveAssignment(who, rec, src.au); }
   return r;
+}
+function setAbbrs(m) {   // each section's abbreviation, typed by the teacher in Setup > Your sections (2026-12-07)
+  Object.keys(m || {}).forEach(function (id) { putSetting("abbr:" + id, String(m[id] || "").trim().slice(0, 24)); });
+  return { ok: true };
 }
 function setCode(id, code) { if (!id) return { error: "bad", message: "No class." }; putSetting("code:" + id, String(code || "").trim()); CacheService.getScriptCache().remove("meet:" + String(code || "").trim()); return { ok: true, meetings: meetings(String(code || "").trim()) }; }
 function classroomDue(local) {   // "yyyy-MM-ddTHH:mm" in New York time -> Classroom's dueDate and dueTime (UTC)

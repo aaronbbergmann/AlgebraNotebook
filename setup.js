@@ -8,7 +8,7 @@
     "#anOutDlg .anSet .sx>button.sxH:hover{background:#f6f6f9}#anOutDlg .anSet .sxH .sxS{font-weight:400;color:#5b6472;font-size:.85em;margin-left:auto;padding-right:10px}#anOutDlg .anSet .sxH .sxC{transition:transform .15s;color:#5b6472}#anOutDlg .anSet .sx.on .sxC{transform:rotate(90deg)}" +
     "#anOutDlg .anSet .sxB{padding:0 2px 12px}#anOutDlg .anSet .crow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee}#anOutDlg .anSet .crow .cn{font-weight:600}" +
     "#anOutDlg .anSet .opt{display:flex;gap:8px;align-items:center;padding:6px 0}#anOutDlg .anSet input[type=email],#anOutDlg .anSet input:not([type]){font:inherit;padding:6px 10px;border:1px solid #ccc;border-radius:8px}#anOutDlg .anSet a{color:#2d70b3}" +
-    "#anOutDlg .anSet label.crs{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}#anOutDlg .anSet .err{color:#c0262d;font-size:.9em}";
+    "#anOutDlg .anSet .crsR{display:flex;align-items:center;gap:10px;justify-content:space-between}#anOutDlg .anSet .crsR input[data-abbr]{width:10rem;padding:4px 8px}#anOutDlg .anSet label.crs{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}#anOutDlg .anSet .err{color:#c0262d;font-size:.9em}";
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function host() { return window.AN_setupHost || null; }
@@ -37,10 +37,10 @@
     var nm = CLS.filter(function (c) { return (c.meetings || []).length; }).length, nt = CLS.filter(function (c) { return (TOP[c.id] || []).length; }).length;
     EL.innerHTML =
       part("sec", "Your sections", CLS.length ? CLS.length + (CLS.length === 1 ? " section" : " sections") : "none yet", function () {
-        var have = {}; CLS.forEach(function (c) { have[c.id] = 1; });
-        var list = CRS ? (CRS.length ? CRS.map(function (c) { return "<label class=\"crs\"><input type=\"checkbox\" data-crs=\"" + esc(c.id) + "\"" + (have[c.id] ? " checked" : "") + "> " + esc(c.name) + "</label>"; }).join("") : "<div class=\"h\">No active Google Classroom classes were found where you are a teacher.</div>")
+        var have = {}, ab = {}; CLS.forEach(function (c) { have[c.id] = 1; ab[c.id] = c.abbr || ""; });
+        var list = CRS ? (CRS.length ? CRS.map(function (c) { return "<div class=\"crsR\"><label class=\"crs\"><input type=\"checkbox\" data-crs=\"" + esc(c.id) + "\"" + (have[c.id] ? " checked" : "") + "> " + esc(c.name) + "</label><input data-abbr=\"" + esc(c.id) + "\" value=\"" + esc(ab[c.id] || "") + "\" placeholder=\"Abbreviation\" aria-label=\"Abbreviation for " + esc(c.name) + "\" maxlength=\"24\"></div>"; }).join("") : "<div class=\"h\">No active Google Classroom classes were found where you are a teacher.</div>")
           : CRSERR ? "<div class=\"err\">" + esc(CRSERR) + "</div>" : "<div class=\"h\">Loading your Google Classroom classes…</div>";
-        return "<div class=\"h\">Check the Google Classroom classes that are your sections, then click Save sections. Their students join your class list (students who leave keep their saved work).</div>" + list +
+        return "<div class=\"h\">Check the Google Classroom classes that are your sections, type a short abbreviation for each (like A Block or Alg2-A), then click Save sections. Their students join your class list (students who leave keep their saved work).</div>" + list +
           (CRS && CRS.length ? "<div class=\"opt\"><button type=\"button\" id=\"secSave\">Save sections</button><span class=\"h\" id=\"secMsg\"></span></div>" : "");
       }) +
       part("mt", "Section meeting times", CLS.length ? nm + " of " + CLS.length + " found" : "", function () {
@@ -63,8 +63,11 @@
     var ids = [].map.call(EL.querySelectorAll("[data-crs]:checked"), function (x) { return x.getAttribute("data-crs"); }), msg = EL.querySelector("#secMsg");
     if (!ids.length) { msg.textContent = "Choose at least one class."; return; }
     b.disabled = true; b.textContent = "Saving…";
-    (OWNER ? AN.api("syncClassroom", { courseIds: ids }) : gcFirst().then(function () { return Promise.all(ids.map(function (id) { return GC.roster(id).then(function (r) { r.id = id; r.name = ((CRS || []).filter(function (c) { return c.id === id; })[0] || {}).name || id; return r; }); })); }).then(function (cls) { return AN.api("syncRoster", { classes: cls }); }))
-      .then(function (j) { return AN.api("classes").then(function (k) { CLS = k.classes || []; tell(); draw(); var m = EL && EL.querySelector("#secMsg"); if (m) m.textContent = "Saved: " + j.students + " students" + (j.added ? ", " + j.added + " added" : "") + (j.removed ? ", " + j.removed + " left the list" : "") + "."; }); })
+    var abbrs = {}; ids.forEach(function (id) { var i = EL.querySelector("[data-abbr=\"" + id + "\"]"); abbrs[id] = i ? i.value.trim() : ""; });
+    var abErr = ""; AN.api("setAbbrs", { abbrs: abbrs }).then(function (j) { if (j && j.error) abErr = j.message || "x"; }).catch(function (er) { abErr = (er && er.message) || "x"; })
+    .then(function () { return (OWNER ? AN.api("syncClassroom", { courseIds: ids }) : gcFirst().then(function () { return Promise.all(ids.map(function (id) { return GC.roster(id).then(function (r) { r.id = id; r.name = ((CRS || []).filter(function (c) { return c.id === id; })[0] || {}).name || id; return r; }); })); }).then(function (cls) { return AN.api("syncRoster", { classes: cls }); }))
+; })
+      .then(function (j) { return AN.api("classes").then(function (k) { CLS = k.classes || []; if (abErr) CLS.forEach(function (c) { if (abbrs[c.id] != null && !c.abbr) c.abbr = abbrs[c.id]; }); tell(); draw(); var m = EL && EL.querySelector("#secMsg"); if (m) m.textContent = "Saved: " + j.students + " students" + (j.added ? ", " + j.added + " added" : "") + (j.removed ? ", " + j.removed + " left the list" : "") + "." + (abErr ? " The abbreviations were not saved: the Apps Script (server/Code.gs) needs to be updated and redeployed." : ""); }); })
       .catch(function (er) { b.disabled = false; b.textContent = "Save sections"; msg.textContent = (er && er.message) || "The sections were not saved."; });
   }
   document.addEventListener("click", function (e) {
