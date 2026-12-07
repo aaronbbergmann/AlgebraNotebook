@@ -386,6 +386,9 @@
     var rec = { id: cur.id || undefined, title: cur.title, abbr: cur.abbr, points: cur.points, due: due, items: cur.items, classes: Object.keys(cur.cls).filter(function (c) { return cur.cls[c]; }), post: cur.post, topics: cur.topics || {}, hidden: !!cur.hidden }, copies = (cur.copies || []).slice();
     if (!rec.abbr || !rec.title) { edMsg(!rec.abbr ? "Give the assignment an abbreviation (like 2.4A)." : "Give the assignment a title.", true); return; }
     if (!rec.items.length) { edMsg("Add at least one question.", true); return; }
+    if (!rec.classes.length) { edMsg("Choose at least one class for the assignment.", true); return; }   // (every assignment needs a class and a due date, 2026-12-07)
+    var noDue = rec.classes.filter(function (c) { return !due[c] && !due.all; });
+    if (noDue.length) { edMsg("Give the assignment a due date" + (rec.classes.length > 1 ? " for every class (" + noDue.map(function (c) { var k = CLS.filter(function (x) { return x.id === c; })[0]; return k ? (k.abbr || k.name) : c; }).join(", ") + ")" : "") + ".", true); return; }
     var sb = $("save"); sb.disabled = true; sb.textContent = "Saving…";
     var wantPost = rec.post && rec.classes.length && !OWNER;
     (wantPost ? gcFirst() : Promise.resolve()).then(function () { return AN.api("saveAssignment", { assignment: rec }); }).then(function (j) {

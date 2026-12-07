@@ -34,6 +34,7 @@ function doPost(e) {
     var who = sessionEmail(req.session);
     if (!who) return out({ error: "auth", message: "Please sign in again." });
     try { ensureConverted(); } catch (err) { }   // (once: the activities 1.1A to 3.1C become assignments)
+    try { ensureDueClass(); } catch (err) { }   // (once, 2026-12-07: every assignment gets a class and a due date)
     if (req.action === "load") return out(load(who));
     if (req.action === "save") return out(save(who, req.data, req.summary));
     if (req.action === "signout") { endSession(req.session); return out({ ok: true }); }
@@ -437,6 +438,36 @@ function ensureConverted() {
     putSetting(bt[0], new Date().toISOString() + (warn.length ? " " + warn.join(" ") : ""));
   });
   c.put("converted2", "1", 21600);
+}
+// ---- every assignment has a class and a due date (2026-12-07). Once ("fixed:dueclass" in Settings): an assignment with no class gets Algebra 2 A Block;
+// one with no due date gets the day students last worked on it (the latest "_t:" time in the Students tab's Detail), else the day it was made. Nothing is posted.
+function ensureDueClass() {
+  if (BOOK) return; var c = CacheService.getScriptCache(); if (c.get("dueclass")) return;
+  if (getSetting("fixed:dueclass")) { c.put("dueclass", "1", 21600); return; }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (getSetting("fixed:dueclass")) return;
+    var ids = []; try { ids = JSON.parse(getSetting("courses") || "[]"); } catch (e) { }
+    var aBlock = ids.filter(function (id) { return /\bA Block\b/i.test(className(id)) && !/honors/i.test(className(id)); })[0] || ids.filter(function (id) { return /\bA Block\b/i.test(className(id)); })[0] || "";
+    var last = {}, st = students(), n = st.getLastRow(), w = st.getLastColumn();   // (the last time any student worked on each assignment)
+    if (n >= 2) { var head = st.getRange(1, 1, 1, w).getValues()[0], dc = head.indexOf("Detail (JSON)");
+      if (dc >= 0) st.getRange(2, dc + 1, n - 1, 1).getValues().forEach(function (r) { var d = {}; try { d = JSON.parse(r[0] || "{}") || {}; } catch (e) { } Object.keys(d).forEach(function (k) { if (k.indexOf("_t:") !== 0) return; var t = +d[k] || 0, a = k.slice(3); if (t > (last[a] || 0)) last[a] = t; }); }); }
+    var A = asgRows(), tz = "America/New_York", fixed = [];
+    A.rows.forEach(function (r, i) {
+      var id = String(r[0]), cls = String(r[4]).split(/\s*,\s*/).filter(String), due = {}; try { due = JSON.parse(r[5] || "{}") || {}; } catch (e) { }
+      var changed = false; if (!cls.length && aBlock) { cls = [aBlock]; changed = true; }
+      var has = Object.keys(due).some(function (k) { return k !== "mine" && due[k]; });
+      if (!has) {
+        var t = Math.max(last["A:" + id] || 0, /^P-/.test(id) ? last[id.slice(2)] || 0 : 0), made = r[7] instanceof Date ? r[7].getTime() : Date.parse(r[7]) || 0;
+        var when = t || made || Date.now(), v = Utilities.formatDate(new Date(when), tz, "yyyy-MM-dd'T'HH:mm");
+        if (cls.length) cls.forEach(function (k) { due[k] = v; }); else due.all = v;
+        changed = true; if (/^P-/.test(id)) { try { putSetting("due:" + id.slice(2), v); } catch (e) { } }
+      }
+      if (changed) { A.sh.getRange(i + 2, 5, 1, 2).setValues([[cls.join(", "), JSON.stringify(due)]]); fixed.push(String(r[2])); }
+    });
+    putSetting("fixed:dueclass", new Date().toISOString() + " " + (aBlock ? "A Block " + aBlock : "no A Block class found") + ": " + fixed.join(", "));
+  } finally { lock.releaseLock(); }
+  c.put("dueclass", "1", 21600);
 }
 function deleteAssignment(who, id) {
   var me = String(who.email).toLowerCase(), A = asgRows();
