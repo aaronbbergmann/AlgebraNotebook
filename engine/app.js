@@ -16386,7 +16386,7 @@ var ESPIC = {
     var nDone = rows.filter(function (r) { return r.fin; }).length, nLate = rows.filter(function (r) { return r.late; }).length, avg = rows.length ? rows.reduce(function (t, r) { return t + r.s10; }, 0) / rows.length / 10 : 0;
     var h = "<div class=\"dash\" style=\"max-width:46rem;margin:0 auto;padding:1rem;text-align:left;font:1rem system-ui,sans-serif\"><div class=\"wsmall\">Welcome to</div><div class=\"wbig\" style=\"margin-bottom:1rem\">Algebra Notebook</div>";
     var teach0 = !!(window.AN && AN.user && AN.user.teacher);
-    if (teach0) {   // a teacher's plum box (2026-12-07): their most current assignment (the next one due; if none is ahead, the one due most recently; with no due dates, the newest), then the Assignment Builder and Class progress links under it
+    if (teach0) {   // a teacher's plum box (2026-12-07): their most current assignment (the next one due; if none is ahead, the one due most recently; with no due dates, the newest), the teacher pages are under "Go to..." by the name
       var tc = null;
       if (TDASH.data) {
         var tm = (TDASH.data.mine || []).map(function (a, i) { var ds = Object.keys(a.due || {}).filter(function (k) { return k !== "mine" && a.due[k]; }).map(function (k) { return dueT(a.due[k]); }).filter(function (t) { return t != null; }); return { a: a, i: i, ds: ds }; });
@@ -16397,7 +16397,7 @@ var ESPIC = {
           tc = "<a class=\"dashToday\" href=\"" + pre + "a/?id=" + encodeURIComponent(ta.id) + "\" style=\"display:block;padding:1rem 1.2rem;border-radius:14px;background:#8E2465;color:#fff;text-decoration:none\"><div style=\"font-size:.85rem;opacity:.85\">" + (up ? "Due next" : past ? "Most recent" : "Newest") + "</div><div style=\"font-size:1.35rem;font-weight:700\">" + te(ta.abbr) + " · " + te(ta.title) + "</div><div style=\"margin-top:.3rem\">" + (pick.t != null ? "Due " + fmt(pick.t) + " · " : "") + (ta.items || []).length + " question" + ((ta.items || []).length === 1 ? "" : "s") + "</div></a>"; }
       }
       if (tc) h += tc;
-      h += "<div style=\"margin:.5rem 0 1rem\"><a href=\"" + pre + "teacher/build/\" style=\"color:#2d70b3;font-weight:600\">Assignment Builder</a><span style=\"color:#9CA3AF;margin:0 .6rem\">·</span><a href=\"" + pre + "teacher/\" style=\"color:#2d70b3;font-weight:600\">Class progress</a></div>";
+      h += "<div style=\"height:1rem\"></div>";   // (the teacher pages are under "Go to..." next to the name, 2026-12-07)
     }
     else if (today) h +="<a class=\"dashToday\" href=\"" + pre + (today.href || slugOf(today.id) + "/") + "\" style=\"display:block;padding:1rem 1.2rem;border-radius:14px;background:#8E2465;color:#fff;text-decoration:none;margin-bottom:1rem\"><div style=\"font-size:.85rem;opacity:.85\">" + (today.id === nxt ? "Due next" : "Keep going") + "</div><div style=\"font-size:1.35rem;font-weight:700\">" + today.id + " · " + today.title + "</div><div style=\"margin-top:.3rem\">" + (today.due != null ? "Due " + fmt(today.due) + " · " : "") + starsHTML(today.s10, 18) + " " + starTxt(today.s10) + "</div></a>";
     if (!teach0) h += "<div class=\"dashSum\" style=\"color:#4B5563;margin:.2rem 0 .8rem\">" + nDone + " of " + rows.length + " assignments done · " + avg.toFixed(1) + " stars average" + (nLate ? " · " + nLate + " late" : "") + "</div>";

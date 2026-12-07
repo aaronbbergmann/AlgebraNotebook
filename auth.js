@@ -126,10 +126,10 @@
     "#anGate .anPg{display:block!important;margin-top:2.2em;padding-top:1.2em;border-top:1px solid #e3e3ea;font-size:.92em;color:#444}#anGate .anPg a{color:#111;margin:0 .45em;white-space:nowrap}" +
     "#anChip{position:fixed;right:8px;top:6px;z-index:2147483000;font:12px -apple-system,BlinkMacSystemFont,sans-serif;color:#555;background:rgba(255,255,255,.85);border:1px solid #e3e3ea;border-radius:10px;padding:2px 8px}" +
     "#anChip.anIn{position:static;display:block;text-align:right;background:none;border:0;border-radius:0;padding:6px 12px 0}" +
-    "#anChip a{color:#111;cursor:pointer;margin-left:.9em;text-decoration:underline}#anChip #anOut{font-weight:600}@media print{#anChip{display:none}}" +
+    "#anChip a{color:#111;cursor:pointer;margin-left:.9em;text-decoration:underline}#anChip #anOut,#anChip #anGo{font-weight:600}@media print{#anChip{display:none}}" +
     "#anOutDlg{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111}" +
     "#anOutDlg .anD{background:#fff;border-radius:12px;padding:18px 20px;width:min(340px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}#anOutDlg .anD.anDW{width:min(720px,100%)}#anOutDlg .anSet{margin-top:12px;padding-top:4px;border-top:1px solid #e3e3ea}#anOutDlg .anSet>a{display:block;padding:8px 0;color:#2d70b3}#anOutDlg .anDT{font-weight:700;font-size:1.05rem}#anOutDlg .anDE{color:#555;font-size:.9em}" +
-    "#anOutDlg p{margin:12px 0 16px}#anOutDlg .anDB{display:flex;justify-content:flex-end;gap:8px}#anOutDlg button{font:inherit;padding:6px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}#anOutDlg #anOutNo{background:#8e1f4f;border-color:#8e1f4f;color:#fff}#anOutDlg #anOutGo{background:transparent;border-color:transparent;color:#c0262d}#anOutDlg #anOutGo:hover{text-decoration:underline}";
+    "#anOutDlg .anGoL{display:flex;flex-direction:column;margin:10px 0 14px}#anOutDlg .anGoL a{color:#2d70b3;text-decoration:none;padding:7px 4px;border-radius:6px;font-weight:600}#anOutDlg .anGoL a:hover,#anOutDlg .anGoL a:focus{background:#f1f3f7}#anOutDlg .anGoH{font-size:.8em;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:10px 4px 2px;font-weight:700}#anOutDlg .anGoL .anGoH~a{padding-left:16px}#anOutDlg p{margin:12px 0 16px}#anOutDlg .anDB{display:flex;justify-content:flex-end;gap:8px}#anOutDlg button{font:inherit;padding:6px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}#anOutDlg #anOutNo{background:#8e1f4f;border-color:#8e1f4f;color:#fff}#anOutDlg #anOutGo{background:transparent;border-color:transparent;color:#c0262d}#anOutDlg #anOutGo:hover{text-decoration:underline}";
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   function setMsg(t, err) { var m = document.getElementById("anMsg"); if (m) { m.textContent = t || ""; m.className = "anM" + (err ? " anE" : ""); } }
@@ -159,14 +159,25 @@
   function chip(a) {
     whenBody(function () {
       var c = document.createElement("div"); c.id = "anChip";
-      // a teacher's pages first (on Class Progress: the Assignment Builder, and the other way round), then the name at the far right: it asks to sign out
-      var pth = location.pathname.replace(/index\.html$/i, ""), onB = /\/teacher\/build\/?$/i.test(pth), onP = !onB && /\/teacher\/?$/i.test(pth);
-      var onH = false; try { onH = new URL(BASE, location.href).pathname.replace(/index\.html$/i, "") === pth; } catch (e) { }   // (the home page has its own links under the plum box: none up here, 2026-12-07)
-      c.innerHTML = (a.teacher && !onH ? (onB ? "" : "<a class=\"anT\" href=\"" + BASE + "teacher/build/\">Assignment Builder</a>") + (onP ? "" : "<a class=\"anT\" href=\"" + BASE + "teacher/\">Class Progress</a>") : "") + "<a id=\"anOut\" href=\"#\" title=\"Sign out\"></a>";
+      // a teacher: "Go to..." (a window of links: Home, Assignment Builder, Class Progress, the Playgrounds), then the name at the far right: it asks to sign out (2026-12-07)
+      c.innerHTML = (a.teacher ? "<a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "") + "<a id=\"anOut\" href=\"#\" title=\"Sign out\"></a>";
+      if (a.teacher) c.querySelector("#anGo").onclick = function (e) { e.preventDefault(); goTo(); };
       var me = c.querySelector("#anOut"); me.textContent = a.name || a.email;
       me.onclick = function (e) { e.preventDefault(); askOut(a); };
       place(c);
     });
+  }
+  var GOTO = [["", "Home"], ["teacher/build/", "Assignment Builder"], ["teacher/", "Class Progress"], ["Playgrounds"], ["playsolve/", "Equation Solver"], ["playgraph/", "Equation Table Graph Description"], ["playdata/", "Data"], ["q/", "Question Bank"]];
+  function goTo() {   // the teacher's navigation window
+    if (document.getElementById("anOutDlg")) return;
+    var d = document.createElement("div"); d.id = "anOutDlg";
+    d.innerHTML = "<div class=\"anD\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anGoT\"><div id=\"anGoT\" class=\"anDT\">Go to...</div><nav class=\"anGoL\">" +
+      GOTO.map(function (g) { return g.length < 2 ? "<div class=\"anGoH\">" + g[0] + "</div>" : "<a href=\"" + BASE + g[0] + "\">" + g[1] + "</a>"; }).join("") +
+      "</nav><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">Close</button></div></div>";
+    var close = function () { d.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") close(); };
+    d.addEventListener("click", function (e) { if (e.target === d || e.target.id === "anOutNo") close(); });
+    document.addEventListener("keydown", esc); document.body.appendChild(d);
+    var f = d.querySelector(".anGoL a"); if (f) f.focus();
   }
   function askOut(a) {   // the name was clicked: sign out?
     if (document.getElementById("anOutDlg")) return;
