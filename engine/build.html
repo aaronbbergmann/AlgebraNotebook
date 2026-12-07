@@ -368,9 +368,14 @@
   function drawSetup() { }
   window.AN_setupHost = { get: function () { return { CLS: CLS, TOP: TOP, COT: COT }; }, set: function (S) { CLS = S.CLS; TOP = S.TOP; COT = S.COT; drawCls(); drawDue(); },
     closed: function () { AN.api("setupDone", {}).catch(function () { }); drawCls(); drawDue(); } };
+  // the last lists loaded show at once (kept in this browser), then the server's fresh lists replace them (2026-12-07)
+  function bcKey(k) { return "an.bc." + k + ":" + String((AN.user && AN.user.email) || "").toLowerCase(); }
+  function bcGet(k) { try { return JSON.parse(localStorage.getItem(bcKey(k)) || "null"); } catch (e) { return null; } }
+  function bcPut(k, v) { try { localStorage.setItem(bcKey(k), JSON.stringify(v)); } catch (e) { } }
   function loadClasses() {
     if (!canSave()) return;
-    AN.api("classes").then(function (j) { CLS = j.classes || []; drawCls(); return AN.api("setupState", {}); }).then(function (s) { COT = (s && s.coteachers) || []; if (s && s.ok && (!s.done || /setup/.test(location.hash))) openSetup(); return importTopics(false); }).catch(function () { });
+    var cc = bcGet("classes"); if (cc && !CLS.length) { CLS = cc; try { drawCls(); } catch (e) { } }
+    AN.api("classes").then(function (j) { CLS = j.classes || []; bcPut("classes", CLS); drawCls(); return AN.api("setupState", {}); }).then(function (s) { COT = (s && s.coteachers) || []; if (s && s.ok && (!s.done || /setup/.test(location.hash))) openSetup(); return importTopics(false); }).catch(function () { });
   }
 
   // ---- saving (Build): the details close; the assignment is in the list, with its link
@@ -405,7 +410,8 @@
   }
   function loadMine() {
     if (!canSave()) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">" + (window.AN && AN.enabled && AN.user && !AN.user.teacher ? "This page is for teachers." : "Sign in as a teacher to see your assignments.") + "</div>"; return; }
-    AN.api("listAssignments").then(function (j) { MINE = (j.assignments || []).slice().reverse(); draw(); }).catch(function (e) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px;color:#8a1c1c\">" + esc(e.message || "Could not load your assignments.") + "</div>"; });
+    var cm = bcGet("mine"); if (cm && !MINE.length) { MINE = cm; try { draw(); } catch (e) { } }
+    AN.api("listAssignments").then(function (j) { MINE = (j.assignments || []).slice().reverse(); bcPut("mine", MINE); draw(); }).catch(function (e) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px;color:#8a1c1c\">" + esc(e.message || "Could not load your assignments.") + "</div>"; });
   }
   // ---- Other teachers' assignments: one section each, under their name (closed at first); read only, with a copy into My Assignments
   var OTH = [], OSEL = null, OPEN = {};
@@ -443,7 +449,7 @@
     if (e.target.closest("a, button")) return;
     OSEL = OSEL === key ? null : key; drawOthers();
   });
-  function loadOthers() { if (!canSave()) return; AN.api("othersAssignments").then(function (j) { OTH = (j && j.teachers) || []; drawOthers(); }).catch(function () { }); }
+  function loadOthers() { if (!canSave()) return; var co = bcGet("others"); if (co && !(OTH || []).length) { OTH = co; try { drawOthers(); } catch (e) { } } AN.api("othersAssignments").then(function (j) { OTH = (j && j.teachers) || []; bcPut("others", OTH); drawOthers(); }).catch(function () { }); }
   loadMine(); loadClasses(); loadOthers();
 })();
 </script>

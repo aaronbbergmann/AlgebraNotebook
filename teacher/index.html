@@ -93,13 +93,27 @@
     if (!window.AN || !AN.enabled) return msg("Google sign-in is not switched on yet (auth.js needs its client ID and server address).");
     if (!AN.user) return;                        // the sign-in screen is showing
     if (!AN.user.teacher) return msg("This page is for teachers.");
-    msg("Loading…");
-    AN.api("roster").then(function (j) {
-      var me = String(AN.user.email || "").toLowerCase();
+    // the last class data loaded shows at once (kept in this browser), then both server calls run at the same time and redraw with fresh data (2026-12-07)
+    var me = String(AN.user.email || "").toLowerCase(), CK = "an.cp.cache:" + me, cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) { }
+    if (cached && cached.j && cached.k) { try { build(cached.j, cached.k); upd(true); } catch (e) { cached = null; } }
+    if (!cached) msg("Loading…");
+    Promise.all([AN.api("roster"), AN.api("listAssignments").catch(function () { return { assignments: [] }; })]).then(function (R) {
+      try { localStorage.setItem(CK, JSON.stringify({ j: R[0], k: R[1], t: Date.now() })); } catch (e) { }
+      build(JSON.parse(JSON.stringify(R[0])), R[1]); upd(false);
+    }).catch(function (e) { if (cached) { upd(false); alertBar("Could not refresh: " + (e.message || "the server did not answer") + ". These numbers are from your last visit."); } else msg(e.message || "Could not load the class."); });
+  }
+  function upd(on) {   // a small "Updating…" note while the shown numbers are from the last visit
+    var u = $("cpUpd"); if (!u) { u = document.createElement("div"); u.id = "cpUpd"; u.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#374151;color:#fff;padding:6px 14px;border-radius:999px;font:13px system-ui,sans-serif;z-index:50"; u.textContent = "Updating…"; document.body.appendChild(u); }
+    u.hidden = !on;
+  }
+  function build(j, k) {
+    var me = String(AN.user.email || "").toLowerCase();
+    (function () {
       rows = (j.students || []).filter(function (r) { return String(r.email || "").toLowerCase() !== me; });   // (the teacher's own progress is not a student's)
       var seen = {}; rows.forEach(function (r) { Object.keys(r.detail || {}).forEach(function (a) { if (a.charAt(0) !== "_") seen[a] = 1; }); });
       due = j.due || {}; Object.keys(due).forEach(function (a) { seen[a] = 1; }); ORDER.forEach(function (a) { seen[a] = 1; });   // (every activity has a column, so a due date can be set before anyone starts it)
-      return AN.api("listAssignments").catch(function () { return { assignments: [] }; }).then(function (k) {
+      (function () {
         ASG = {}; (k.assignments || []).forEach(function (a) { ASG["A:" + a.id] = a; seen["A:" + a.id] = 1; var dd = a.due || {}, ks = Object.keys(dd).filter(function (k) { return k !== "all" && k !== "mine"; }).map(function (k) { return dd[k]; }).sort(); if (dd.all || ks.length) due["A:" + a.id] = dd.all || ks[0]; });
         // a converted activity (P-2.4A, saved in the builder): one column, the assignment's. Each question's stars are the better of the assignment's and the
         // activity's (its exercises in the same order), so students who have not opened the site since the switch still show their stars
@@ -136,8 +150,8 @@
         var FIRST = "abergmann@sch.org", authorOf = function (a) { return isA(a) ? (ASG[a] ? String((ASG[a].author || {}).e || FIRST).toLowerCase() : "") : FIRST; };
         acts = acts.filter(function (a) { return authorOf(a) === me; });
         draw();
-      });
-    }).catch(function (e) { msg(e.message || "Could not load the class."); });
+      })();
+    })();
   }
   // sorted by last name (then first name); a student with no name sorts by email
   function lastFirst(r) { var w = String(r.name || "").trim().split(/\s+/).filter(Boolean); if (!w.length || /@/.test(r.name || "")) return String(r.email || "").toLowerCase(); var L = w.pop(); return (L + " " + w.join(" ")).toLowerCase(); }
