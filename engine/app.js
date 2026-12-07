@@ -2207,7 +2207,7 @@
       return true;
     });
   }
-  function fmTypeFormula(v, enter) { if (fmFormulaOk(v)) { FM.st = "fill"; fmOk(); fmDraw(); return; } if (!enter) return; fmErr(v.indexOf("=") < 0 ? "Type the whole formula, both sides: … = …" : "Not quite: that is not the formula that factors " + exSay(fmSideOf(FM.S || "L")) + "."); var e = $("fmF"); if (e) { e.value = v; e.focus(); } }
+  function fmTypeFormula(v, enter) { if (fmFormulaOk(v)) { FM.st = "fill"; fmOk(); fmDraw(); return; } if (!enter) return; var fw = FMF[fmWant()]; fmErr((v.indexOf("=") < 0 ? "Type the whole formula, both sides. " : "Not quite. ") + exSay(fmSideOf(FM.S || "L")) + " is " + (fmWant() === "dos" ? "a difference of squares" : "a perfect square trinomial") + ": " + fw.P + " = " + fw.Fs + "."); var e = $("fmF"); if (e) { e.value = v; e.focus(); } }   // (an error shows the right answer: the formula)
   function fmABm(w, m) { var want = w === "A" ? FM.fit.A : FM.fit.B; return !!m && same(m.n, want.n) && fmSig(m.L) === fmSig(want.L); }
   function fmShell() { return fmWant() === "dos" ? ["A", "B", "A", "B"] : ["A", "B"]; }
   function fmChk() { if (FM.sub.A && FM.sub.B) { FM.done = true; fmOk(); fmDraw(); fmFinish(); } else fmDraw(); }
@@ -3667,21 +3667,22 @@
     var t0 = m3Plain(wl).replace(/\u00b2/g, "^2").replace(/\u2212/g, "-").replace(/&nbsp;/g, " "), lt = (t0.match(/[a-z]/) || ["a"])[0], t = t0.replace(new RegExp(lt, "g"), "x");
     var r = deParse(t, { main: true }); if (!r.exp) return false;
     var cls = ["quiz", "play", "pq"].filter(function (c) { return document.body.classList.contains(c); });
-    DE_WP = { cls: cls, lt: lt, c3: c3, ex: L.slice(QZ.m3i).some(function (q) { return q.type === "vex"; }) };
-    document.body.classList.remove("quiz", "play", "pq"); EXP = r.exp; EXP.goal = c3 ? "standard form" : DE_WP.ex ? "square root" : ""; SV = lt; exBegin();
-    $("exNote").textContent = ($("pgQt") ? $("pgQt").innerText.replace(/\s+/g, " ").slice(0, 220) : "") + "   Solve for " + lt + ".";
+    var fr = document.querySelector(".frame");
+    DE_WP = { cls: cls, lt: lt, c3: c3, ex: L.slice(QZ.m3i).some(function (q) { return q.type === "vex"; }), fr: !!(fr && fr.hidden), pg: !$("pg").hidden, pc: !$("pgCtl").hidden };
+    document.body.classList.remove("quiz", "play", "pq"); if (fr) fr.hidden = false; $("pg").hidden = true; $("pgCtl").hidden = true; EXP = r.exp; EXP.goal = c3 ? "standard form" : DE_WP.ex ? "square root" : ""; SV = lt; exBegin();   // (the word problem hid the frame that holds the equation: shown while the equation is solved)
+    $("exNote").textContent = "";   // (the title says "Solve for a"; the story is not repeated here, where the solver would rename its x)
     if (mode === "demo") { DM4.run = true; DM4.paused = false; dmUI("playing"); exDemoStep(900); }
     return true;
   }
   function deWpBack() {
     clearTimeout(DM4.t); handHide(); var K = DE_WP;
     if (K.c3 && EXP) { var xs2 = c3MvSt(), cv = function (A) { return A.filter(function (u) { return !(u.k === "c" && !u.n.n); }).map(function (u) { return { c: u.n.n / u.n.d, d: u.k === "x" ? (/\^2/.test(u.v || "") ? 2 : 1) : 0 }; }); }; xs2.c3L = cv(EXP.L); xs2.c3R = cv(EXP.R); }   // (3.1A: its work area shows the equation in standard form)
-    DE_WP = null; EXP = null; exHide(); $("exNote").textContent = "";
+    DE_WP = null; EXP = null; exHide(); $("exNote").textContent = ""; if (K.fr) document.querySelector(".frame").hidden = true; if (K.pg) $("pg").hidden = false; if (K.pc) $("pgCtl").hidden = false;
     K.cls.forEach(function (c) { document.body.classList.add(c); }); locked = false;
     DE_WPSKIP = true; try { var st; while ((st = m3Step()) && (DE_WPT.test(st.type) || (st.type === "num" && /^c\d$/.test(st.id || "")))) m3Accept(st, st.type === "num" ? String(m3V(st.ans)) : ""); } finally { DE_WPSKIP = false; }   // (Calculate's typed arithmetic between them was asked by the Drag Equation)
     drawPlay(); pqPanel();
   }
-  function deCancel() { clearTimeout(DM4.t); handHide(); if (DE_WP) DE_WP.cls.forEach(function (c) { document.body.classList.add(c); }); DE_WP = null; DE_SYS = null; EXP = null; sysCtxHide(); exHide(); $("exNote").textContent = ""; document.body.classList.remove("svEx"); }
+  function deCancel() { clearTimeout(DM4.t); handHide(); if (DE_WP) { DE_WP.cls.forEach(function (c) { document.body.classList.add(c); }); if (DE_WP.fr) document.querySelector(".frame").hidden = true; if (DE_WP.pg) $("pg").hidden = false; if (DE_WP.pc) $("pgCtl").hidden = false; } DE_WP = null; DE_SYS = null; EXP = null; sysCtxHide(); exHide(); $("exNote").textContent = ""; document.body.classList.remove("svEx"); }
   function dePat(id, rows) {   // a bank question's own pattern string (step 7b): a problem for the main solver, or (rows) a system's row equations
     var d = AN_BANK[id]; if (!deOn() || !d || !d.pattern) return null;
     var t = dePattern(d.pattern), r = deParse(t, rows ? null : { main: true });
