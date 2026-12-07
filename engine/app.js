@@ -16448,14 +16448,10 @@ var ESPIC = {
     h += "<!--DASHEND-->";
     var pgs = ACTS.filter(function (a) { return /^Play /.test(a[0]); });
     var pgL = pgs.map(function (a) { return "<div style=\"padding:.15rem .2rem\"><a href=\"" + pre + slugOf(a[0]) + "/\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</a></div>"; }).join("");
-    if (teach) {   // (a teacher: Playgrounds is an accordion heading, closed to start, with the Question Bank under it)
-      var pgOp = DASHOPEN.pg != null ? DASHOPEN.pg : false;
-      h = h.replace("<!--DASHEND-->", "<details class=\"dashAcc dashPg\" data-acc=\"pg\"" + (pgOp ? " open" : "") + " style=\"border-top:1px solid #DDE1E7;padding:.2rem 0\"><summary style=\"cursor:pointer;font-weight:700;padding:.5rem .2rem;font-size:1.05rem\">Playgrounds</summary>" + pgL + "<div style=\"padding:.15rem .2rem .5rem\"><a href=\"" + pre + "q/\">Question Bank</a></div></details>");
-      W.innerHTML = h + "</div>";
-    } else {
-      h = h.replace("<!--DASHEND-->", "<div class=\"dashPg\" style=\"margin-top:1rem\"><div style=\"font-weight:700;margin-bottom:.3rem\">Playgrounds</div>" + pgL + "</div>");
-      W.innerHTML = h + "<div style=\"margin-top:1.2rem;font-size:.9rem\"><a href=\"" + pre + "q/\">Practice any question in the bank</a></div></div>";
-    }
+    // (teachers and students: Playgrounds is an accordion heading, closed to start, with the Question Bank under it)
+    var pgOp = DASHOPEN.pg != null ? DASHOPEN.pg : false;
+    h = h.replace("<!--DASHEND-->", "<details class=\"dashAcc dashPg\" data-acc=\"pg\"" + (pgOp ? " open" : "") + " style=\"border-top:1px solid #DDE1E7;padding:.2rem 0" + (teach ? "" : ";margin-top:1rem") + "\"><summary style=\"cursor:pointer;font-weight:700;padding:.5rem .2rem;font-size:1.05rem\">Playgrounds</summary>" + pgL + "<div style=\"padding:.15rem .2rem .5rem\"><a href=\"" + pre + "q/\">Question Bank</a></div></details>");
+    W.innerHTML = h + "</div>";
     DASHD = D;
   }
   window.addEventListener("an:due", function (e) { dashRender(e.detail); });
