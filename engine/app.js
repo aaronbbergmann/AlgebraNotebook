@@ -5630,10 +5630,10 @@
   }
   // /q/ with no question: every bank question, by section, each a link to practise it
   function qIndex() {
-    var by = {}; Object.keys(QPLACE).forEach(function (id) { var d = AN_BANK[id]; if (!d) return; var sec = id.split("-")[0]; (by[sec] = by[sec] || []).push([id, d.title]); });
+    var by = {}; Object.keys(QPLACE).forEach(function (id) { var d = AN_BANK[id]; if (!d) return; var sec = (d.ref ? String(d.ref).split(".").slice(0, 2).join(".") : id.split("-")[0]).replace(/[A-Za-z]+$/, ""); (by[sec] = by[sec] || []).push([id, d.title, String(d.ref || id)]); });   // (by section only, 3.1: no subsection letters)
     var h = "<main style=\"max-width:44rem;margin:2rem auto;padding:0 1rem;font:1rem system-ui,sans-serif;color:#1B2433\"><h1 style=\"font-size:1.6rem\">Practice: the question bank</h1><p style=\"color:#4B5563\">Pick a question to practise. Practice keeps its own stars; it never changes an assignment.</p>";
     Object.keys(by).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); }).forEach(function (sec) {
-      h += "<h2 style=\"font-size:1.1rem;margin:1.2rem 0 .3rem\">" + sec + "</h2><ul style=\"margin:0;padding-left:1.2rem\">" + by[sec].map(function (q) { return "<li><a href=\"?id=" + encodeURIComponent(q[0]) + "\">" + q[1] + "</a></li>"; }).join("") + "</ul>";
+      h += "<h2 style=\"font-size:1.1rem;margin:1.2rem 0 .3rem\">" + sec + "</h2><ul style=\"margin:0;padding-left:1.2rem\">" + by[sec].sort(function (x, y) { return x[2].localeCompare(y[2], undefined, { numeric: true }); }).map(function (q) { return "<li><a href=\"?id=" + encodeURIComponent(q[0]) + "\">" + q[1] + "</a></li>"; }).join("") + "</ul>";
     });
     document.title = "Practice"; var ov = document.createElement("div"); ov.id = "qIndex"; ov.style.cssText = "position:fixed;inset:0;z-index:9999;overflow:auto;background:#fff"; ov.innerHTML = h + "</main>"; document.body.appendChild(ov);   // (over the page: the engine underneath keeps running quietly)
   }

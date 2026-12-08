@@ -123,7 +123,7 @@
   function sec(id) { return id.split("-")[0]; }
   // a question's number: chapter.section.example (1.2.3), or .P5 for problem 5 of the problem set; until a bank file gives its own (ref), its section
   function refOf(id) { var d = B[id] || {}; return d.ref || sec(id); }   // (the textbook number: 1.2.3 = chapter 1, section 2, example 3; 1.4.S1 = supporting skill 1; 1.4.P5 = problem 5)
-  function bookSec(id) { var r = (B[id] || {}).ref; return r ? r.split(".").slice(0, 2).join(".") : sec(id); }
+  function bookSec(id) { var r = (B[id] || {}).ref; return (r ? r.split(".").slice(0, 2).join(".") : sec(id)).replace(/[A-Za-z]+$/, ""); }   // (the section only, 3.1: no subsection letters)
   function variants(id) { return (P[id] || []).map(function (p, i) { return { i: i, name: p[3] || "", copy: !!p[4] }; }).filter(function (v) { return !v.copy; }); }
   function label(it) { var d = B[it.q] || {}, v = (P[it.q] || [])[it.v || 0] || []; return (d.title || it.q) + (v[3] ? ": " + v[3] : ""); }
   function sorted() { return Object.keys(P).filter(function (id) { return B[id]; }).sort(function (a, b) { return refOf(a).localeCompare(refOf(b), undefined, { numeric: true }) || a.localeCompare(b); }); }
