@@ -1569,13 +1569,14 @@
   function curQid() { var it = rev && BUILT[rev] && BUILT[rev].items && BUILT[rev].items[revI]; if (it && it.qid) return it.qid; if (QID) return QID; for (var id in QPLACE) if (QPLACE[id].some(function (p) { return p[0] === act && +p[1] === +lesson && !p[2] === !subx; })) return id; return null; }
   function qMethod() { var id = svL() ? curQid() : null; return id && AN_BANK[id] && AN_BANK[id].method || ""; }
   var Q_METHOD = { factoring: "by factoring", formula: "using a formula" };   // (method: "formula": "Solve for x using a formula", the special-product formulas, e.g. 3.1F Special Products)
-  function qNoQF() { if (EXP && EXP.psm === "f" && BUILT[act] && BUILT[act].solver && !svL()) return true; var id = svL() ? curQid() : null, q = id && AN_BANK[id]; return !!q && (q.method === "factoring" || q.method === "formula" || !!q.noQF); }   // (noQF: true in a bank file hides the Quadratic Formula button without retitling)
+  function qNoQF() { if (EXP && /^[fsc]$/.test(EXP.psm || "") && BUILT[act] && BUILT[act].solver && !svL()) return true; var id = svL() ? curQid() : null, q = id && AN_BANK[id]; return !!q && (q.method === "factoring" || q.method === "formula" || !!q.noQF); }   // (noQF: true in a bank file hides the Quadratic Formula button without retitling)
   // Play Solve (not an exercise): a quadratic equation to solve (no instructions, or factor, or the quadratic formula) is solved by factoring when its
   // answers are rational (b² − 4ac a perfect square, fractions cleared first), and with the quadratic formula when they are not: "f" or "q" ("" otherwise)
   function psMeth(E) {
     if (!E || !E.eq || E.rel !== "=" || !(BUILT[act] && BUILT[act].solver) || svL()) return "";
-    if (["", "factor", "quadratic formula", "square root", "complete the square"].indexOf(E.goal || "") < 0) return "";
-    if ((E.typed || CR_NOW) && ["square root", "complete the square"].indexOf(E.goal || "") >= 0) return "";   // (Create: a method the student chose is kept)
+    if (E.goal === "square root") return "s";   // (the square root and complete-the-square levels keep their own method, and say so)
+    if (E.goal === "complete the square") return "c";
+    if (["", "factor", "quadratic formula"].indexOf(E.goal || "") < 0) return "";
     var O = E.orig && E.orig.L ? E.orig : E, co = { a: [0, 1], b: [0, 1], c: [0, 1] }, ok = true;
     var add = function (key, n, sg) { var f = co[key], nn = f[0] * n.d + sg * n.n * f[1], dd = f[1] * n.d, g = gcd(Math.abs(nn), Math.abs(dd)) || 1; co[key] = [nn / g, dd / g]; };
     var zS = function (S) { return !S || !S.length || S.every(function (t) { return t.k === "c" && t.n && !t.n.n; }); };
@@ -3662,7 +3663,7 @@
     var r = deParse(deText(EXP), { main: true }); if (!r.exp || !!r.exp.eq !== !!EXP.eq) return;   // (main: a plain linear equation is read into the main solver too)
     (EXP.eq ? DE_EQF : DE_EXF).forEach(function (f) { EXP[f] = !!r.exp[f]; });
     if (EXP.eq) EXP.dvq = false;   // (decision 12: Demo distributes first, never divides every term first)
-    EXP.psm = psMeth(EXP); if (EXP.psm) { EXP.goal = EXP.psm === "f" ? "factor" : "quadratic formula"; if (EXP.psm === "f") { EXP.quq = false; EXP.sq = false; EXP.qd = false; if (!sfZero(EXP.R) && !sfZero(EXP.L) && !EXP.L.concat(EXP.R).some(function (t) { return t.k === "g"; })) EXP.sf = true; } if (mode !== "create" && $("stT")) $("stT").textContent = svTitle(); }   // (Play Solve: a quadratic is factored when it can be, else the formula)
+    EXP.psm = psMeth(EXP); if (EXP.psm === "s" || EXP.psm === "c") { if (mode !== "create" && $("stT")) $("stT").textContent = svTitle(); } else if (EXP.psm) { EXP.goal = EXP.psm === "f" ? "factor" : "quadratic formula"; if (EXP.psm === "f") { EXP.quq = false; EXP.sq = false; EXP.qd = false; if (!sfZero(EXP.R) && !sfZero(EXP.L) && !EXP.L.concat(EXP.R).some(function (t) { return t.k === "g"; })) EXP.sf = true; } if (mode !== "create" && $("stT")) $("stT").textContent = svTitle(); }   // (Play Solve: a quadratic is factored when it can be, else the formula)
     var g = EXP.goal;
     if (EXP.eq) {
       if (g === "complete the square") { EXP.qd = true; EXP.grq = false; EXP.sf = false; }
@@ -6137,7 +6138,7 @@
   var SV = "x", SVL = ["x", "y", "z", "m", "n", "p", "t", "u", "v", "w"];
   function svRand() { return window.__SV || SVL[Math.floor(RNG() * SVL.length)]; }
   function svOn() { return SV !== "x" && !!BUILT[act] && !!BUILT[act].solver; }
-  function svTitle() { var pm = EXP && EXP.eq && EXP.psm && BUILT[act] && BUILT[act].solver && !svL() ? (EXP.psm === "f" ? "by factoring" : "by using the quadratic formula") : "";
+  function svTitle() { var pm = EXP && EXP.eq && EXP.psm && BUILT[act] && BUILT[act].solver && !svL() ? ({ f: "by factoring", q: "by using the quadratic formula", s: "by taking the square root", c: "by completing the square" }[EXP.psm] || "") : "";
     return !(EXP && !EXP.eq) ? "Solve for " + SV + (pm ? " " + pm : qMethod() ? " " + (Q_METHOD[qMethod()] || "by " + qMethod()) : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
     var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = "#sysCtx,.ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
