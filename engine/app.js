@@ -5672,10 +5672,10 @@
   }
   function progKey() { return rev ? BUILT[rev].key : view ? vwKey(view) : BUILT[act].key; }
   // every Progress level already earned is remembered, so only a newly earned level is celebrated (once, with a full-screen takeover)
-  var lvSeen = {};
+  var lvSeen = {}, progK = null;   // (progK: the key prog was last read from)
   function lvId(l) { return progKey() + "|" + [l[0], l[1], l[2], l[4] || 1].join(","); }
   function lvMark() { var nw = []; LEVELS.forEach(function (l) { var id = lvId(l); if (!lvSeen[id] && lvDone(l)) { lvSeen[id] = 1; nw.push(l); } }); return nw; }
-  function loadProg() { try { prog = JSON.parse(localStorage.getItem(progKey()) || "{}") || {}; } catch (e) { prog = {}; } if (progRemap()) try { localStorage.setItem(progKey(), JSON.stringify(prog)); } catch (e) { } lvMark(); }   // (quietly: not a new change, so no new "last worked on" time)
+  function loadProg() { progK = progKey(); try { prog = JSON.parse(localStorage.getItem(progKey()) || "{}") || {}; } catch (e) { prog = {}; } if (progRemap()) try { localStorage.setItem(progKey(), JSON.stringify(prog)); } catch (e) { } lvMark(); }   // (quietly: not a new change, so no new "last worked on" time)
   // an assignment's stars are kept by question place (0:demo, 1:solo …); prog._ord remembers the order they were earned in, so when the teacher moves,
   // adds or removes questions in the builder, each question's stars move with it (older progress: the order of the activity the preset came from)
   function asgSigs(items) { return items.map(function (it) { return [it.qid, it.act, it.lesson, it.subx ? 1 : 0].join(":"); }); }
@@ -6199,7 +6199,7 @@
   // the problem on screen, as a signature: a new mode never opens on the same problem the student just left (a fresh variant is dealt instead)
   function probSig() {
     try {
-      if (quiz()) { var Q = QZ || {}, p0 = (Q.m3p && Q.m3p[0]) || null; return JSON.stringify({ tr: Q.tr && Q.tr[0], wf: Q.wfp && Q.wfp[0], m3: p0 ? (p0.head || "") + "|" + (typeof p0.story === "string" ? p0.story : "") + "|" + JSON.stringify(p0.vf || p0.mx || p0.dsm && [p0.dsm.D1, p0.dsm.D2] || null) : null }); }
+      if (quiz()) { var Q = QZ || {}, qi = Q.pi || 0, p0 = (Q.m3p && Q.m3p[qi]) || null; return JSON.stringify({ tr: Q.tr && Q.tr[qi], wf: Q.wfp && Q.wfp[qi], es: Q.est && Q.est[qi] || null, m3: p0 ? (p0.head || "") + "|" + (typeof p0.story === "string" ? p0.story : "") + "|" + JSON.stringify(p0.vf || p0.mx || p0.dsm && [p0.dsm.D1, p0.dsm.D2] || null) : null }); }
       if (EXP && $("exBox") && !$("exBox").hidden) return JSON.stringify(EXP.eq ? { L: EXP.orig && EXP.orig.L, R: EXP.orig && EXP.orig.R } : EXP.orig || null);   // (the Play Solve engine: the expression or equation it started as)
       return JSON.stringify(orig || null);
     } catch (e) { return ""; }
@@ -6234,12 +6234,14 @@
   function setMode0(m) {
     var down = m !== mode && carryTake(m);
     var sig0 = m !== mode && mode !== "create" && (!down || msDone(MS.cur || {})) ? probSig() : null;   // (Create's own problem may carry into the next mode on purpose)
+    var goDn = m !== mode && MORD.indexOf(m) >= 0 && MORD.indexOf(mode) > MORD.indexOf(m);   // (an easier mode: the same question comes along, never a new one dealt around it)
+    if (goDn) msSeen(probSig());   // (the problem taken down to an easier mode: once it is finished there, no higher mode deals it again)
     msSave();   // the work in the mode being left is kept, to come back to (see "Switching modes keeps the work")
     syncPane();
     if (!BUILT[act].solver) $("nxHard").hidden = true;   // Level Up belongs to Play Solve alone; nothing is left over from the activity we came from
     if (quiz()) { $("next").hidden = true; $("again").hidden = true; $("show").style.visibility = ""; }
     else { $("qzNext").hidden = true; $("qzAgain").hidden = true; }
-    if (quiz()) { mode = m; theme(); saveMode(); $("modeSel").value = m; $("modeSel").style.color = ""; if (down) { delete MS.box[msKey()]; qzStart(); carryQ = null; msMark(); return; } if (!msLoad() || (sig0 && probSig() === sig0)) { qzStart(); for (var tq = 0; tq < 12 && sig0 && probSig() === sig0; tq++) qzStart(); } msMark(); return; }   // (a kept problem that is the very one just left is replaced too)
+    if (quiz()) { mode = m; theme(); saveMode(); $("modeSel").value = m; $("modeSel").style.color = ""; if (down) { delete MS.box[msKey()]; qzStart(); carryQ = null; msMark(); return; } if (!msLoad() || (sig0 && probSig() === sig0)) { qzStart(); for (var tq = 0; tq < 12 && (goDn ? sig0 && probSig() === sig0 : msAvoid(probSig(), sig0)); tq++) qzStart(); } msMark(); return; }   // (a kept problem that is the very one just left is replaced too)
     var sel = $("modeSel"), crMsg = "";
     // equations typed in Create carry over to the mode the student picks.  A student can always switch modes: when the typed equations
     // cannot be used in that mode, the mode opens with its own problem (the typed equations stay in Create) and a note says why
@@ -6251,7 +6253,8 @@
     if (down && carryQ && carryQ.orig) { useCustom = carryQ.orig; carryQ = null; }   // (the equation pane: the same equations, like a problem typed in Create)
     dm4Reset(); mode = m; theme(); saveMode();
     sel.value = m; sel.style.color = "";
-    if (!msLoad() || (sig0 && !useCustom && !BUILT[act].solver && probSig() === sig0)) { newProblem(); for (var tn = 0; tn < 12 && sig0 && !useCustom && !BUILT[act].solver && probSig() === sig0; tn++) newProblem(); }   // (Play Solve carries its problem from mode to mode on purpose)
+    if (!msLoad() || (sig0 && !useCustom && !BUILT[act].solver && probSig() === sig0)) { var cu0 = !!useCustom; newProblem(); if (goDn) { for (var td = 0; td < 12 && sig0 && !cu0 && !BUILT[act].solver && probSig() === sig0; td++) newProblem(); }   // (as before: an equation exercise keeps its question going down)
+      else for (var tn = 0; tn < 12 && !cu0 && (!BUILT[act].solver || svL()) && msAvoid(probSig(), sig0); tn++) { if (svL() && !DE_SYS && !DE_WP) EXP = null; newProblem(); } }   // (going up: never the question taken down, nor one just finished)   // (Play Solve carries its problem from mode to mode on purpose)
     msMark();
     if (crMsg) note(crMsg);
   }
@@ -6263,11 +6266,14 @@
   // and whether it has already been counted, so a switch can neither earn nor lose Progress.  Demo always starts a fresh demo.
   // A problem that is already finished is not kept (the mode deals a new one), and a problem the student typed in Create, carried into a mode,
   // takes the place of what was there.  Each start of a problem records which exercise and mode it belongs to (msMark).
-  var MS = { cur: null, box: {}, gen: 0, fin: {} };
+  var MS = { cur: null, box: {}, gen: 0, fin: {}, seen: {} };
   // a problem finished in one mode makes the problems the other modes were keeping stale: coming back to a mode then deals a new problem (never the one
   // the student started with and took down to an easier mode, nor the one just finished there)
   function msEx() { return [rev || "", rev ? revI : "", act, lesson, subx ? "s" : ""].join("|"); }
-  function msFin() { var k = msEx(); MS.fin[k] = (MS.fin[k] || 0) + 1; }
+  function msFin() { var k = msEx(); MS.fin[k] = (MS.fin[k] || 0) + 1; msSeen(probSig()); }
+  // the problems this exercise has finished or taken down to an easier mode (the last few): a newly dealt problem in another mode is never one of them
+  function msSeen(sg) { if (!sg) return; var k = msEx(), L = MS.seen[k] || (MS.seen[k] = []); if (L.indexOf(sg) < 0) L.push(sg); if (L.length > 6) L.shift(); }
+  function msAvoid(sg, sig0) { if (!sg) return false; if (sig0 && sg === sig0) return true; return (MS.seen[msEx()] || []).indexOf(sg) >= 0; }
   function msKey() { return [rev || "", rev ? revI : "", act, lesson, subx ? "s" : "", mode].join("|"); }
   function msOn() { return !welcome && !!BUILT[act] && !BUILT[act].play; }
   function msMark() { MS.gen++; MS.cur = msOn() ? { k: msKey(), q: quiz(), pq: quiz() && pq(), m: mode } : null; }
@@ -10691,7 +10697,7 @@ var ESPIC = {
       if (!est() && !gwN() && ok.graph && !PG.show.graph) { pqMsg(""); }
       if (!est() && !gwN() && ok.graph && !PG.show.graph) { var tg = document.querySelector(".tog[data-part=graph]"); if (tg) tg.click(); }   // a right graph is checked on the spot: the check mark, and the true curve
       if (ok.eq && ok.table && ok.graph && ok.parent && ok.desc) {
-        QZ.step = 4; if (QZ.ww) QZ.ww.fin = true; if (QZ.wrong > 0) logAttempt(false);   /* (a problem with errors earns nothing, but is still an attempt) */ var last = QZ.pi === QZ.order.length - 1; c21Save();
+        QZ.step = 4; if (QZ.ww) QZ.ww.fin = true; if (mode !== "create") msFin();   /* (every finished problem, the first of a round too: the problems the other modes were keeping are stale) */ if (QZ.wrong > 0) logAttempt(false);   /* (a problem with errors earns nothing, but is still an attempt) */ var last = QZ.pi === QZ.order.length - 1; c21Save();
         var c2Err = QZ.wrong > 0;   // any error message in this round (in Demo, this problem) means no Progress for it
         if (!QZ.custom && mode !== "create" && mode !== "demo" && !c2Err && !ivL()) { var pk = LK() + ":" + mode + ":p"; if (!prog[pk]) { prog[pk] = 1; saveProg(); updProg(); } }   // one finished problem already earns this mode's first level, and all the levels below it
         pqMsg(mode === "solo" ? cheer() : est() || wf() || m3() ? (last && QZ.order.length > 1 ? "You have finished all three!" : "Well done!") : gd() ? (last && QZ.order.length > 1 ? (QZ.order.length === 3 ? "You have finished all three!" : "You have finished all four!") : "Well done!") : last ? "You have all four parents!" : "That's the " + QFAM[qFam()] + " parent!", "ok");
@@ -16008,6 +16014,16 @@ var ESPIC = {
     var vk = sx ? "s" : String(l), k = A === "1.4D" ? (sx ? 4 : l === 4 ? "g" : l) : l;
     VIEWS.forEach(function (v) { if (v[1] === A && v[2].indexOf(vk) >= 0 && (rev || v[0] !== view)) out.push({ key: vwKey(v[0]), k: k }); });
     Object.keys(BUILT).forEach(function (R) { if (!BUILT[R].review) return; BUILT[R].items.forEach(function (o, i) { if (o.act === A && o.lesson === l && !!o.subx === sx && !(rev === R && revI === i)) out.push({ key: BUILT[R].key, k: i }); }); });
+    try {   // the same question in the student's other assignments (each keeps its stars by question place: algebraProgress:A:<id>)
+      var qd = it && it.qid, me = rev && BUILT[rev].asg, seenK = {};
+      out.forEach(function (c) { seenK[c.key + "|" + c.k] = 1; });
+      for (var li = 0; li < localStorage.length; li++) {
+        var lk = localStorage.key(li); if (!lk || lk.indexOf("algebraProgress:A:") !== 0) continue;
+        var aid = lk.slice(18); if (aid === me) continue;
+        var rc = asgRecOf(aid); if (!rc || !rc.items) continue;
+        asgItems(rc).forEach(function (o, j) { if (((qd && o.qid === qd) || (o.act === A && o.lesson === l && !!o.subx === sx)) && !seenK[lk + "|" + j]) { seenK[lk + "|" + j] = 1; out.push({ key: lk, k: j }); } });
+      }
+    } catch (e) { }
     COPYG.forEach(function (g) {   // the same exercise under another section's number (CLAUDE.md, Copies log): its subsections count too
       if (sx || !g.some(function (m) { return m[0] === A && m[1] === String(l); })) return;
       g.forEach(function (m) { if (m[0] === A && m[1] === String(l)) return; VIEWS.forEach(function (v) { if (v[1] === m[0] && v[2].indexOf(m[1]) >= 0) out.push({ key: vwKey(v[0]), k: +m[1] }); }); });
@@ -16048,7 +16064,19 @@ var ESPIC = {
     if (r.width) { T.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + "px"; T.style.top = (r.bottom + 8) + "px"; } else { T.style.left = Math.max(6, innerWidth / 2 - w / 2) + "px"; T.style.top = "64px"; }
     clearTimeout(lockTip.t); lockTip.t = setTimeout(function () { T.hidden = true; }, 2800);
   }
-  function modeLocksUI() { var S = $("modeSel"); if (!S) return; [].forEach.call(S.options, function (o) { var lk = modeLock(o.value); o.style.color = lk ? "#A3A8B0" : ""; o.classList.toggle("locked", !!lk); o.title = lk ? "Finish " + MODES[lk] + " first" : ""; }); }
+  // a mode finished in a copy of this exercise (the same question met before, in another assignment or section) opens the starting mode here, and its Progress
+  // levels come along too: each finished mode's first level (and every level below it) is marked done in this copy, so the Progress window and stars agree
+  var ccBusy = false;
+  function copyCarry() {
+    if (ccBusy || !ladOn() || progK !== progKey()) return false;
+    var ch = false, k = LK();
+    ladder().forEach(function (m) { if (!lvDone([k, m, 0, "", 1]) && copyModeFin(m)) { prog[k + ":" + m + ":p"] = 1; ch = true; } });
+    if (!ch) return false;
+    try { localStorage.setItem(progKey(), JSON.stringify(prog)); } catch (e) { }   // (quietly, like loadProg: not new work, so no "last worked on" time and no celebration)
+    lvMark(); ccBusy = true; try { starsSeen[progKey()] = stars10(); updProg(); } finally { ccBusy = false; }
+    return true;
+  }
+  function modeLocksUI() { var S = $("modeSel"); if (!S) return; copyCarry(); [].forEach.call(S.options, function (o) { var lk = modeLock(o.value); o.style.color = lk ? "#A3A8B0" : ""; o.classList.toggle("locked", !!lk); o.title = lk ? "Finish " + MODES[lk] + " first" : ""; }); }
   function setMode(m) { m = lockFix(m); DG.go = false; dgArrow(false); var g0 = DE_LASTG; setMode0(m); if (mode === "create") { DE_LASTG = g0; crInsShow(); } modeLocksUI(); urlSync(); easyUpd(); }   // (Create: the menu starts at the instructions of the question just left)
 
   // ==== Demo mode: the first click must be the demo button.  Until it is pressed, a click anywhere else does nothing and a big red arrow grows in, pointing at it
