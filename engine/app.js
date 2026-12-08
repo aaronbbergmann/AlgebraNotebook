@@ -1574,7 +1574,8 @@
   // answers are rational (b² − 4ac a perfect square, fractions cleared first), and with the quadratic formula when they are not: "f" or "q" ("" otherwise)
   function psMeth(E) {
     if (!E || !E.eq || E.rel !== "=" || !(BUILT[act] && BUILT[act].solver) || svL()) return "";
-    if (["", "factor", "quadratic formula"].indexOf(E.goal || "") < 0) return "";
+    if (["", "factor", "quadratic formula", "square root", "complete the square"].indexOf(E.goal || "") < 0) return "";
+    if ((E.typed || CR_NOW) && ["square root", "complete the square"].indexOf(E.goal || "") >= 0) return "";   // (Create: a method the student chose is kept)
     var O = E.orig && E.orig.L ? E.orig : E, co = { a: [0, 1], b: [0, 1], c: [0, 1] }, ok = true;
     var add = function (key, n, sg) { var f = co[key], nn = f[0] * n.d + sg * n.n * f[1], dd = f[1] * n.d, g = gcd(Math.abs(nn), Math.abs(dd)) || 1; co[key] = [nn / g, dd / g]; };
     var zS = function (S) { return !S || !S.length || S.every(function (t) { return t.k === "c" && t.n && !t.n.n; }); };
@@ -1602,8 +1603,18 @@
   function psFac(a, b, c) {
     var D = b * b - 4 * a * c, r = Math.round(Math.sqrt(Math.max(D, 0))); if (D < 0 || r * r !== D) return false;
     if (!c) return null;
+    var g = gcd(gcd(Math.abs(a), Math.abs(b)), Math.abs(c)) || 1; a /= g; b /= g; c /= g;
+    if (a < 0) { a = -a; b = -b; c = -c; }   // (25 = x²: the same as x² − 25 = 0)   // (2x² − 4x − 6 = 0: Demo divides every term by 2 first)
     var T = [{ k: "x", v: "x^2", n: mk(a) }].concat(b ? [{ k: "x", v: "x", n: mk(b) }] : []).concat([{ k: "c", n: mk(c) }]);
     try { return !!(grAny(T) || fmFits(T)); } catch (e) { return false; }
+  }
+  // Play Solve factoring a quadratic whose terms share a whole number (2u² − 4u = 6): Demo divides every term by it first (the number, or 1)
+  function psGcf() {
+    if (!EXP || EXP.psm !== "f" || EXP.goal !== "factor" || EXP.zp || EXP.zpq || EXP.rel !== "=") return 1;
+    var T = EXP.L.concat(EXP.R), g = 0;
+    if (!T.some(function (t) { return t.k === "x" && /\^2/.test(t.v || ""); })) return 1;
+    for (var i = 0; i < T.length; i++) { var t = T[i]; if ((t.k !== "c" && t.k !== "x") || hasS(t) || t.u || !t.n || t.n.d !== 1) return 1; if (t.n.n) g = gcd(g, Math.abs(t.n.n)); }
+    return g > 1 ? g : 1;
   }
   function quBtnUpd() {
     var b = $("quBtn"); if (!b) return;
@@ -3390,6 +3401,7 @@
   }
   function eqDemoStep(ms) {
     if (BX) { bxDemoTick(ms); return; }   // (the box being filled in)
+    if (EXP.psm === "f" && EXP.goal === "factor" && !EXP.grq && !EXP.zp && !EXP.zpq && EXP.R.length === 1 && EXP.R[0].k === "c" && !EXP.R[0].n.n && (grAny(EXP.L) || fmFits(EXP.L))) EXP.grq = true;   // (Play Solve: standard form reached, now factor it)
     if (EXP.grq && !EXP.zpq && grSq()) { grDemoStep(ms); return; }
     clearTimeout(DM4.t);
     DM4.t = setTimeout(function () {
@@ -3411,11 +3423,14 @@
     if (EXP.qu) return quDemoStep();
     var sides = ["L", "R"], q, i, j, S;
     var sg0 = !EXP.zp ? sqgOf(EXP.L, EXP.R) : null;
+    if (sg0 && EXP.psm === "f" && EXP.goal === "factor") sg0 = null;   // (Play Solve factoring (p + 5)² = 49: multiply out, never ±√)
     if (sg0 && sg0.g.pw) return { mv: ['#exRow .exT[data-s="' + sg0.S + '"][data-i="0"] .exPw', "#exRow .exEq"], cap: "Undo the exponent: \u00b1\u221a.", run: function () { eqRootG(sg0.S, 0); } };
     if (!EXP.zp && EXP.L.concat(EXP.R).some(function (t) { return t.mf || (t.k === "r" && !radDone(t)); })) { for (var q9 = 0; q9 < 2; q9++) { var S9 = q9 ? "R" : "L"; for (var i9 = 0; i9 < EXP[S9].length; i9++) if (EXP[S9][i9].mf || (EXP[S9][i9].k === "r" && !radDone(EXP[S9][i9]))) return rfDemo(S9, i9); } }
     if (!EXP.zp && EXP.L.concat(EXP.R).some(function (t) { return t.pm; })) return { tap: ".exPm", cap: "\u00b1 means two equations: split them.", run: function () { eqPm(); } };
     if (!EXP.zp) for (var uq = 0; uq < 2; uq++) { var Su = uq ? "R" : "L"; for (var ui = 0; ui < EXP[Su].length; ui++) if (EXP[Su][ui].u) return { tap: '.exT[data-s="' + Su + '"][data-i="' + ui + '"]', cap: "Simplify the fraction.", run: (function (S, i) { return function () { eqFrSimp(S, i); }; })(Su, ui) }; }   // fractions from dividing every term are simplified first
-    if ((EXP.sf || EXP.quq) && !EXP.zp && !EXP.grq) { var sfs = sfStep(); if (sfs) return sfs; }
+    if (EXP.psm === "f" && EXP.goal === "factor" && !EXP.zp && !EXP.zpq && EXP.L.length === 1 && EXP.L[0].k === "c" && !EXP.L[0].n.n && !EXP.R.some(function (t) { return t.k === "g"; }) && EXP.R.length > 1) return { tap: "#exRow .exEq", cap: "Write the equation the other way round: the 0 on the right.", run: function () { var N = eqClone(), t = N.L; N.L = N.R; N.R = t; if (N.rel && N.rel !== "=") N.rel = relRev(N.rel); eqSet(N, "Write it the other way round."); } };
+    var gcfk = psGcf(); if (gcfk > 1) return { tap: "#exRow .exEq", cap: "Every term can be divided by " + gcfk + ": divide every term on both sides by " + gcfk + ".", run: function () { eqDivAll(null, -1, mk(gcfk)); } };
+    if ((EXP.sf || EXP.quq || (EXP.psm === "f" && EXP.goal === "factor" && !EXP.L.concat(EXP.R).some(function (t) { return t.k === "g"; }))) && !EXP.zp && !EXP.grq) { var sfs = sfStep(); if (sfs) return sfs; }   // (Play Solve factoring: once the parentheses are multiplied out, standard form)
     if (EXP.quq && !EXP.zp) { var qo = quStd(); if (qo && !qo.bad) return { tap: "#quBtn", cap: "Standard form: a = " + quNs(qo.a) + ", b = " + quNs(qo.b) + ", c = " + quNs(qo.c) + ". Use the Quadratic Formula.", run: function () { quGo(qo); } }; }
     if (EXP.qd && !EXP.zp && !sg0 && !EXP.L.concat(EXP.R).some(function (t) { return t.k === "g"; })) { var qs = qdStep(); if (qs) return qs; }
     if (EXP.c3) return { tap: "#exRow .c3Rel", cap: "A three-part inequality is two inequalities: split it.", run: function () { cmpSplit(); } };
@@ -3647,7 +3662,7 @@
     var r = deParse(deText(EXP), { main: true }); if (!r.exp || !!r.exp.eq !== !!EXP.eq) return;   // (main: a plain linear equation is read into the main solver too)
     (EXP.eq ? DE_EQF : DE_EXF).forEach(function (f) { EXP[f] = !!r.exp[f]; });
     if (EXP.eq) EXP.dvq = false;   // (decision 12: Demo distributes first, never divides every term first)
-    EXP.psm = psMeth(EXP); if (EXP.psm) { EXP.goal = EXP.psm === "f" ? "factor" : "quadratic formula"; if (EXP.psm === "f") { EXP.quq = false; if (!sfZero(EXP.R) && !sfZero(EXP.L) && !EXP.L.concat(EXP.R).some(function (t) { return t.k === "g"; })) EXP.sf = true; } if (mode !== "create" && $("stT")) $("stT").textContent = svTitle(); }   // (Play Solve: a quadratic is factored when it can be, else the formula)
+    EXP.psm = psMeth(EXP); if (EXP.psm) { EXP.goal = EXP.psm === "f" ? "factor" : "quadratic formula"; if (EXP.psm === "f") { EXP.quq = false; EXP.sq = false; EXP.qd = false; if (!sfZero(EXP.R) && !sfZero(EXP.L) && !EXP.L.concat(EXP.R).some(function (t) { return t.k === "g"; })) EXP.sf = true; } if (mode !== "create" && $("stT")) $("stT").textContent = svTitle(); }   // (Play Solve: a quadratic is factored when it can be, else the formula)
     var g = EXP.goal;
     if (EXP.eq) {
       if (g === "complete the square") { EXP.qd = true; EXP.grq = false; EXP.sf = false; }
