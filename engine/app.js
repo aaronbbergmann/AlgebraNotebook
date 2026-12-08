@@ -2290,7 +2290,7 @@
     var tb = $("fmTogBtn"); if (tb) tb.hidden = true;
     var R = $("exRow").getBoundingClientRect(); el.style.left = (R.left + R.width / 2) + "px"; el.style.bottom = (innerHeight - R.top + 18) + "px";
     var sw = $("fmSide"); if (!side) { if (sw) sw.remove(); sw = null; }
-    else { if (!sw) { sw = document.createElement("div"); sw.id = "fmSide"; (document.querySelector(".app") || document.body).appendChild(sw); } sw.innerHTML = side; var bw = el.offsetWidth; sw.style.left = (R.left + R.width / 2 + bw / 2 + 16) + "px"; sw.style.bottom = (innerHeight - R.top + 18) + "px"; }
+    else { if (!sw) { sw = document.createElement("div"); sw.id = "fmSide"; (document.querySelector(".app") || document.body).appendChild(sw); } sw.innerHTML = side; var bw = el.offsetWidth; sw.style.left = Math.max(8, R.left + R.width / 2 - bw / 2 - 16 - sw.offsetWidth) + "px"; sw.style.bottom = (innerHeight - R.top + 18) + "px"; }   // (left of the box, beside the blanks: a short drag)
     var f = $("fmF"); if (f) { f.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") fmTypeFormula(f.value, true); }); f.addEventListener("input", function () { fmTypeFormula(f.value, false); }); f.focus(); }
     [].forEach.call(el.querySelectorAll(".fmBl"), function (inp) { var k = +inp.dataset.k; if (FM.typv && FM.typv[k] != null) inp.value = FM.typv[k]; inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") fmTypeBlank(k, inp.value, true); }); inp.addEventListener("input", function () { (FM.typv = FM.typv || {})[k] = inp.value; fmTypeBlank(k, inp.value, false); }); });
     var fb = [].filter.call(el.querySelectorAll(".fmBl"), function (x) { return !FM.typ[+x.dataset.k]; })[0]; if (fb && document.activeElement && !document.activeElement.classList.contains("fmBl")) fb.focus();
@@ -2301,6 +2301,14 @@
     if (sw) [].forEach.call(sw.querySelectorAll(".fmChip"), function (c) { c.addEventListener("pointerdown", function (e) { e.stopPropagation(); drag(e, c, null, function (t) { var d = t.dataset.drop || ""; if (d.indexOf("fs:") === 0) fmDropOpt(d.slice(3), +c.dataset.j); }, ["fs:"]); }); });
   }
   function fmToggle() { }
+  // the "Choose and drag" window (and its formula box) is cleared by Escape or a click on empty space; the equation stays as it was
+  function fmSideOff(e) {
+    if (!FM || FM.done || !$("fmSide") || (mode === "demo" && DM4.run && !DM4.paused)) return;
+    if (e.type === "keydown") { if (e.key === "Escape") { e.preventDefault(); fmHide(); } return; }
+    var t = e.target; if (!t || !t.closest || t.closest("#fmBox, #fmSide, button, a, input, select, textarea, label, #exRow, aside, #sgBox")) return;
+    fmHide();
+  }
+  document.addEventListener("pointerdown", fmSideOff, true); document.addEventListener("keydown", fmSideOff, true);
   function fmTxt(m) { return exSay([fmTerm(m)]); }
   function fmHint() { return ""; }
   function fmFinish() {

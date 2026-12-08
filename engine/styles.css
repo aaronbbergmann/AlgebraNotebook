@@ -193,7 +193,7 @@
   #fmSide{position:fixed;z-index:4;font-family:"LM","Latin Modern Roman","CMU Serif",Georgia,serif;font-size:clamp(1.1rem,2.4vw,1.5rem);padding:.5rem .8rem .6rem;background:var(--bg);border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:16px;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.2);text-align:center;-webkit-user-select:none;user-select:none;max-width:14em}
   #fmSide .fmSideT{font:600 .55em system-ui,sans-serif;margin-bottom:.4em}
   #fmSide .fmOpts{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em}
-  #fmSide .fmChip{cursor:grab;border-radius:6px;padding:0 .25em;background:color-mix(in srgb,var(--plus) 18%,transparent);touch-action:none}
+  #fmSide .fmChip{cursor:grab;border-radius:6px;padding:0 .25em;background:transparent;touch-action:none}
   #fmBox .fmSlot,#fmKept .fmSlot{display:inline-block;min-width:1.6em;min-height:1.1em;padding:0 .15em;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,transparent);border-radius:6px;vertical-align:middle;text-align:center}
   #fmBox .fmSlot.drop,#fmBox.drop{background:color-mix(in srgb,var(--plus) 22%,transparent)}
   #fmBox .fmAsk{font:600 .5em system-ui,sans-serif;margin:.4em 0 .25em}
