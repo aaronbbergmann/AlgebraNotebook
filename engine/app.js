@@ -1577,6 +1577,9 @@
     if (["", "factor", "quadratic formula"].indexOf(E.goal || "") < 0) return "";
     var O = E.orig && E.orig.L ? E.orig : E, co = { a: [0, 1], b: [0, 1], c: [0, 1] }, ok = true;
     var add = function (key, n, sg) { var f = co[key], nn = f[0] * n.d + sg * n.n * f[1], dd = f[1] * n.d, g = gcd(Math.abs(nn), Math.abs(dd)) || 1; co[key] = [nn / g, dd / g]; };
+    var zS = function (S) { return !S || !S.length || S.every(function (t) { return t.k === "c" && t.n && !t.n.n; }); };
+    var fS = function (S) { return S && S.length === 1 && S[0].k === "g"; };
+    if ((zS(O.R) && fS(O.L)) || (zS(O.L) && fS(O.R))) return "";   // (already factored, (2v + 6)(4v − 20) = 0: the zero product property, plain "Solve for v")
     var hasG = (O.L || []).concat(O.R || []).some(function (t) { return t.k === "g"; });
     if (hasG) {   // parentheses, (x + 3)² = 8x + 12: a, b and c read from the two sides' values (the graphing reader), fractions cleared
       try {
