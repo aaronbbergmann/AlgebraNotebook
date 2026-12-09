@@ -3224,7 +3224,7 @@
   }
   function eqAsk(info, label) {
     if (!$("ask").hidden) closeAsk(true);
-    askKind = "ex"; $("askT").textContent = label.replace(/ =$/, ":"); showInput(); $("askIn").placeholder = "e.g. 5x or −2"; EXP.ask = info; if (label === "Simplified =") $("askT").textContent = label;
+    askKind = "ex"; $("askT").textContent = label.replace(/ =$/, ":"); showInput(); $("askIn").placeholder = "e.g. 5x or −2"; EXP.ask = info; if (label === "Simplified =") $("askT").textContent = label; $("askRt").hidden = !/\u221a/.test(label);   // a square root to work out: a √ key beside the box
   }
   function eqAskOK() {
     var k = EXP && EXP.ask; if (!k) return;
@@ -4749,6 +4749,7 @@
   function showInput() {
     $("askIn").value = ""; $("askErr").textContent = "";
     $("askIn").placeholder = askKind === "calc" ? (lesson === 3 ? "e.g. 2x+3y-z=12" : "e.g. 2x+3y=12") : askKind === "simp" ? (ws[askIdx] && ws[askIdx].rawS ? "e.g. 3/2" : "e.g. 3 or x = 3") : "e.g. 3";
+    $("askRt").hidden = true;   // (eqAsk shows it again when the prompt is a square root)
     $("askOk").hidden = !/^(mul|add|sub|div)$/.test(askKind);   // a right answer is accepted as it is typed; only an amount the student chooses waits for Send or Return
     $("ask").hidden = false; placeAsk(); $("askIn").focus(); askArrow(true); askSeq++;
   }
@@ -6931,6 +6932,8 @@
     $(p[0]).addEventListener("click", function () { var el = $(exLastIn) && !$(exLastIn).closest("[hidden]") ? $(exLastIn) : $("exSoloIn"), i = el.selectionStart == null ? el.value.length : el.selectionStart, j = el.selectionEnd == null ? i : el.selectionEnd; el.focus(); el.setRangeText(p[1], i, j, "end"); el.dispatchEvent(new Event("input", { bubbles: true })); });
   });
   $("exSoloRt").addEventListener("mousedown", function (e) { e.preventDefault(); });   // the cursor stays in the box
+  $("askRt").addEventListener("mousedown", function (e) { e.preventDefault(); });   // the prompt box's √ key types √ where the cursor is
+  $("askRt").addEventListener("click", function () { var el = $("askIn"), i = el.selectionStart == null ? el.value.length : el.selectionStart, j = el.selectionEnd == null ? i : el.selectionEnd; el.focus(); el.setRangeText("\u221a", i, j, "end"); el.dispatchEvent(new Event("input", { bubbles: true })); });
   var exLastIn = "exSoloIn"; ["exSoloIn", "exSoloIn2"].forEach(function (id) { $(id).addEventListener("focus", function () { exLastIn = id; }); });   // (the √ key types into the box last used)
   $("exSoloRt").addEventListener("click", function () { var el = $(exLastIn) && !$(exLastIn).closest("[hidden]") ? $(exLastIn) : $("exSoloIn"), i = el.selectionStart == null ? el.value.length : el.selectionStart, j = el.selectionEnd == null ? i : el.selectionEnd; el.focus(); el.setRangeText("\u221a", i, j, "end"); });
   $("exSoloGo").addEventListener("click", exCheckSolo); $("exSoloIn2").addEventListener("keydown", function (e) { if (e.key === "Enter") exCheckSolo(); }); $("exSoloIn").addEventListener("keydown", function (e) { if (e.key === "Enter") exCheckSolo(); });
