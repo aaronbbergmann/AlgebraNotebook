@@ -5183,9 +5183,9 @@
   function wkMath(e) { return String(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&(?:amp|lt|gt);|[a-z]/g, function (m) { return m.length > 1 ? m : "<i>" + m + "</i>"; }).replace(/\^2(?![0-9])/g, "\u00b2").replace(/\^3(?![0-9])/g, "\u00b3").replace(/\^(\d)/g, "<sup>$1</sup>"); }
   function wkBoxHTML(b) {   // the grouping box (row factors on the left, column factors on top) or the formula panel, drawn small in Show work
     var td = "border:1.5px solid #1B2433;padding:.35em .7em;text-align:center;min-width:3.5em", fc = "padding:.35em .7em;text-align:center";
-    if (b.fm) {   // the formula box, as on the screen: the problem's terms | the formula's first half, over the factored problem | the formula's factored half
+    if (b.fm) {   // the formula box: A = … over B = … | the formula's first half over its factored half (the problem and its answer are not repeated: they are the Question and the Answer)
       var fk = FMF[b.fm] ? b.fm : b.fm === "pst" ? "pp" : "dos", c = "padding:.15em .8em;text-align:center", bl = "border-left:1.5px solid #9AA0A8";
-      return "<div class=\"r\" style=\"padding:.2rem 0\"><span class=\"m\"></span><table style=\"border-collapse:collapse\"><tr><td style=\"" + c + "\">" + (b.T ? wkMath(b.T) : "") + "</td><td style=\"" + c + ";" + bl + "\">" + FMF[fk].P + "</td></tr><tr><td style=\"" + c + "\">" + (b.res ? wkMath(b.res) : "") + "</td><td style=\"" + c + ";" + bl + "\">" + FMF[fk].Fs + "</td></tr></table></div>";
+      return "<div class=\"r\" style=\"padding:.2rem 0\"><span class=\"m\"></span><table style=\"border-collapse:collapse\"><tr><td style=\"" + c + "\">" + (b.A != null && b.A !== "" ? "<i>A</i> = " + wkMath(b.A) : "") + "</td><td style=\"" + c + ";" + bl + "\">" + FMF[fk].P + "</td></tr><tr><td style=\"" + c + "\">" + (b.B != null && b.B !== "" ? "<i>B</i> = " + wkMath(b.B) : "") + "</td><td style=\"" + c + ";" + bl + "\">" + FMF[fk].Fs + "</td></tr></table></div>";
     }
     var nT = b.cf.length;   // (any size: 1 x 2 for 3(x - 1), 2 x 2, 2 x 3 ...)
     return "<div class=\"r\" style=\"padding:.4rem 0\"><span class=\"m\"></span><table style=\"border-collapse:collapse;font-size:.85em\"><tr><td></td>" + b.cf.map(function (c) { return "<td style=\"" + fc + "\">" + wkMath(c) + "</td>"; }).join("") + "</tr>" +
