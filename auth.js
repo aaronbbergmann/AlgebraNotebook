@@ -161,7 +161,7 @@
       var c = document.createElement("div"); c.id = "anChip";
       // a teacher: "Go to..." (a window of links: Home, Assignment Builder, Class Progress, the Playgrounds), then the name at the far right: it asks to sign out (2026-12-07)
       // (and, first, the class chosen: every teacher page shows only that class's students and assignments, 2026-12-07)
-      c.innerHTML = (a.teacher ? "<a id=\"anCls\" href=\"#\" aria-haspopup=\"dialog\" title=\"Choose a class\"></a><a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "") + "<a id=\"anOut\" href=\"#\" title=\"Sign out\"></a>";
+      c.innerHTML = (a.teacher ? "<a id=\"anCls\" href=\"#\" aria-haspopup=\"dialog\" title=\"Choose a class\"></a><a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "") + "<a id=\"anOut\" href=\"#\" aria-haspopup=\"dialog\" title=\"" + (a.teacher ? "Settings" : "Sign out") + "\"></a>";
       if (a.teacher) { c.querySelector("#anGo").onclick = function (e) { e.preventDefault(); goTo(); }; c.querySelector("#anCls").onclick = function (e) { e.preventDefault(); pickCls(); }; }
       var me = c.querySelector("#anOut"); me.textContent = a.name || a.email;
       me.onclick = function (e) { e.preventDefault(); askOut(a); };
@@ -210,7 +210,7 @@
     var d = document.createElement("div"); d.id = "anOutDlg";
     // a teacher's Setup (class meeting times, Classroom topics, co-teachers) sits above Sign out: drawn here by the Assignment Builder, a link to it elsewhere
     var set = a.teacher ? "<div class=\"anSet\"></div>" : "";   // (the same Setup on every page: setup.js)
-    d.innerHTML = "<div class=\"anD" + (a.teacher ? " anDW" : "") + "\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anOutT\"><div id=\"anOutT\" class=\"anDT\"></div><div class=\"anDE\"></div>" + set + (a.teacher ? "<div style=\"height:14px\"></div>" : "<p>Do you want to sign out?</p>") + "<div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">" + (a.teacher ? "Close" : "Cancel") + "</button><button type=\"button\" id=\"anOutGo\" class=\"anDP\">Sign out</button></div></div>";
+    d.innerHTML = "<div class=\"anD" + (a.teacher ? " anDW" : "") + "\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"" + (a.teacher ? "anSetT" : "anOutT") + "\">" + (a.teacher ? "<h2 id=\"anSetT\" style=\"margin:0 0 10px;font-size:1.3rem\">Settings</h2>" : "") + "<div id=\"anOutT\" class=\"anDT\"></div><div class=\"anDE\"></div>" + set + (a.teacher ? "<div style=\"height:14px\"></div>" : "<p>Do you want to sign out?</p>") + "<div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">" + (a.teacher ? "Close" : "Cancel") + "</button><button type=\"button\" id=\"anOutGo\" class=\"anDP\">Sign out</button></div></div>";
     d.querySelector(".anDT").textContent = a.name || a.email; d.querySelector(".anDE").textContent = a.name ? a.email : "";
     var close = function () { d.remove(); document.removeEventListener("keydown", esc); if (window.AN_setupSharedClose) try { AN_setupSharedClose(); } catch (er) { } }, esc = function (e) { if (e.key === "Escape") close(); };
     d.addEventListener("click", function (e) { if (e.target === d || e.target.id === "anOutNo") close(); });
