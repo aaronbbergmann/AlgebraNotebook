@@ -997,3 +997,5 @@
   #fmBox .fmBl{width:2.6em;font:inherit;font-size:.8em;text-align:center;border:2px solid var(--ink);border-radius:8px;padding:0 .2em;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text}
   #fmBox #fmF{width:13em;-webkit-user-select:text;user-select:text}
   #sysCtx{pointer-events:none;margin-bottom:.6rem}   /* the rest of a system, kept on the screen while one of its equations is solved */
+
+#exSoloP2 .sqKey{display:inline-flex;align-items:flex-start;line-height:1}#exSoloP2 .sqBox{display:inline-block;width:1.1em;height:1.25em;background:#B8BDC6;border-radius:3px;margin-top:.35em}#exSoloP2 sup{font-size:.95em;font-weight:700;margin-left:.1em;vertical-align:0}
