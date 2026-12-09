@@ -3,7 +3,7 @@
 // topics, Co-teachers. auth.js loads this file the first time a teacher clicks their name. A page that keeps the same data (the Assignment Builder) sets
 // window.AN_setupHost = { get: () => ({ CLS, TOP, COT }), set: ({ CLS, TOP, COT }) => …, closed: () => … } and is told of every change.
 (function () {
-  var BASE = (window.AN && AN.base) || "./", TCH = false, TCL = null, TCM = "", CLS = [], TOP = {}, COT = [], OWNER = true, EL = null, loaded = null, OPEN = null, CRS = null, CRSERR = "";
+  var BASE = (window.AN && AN.base) || "./", TCL = null, TCM = "", CLS = [], TOP = {}, COT = [], OWNER = true, EL = null, loaded = null, OPEN = null, CRS = null, CRSERR = "";
   var css = "#anOutDlg .anSet .h{color:#5b6472;font-size:.9em}#anOutDlg .anSet .sx{border-bottom:1px solid #e3e3ea}#anOutDlg .anSet .sx>button.sxH{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;border:0;border-radius:0;background:none;padding:12px 2px;font-weight:700;font-size:1rem;color:#111}" +
     "#anOutDlg .anSet .sx>button.sxH:hover{background:#f6f6f9}#anOutDlg .anSet .sxH .sxS{font-weight:400;color:#5b6472;font-size:.85em;margin-left:auto;padding-right:10px}#anOutDlg .anSet .sxH .sxC{transition:transform .15s;color:#5b6472}#anOutDlg .anSet .sx.on .sxC{transform:rotate(90deg)}" +
     "#anOutDlg .anSet .sxB{padding:0 2px 12px}#anOutDlg .anSet .crow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee}#anOutDlg .anSet .crow .cn{font-weight:600}" +
@@ -57,7 +57,7 @@
       part("ct", "Co-teachers", COT.length ? COT.length + "" : "none", function () {
         return "<div class=\"h\">Teachers you share assignments with: a copy can go to their Assignment Builder.</div>" + COT.map(function (m) { return "<div class=\"crow\">" + esc(m) + " <button type=\"button\" data-cotrm=\"" + esc(m) + "\" aria-label=\"Remove " + esc(m) + "\">✕</button></div>"; }).join("") +
           "<div class=\"opt\"><input id=\"setCot\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button type=\"button\" id=\"setCotAdd\">Add</button></div>" +
-          (OWNER ? "<div class=\"opt\"><button type=\"button\" id=\"tcBtn\" aria-expanded=\"" + TCH + "\" title=\"Admin only: the teachers who use Algebra Notebook, each with their own Progress Sheet\">Teachers</button></div>" + (TCH ? teachersHTML() : "") : "");
+          (OWNER ? teachersHTML() : "");   // (the Admin: the teachers, shown as soon as Co-teachers opens; no Teachers button since 2026-12-09)
       });
   }
   // Teachers (the Admin only, moved here from Class Progress 2026-12-09): each teacher has their own Progress Sheet, made in the Admin's Drive and shared with them as editor
@@ -69,6 +69,7 @@
   function teachersLoad() { AN.api("listTeachers").then(function (j) { TCL = j.teachers || []; draw(); }).catch(function (e) { TCL = (e && e.message) || "Could not load the teachers."; draw(); }); }
   function openPart(k) {
     OPEN = OPEN === k ? null : k; draw();
+    if (OPEN === "ct" && OWNER) { TCM = ""; if (TCL == null || typeof TCL === "string") { TCL = null; teachersLoad(); } }
     if (OPEN === "sec" && !CRS) courses().then(draw).catch(function (er) { CRSERR = (er && er.message) || "Could not reach Google Classroom."; draw(); });
   }
   function saveSections(b) {
@@ -93,7 +94,6 @@
         .catch(function (er) { b.disabled = false; sm.textContent = (er && er.message) || "The sync didn't finish."; });
       return;
     }
-    if (b.id === "tcBtn") { TCH = !TCH; TCM = ""; draw(); if (TCH) teachersLoad(); return; }
     if (b.id === "tcA") {
       b.disabled = true; b.textContent = "Adding…";
       AN.api("addTeacher", { email: EL.querySelector("#tcE").value.trim(), name: EL.querySelector("#tcN").value.trim() }).then(function (j) { TCM = "Added. Their Sheet: <a href=\"" + esc(j.url) + "\" target=\"_blank\" rel=\"noopener\">open</a>. Send them the site link: they sign in and see Class progress and the builder."; teachersLoad(); })
