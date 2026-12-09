@@ -16466,6 +16466,11 @@ var ESPIC = {
       var ps = Object.keys(ex).map(function (n) { return +ex[n] || 0; }), s10 = starsOf(ps), dv = rec.due && (rec.due.mine || rec.due.all), due = dueT(dv), fin = s10 >= 50, late = due != null && (fin ? (done[k] || 0) > due : Date.now() > due);
       rows.push({ id: rec.abbr || id, title: rec.title, href: "a/?id=" + encodeURIComponent(id), s10: s10, due: due, dueTx: dv || "", fin: fin, late: late, started: ps.some(function (p) { return p > 0; }), ex: ex, n: rows.length, items: asgItems(rec) });
     });
+    try { JSON.parse(localStorage.getItem("an.asgMine") || "[]").forEach(function (id) {   // (the student's assignments not opened yet, from the server, 2026-12-09: listed with no stars)
+      if (S["A:" + id] || /^P-/.test(id)) return; var rec = asgRecOf(id); if (!rec) return;
+      var dv = rec.due && (rec.due.mine || rec.due.all), due = dueT(dv);
+      rows.push({ id: rec.abbr || id, title: rec.title, href: "a/?id=" + encodeURIComponent(id), s10: 0, due: due, dueTx: dv || "", fin: false, late: due != null && Date.now() > due, started: false, ex: {}, n: rows.length, items: asgItems(rec) });
+    }); } catch (e) { }
     var teach = !!(window.AN && AN.user && AN.user.teacher);
     rows = rows.filter(function (r) { var m = /[?&]id=([^&]*)/.exec(r.href || ""); return teach || !m || !isHidden(decodeURIComponent(m[1])); });   // (assignments the teacher hid are not listed)
     rows.sort(function (p, q) { var a = p.fin ? 2 : p.due != null ? 0 : 1, b = q.fin ? 2 : q.due != null ? 0 : 1; return a - b || (a === 0 ? p.due - q.due : 0) || p.n - q.n; });

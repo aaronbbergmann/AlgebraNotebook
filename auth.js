@@ -243,7 +243,8 @@
   function fetchDue() {
     api("due").then(function (j) {
       var v = JSON.stringify(j.due || {}), was = get(DUE); put(DUE, v); if (j.hidden) put("an.hidden", JSON.stringify(j.hidden));   // (assignments the teacher hid from students)
-      if (v !== was) { try { window.dispatchEvent(new CustomEvent("an:due", { detail: j.due || {} })); } catch (e) { } }
+      if (j.asg) { var aw = get("an.asgMine"); j.asg.forEach(function (r) { put("an.asg." + r.id, JSON.stringify(r)); }); put("an.asgMine", JSON.stringify(j.asg.map(function (r) { return r.id; }))); if (get("an.asgMine") !== aw) v = "";   /* (the student's assignments, opened or not: listed on the home page, 2026-12-09) */ }
+      if (v !== was || !v) { v = JSON.stringify(j.due || {}); try { window.dispatchEvent(new CustomEvent("an:due", { detail: j.due || {} })); } catch (e) { } }
     }).catch(function () { });   // (an older server without "due": the welcome page stays as it was)
   }
 

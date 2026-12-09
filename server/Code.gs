@@ -38,7 +38,7 @@ function doPost(e) {
     if (req.action === "load") return out(load(who));
     if (req.action === "save") return out(save(who, req.data, req.summary));
     if (req.action === "signout") { endSession(req.session); return out({ ok: true }); }
-    if (req.action === "due") return out({ due: dueDates(), hidden: hiddenIds() });
+    if (req.action === "due") { var asg = []; try { asg = studentAsgs(who); } catch (err) { } return out({ due: dueDates(), hidden: hiddenIds(), asg: asg }); }   // (asg, 2026-12-09: the student's assignments, listed on their home page before they open them)
     if (req.action === "whoami") return out({ email: who.email, teacher: isTeacher(who.email), owner: isOwner(who.email) });   // (step 6: another teacher's Classroom runs in their browser)
     if (req.action === "assignment") return out(getAssignment(req.id, who));   // (step 5: /a/?id= fetches its record once)
     if (req.action === "attempts") return out(logAttempts(who, req.rows || []));   // (step 5: finished problems, in batches)   // (any signed-in student: the welcome page opens the activity due next)
@@ -587,6 +587,23 @@ function sendGrades(id, force) {   // the grades of one assignment, to each clas
     } catch (e) { warn.push(className(c) + ": " + String(e && e.message || e)); }
   });
   return { ok: true, sent: sent, warnings: warn };
+}
+function studentAsgs(who) {   // the assignments made for the student's classes, on each of their teachers' Sheets (not hidden; not the preset P- activities)
+  var me = String(who.email).toLowerCase(); if (isTeacher(me)) return [];
+  var seen = {}, out = [], T = teachersOf(me); if (!T.length) T = [""];
+  T.forEach(function (t) {
+    var run = function () {
+      var mine = studentClasses()[me] || []; if (!mine.length) return;
+      asgRows().rows.forEach(function (r) {
+        var id = String(r[0]); if (!id || /^P-/.test(id) || seen[id] || asgExtra(r).hidden) return;
+        var rec = asgRec(r), c = mine.filter(function (x) { return rec.classes.indexOf(x) >= 0; })[0]; if (!c) return;
+        var due = rec.due || {}; if (due[c]) due.mine = due[c]; else if (due.all) due.mine = due.all;
+        seen[id] = 1; out.push({ id: id, title: rec.title, abbr: rec.abbr, owner: rec.owner, classes: rec.classes, due: due, items: rec.items });
+      });
+    };
+    try { if (t) asTeacher(t, run); else run(); } catch (e) { }
+  });
+  return out;
 }
 function hiddenIds() { try { return asgRows().rows.filter(function (r) { return !!asgExtra(r).hidden; }).map(function (r) { return String(r[0]); }); } catch (e) { return []; } }   // (assignments hidden from students)
 function setHidden(id, hidden) {   // Show / hide an assignment from students (kept with its points and topics)
