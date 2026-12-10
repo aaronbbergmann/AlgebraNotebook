@@ -161,7 +161,8 @@
       var c = document.createElement("div"); c.id = "anChip";
       // a teacher: "Go to..." (a window of links: Home, Assignment Builder, Class Progress, the Playgrounds), then the name at the far right: it asks to sign out (2026-12-07)
       // (and, first, the class chosen: every teacher page shows only that class's students and assignments, 2026-12-07)
-      c.innerHTML = (a.teacher ? "<a id=\"anCls\" href=\"#\" aria-haspopup=\"dialog\" title=\"Choose a class\"></a><a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "<a id=\"anHome\" href=\"" + BASE + "\" title=\"Your assignments\">Home</a>")   // (a student: Home, their assignments, 2026-12-09) + "<a id=\"anOut\" href=\"#\" aria-haspopup=\"dialog\" title=\"" + (a.teacher ? "Settings" : "Sign out") + "\"></a>";
+      // (a student: Home, their assignments, 2026-12-09)
+      c.innerHTML = (a.teacher ? "<a id=\"anCls\" href=\"#\" aria-haspopup=\"dialog\" title=\"Choose a class\"></a><a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "<a id=\"anHome\" href=\"" + BASE + "\" title=\"Your assignments\">Home</a>") + "<a id=\"anOut\" href=\"#\" aria-haspopup=\"dialog\" title=\"" + (a.teacher ? "Settings" : "Sign out") + "\"></a>";
       if (a.teacher) { c.querySelector("#anGo").onclick = function (e) { e.preventDefault(); goTo(); }; c.querySelector("#anCls").onclick = function (e) { e.preventDefault(); pickCls(); }; }
       var me = c.querySelector("#anOut"); me.textContent = a.name || a.email;
       me.onclick = function (e) { e.preventDefault(); askOut(a); };
