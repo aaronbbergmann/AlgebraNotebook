@@ -54,11 +54,9 @@
       part("tp", "Google Classroom topics", CLS.length ? nt + " of " + CLS.length + " imported" : "", function () {
         return "<div class=\"opt\"><button type=\"button\" id=\"topImp\">" + (Object.keys(TOP).length ? "Import again" : "Import topics") + "</button> <span class=\"h\">" + CLS.map(function (c) { return esc(c.name) + ": " + ((TOP[c.id] || []).length) + " topics"; }).join(" · ") + "</span></div>";
       }) +
-      part("ct", "Co-teachers", COT.length ? COT.length + "" : "none", function () {
-        return "<div class=\"h\">Teachers you share assignments with: a copy can go to their Assignment Builder.</div>" + COT.map(function (m) { return "<div class=\"crow\">" + esc(m) + " <button type=\"button\" data-cotrm=\"" + esc(m) + "\" aria-label=\"Remove " + esc(m) + "\">✕</button></div>"; }).join("") +
-          "<div class=\"opt\"><input id=\"setCot\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button type=\"button\" id=\"setCotAdd\">Add</button></div>" +
-          (OWNER ? teachersHTML() : "");   // (the Admin: the teachers, shown as soon as Co-teachers opens; no Teachers button since 2026-12-09)
-      });
+      (OWNER ? part("ct", "Co-teachers", TCL && typeof TCL !== "string" ? TCL.length + "" : "", function () {   // (the Admin only: the teacher accounts; the personal "share with" list was dropped 2026-12-11, since every teacher's assignments show in the builder)
+        return teachersHTML();
+      }) : "");
   }
   // Teachers (the Admin only, moved here from Class Progress 2026-12-09): each teacher has their own Progress Sheet, made in the Admin's Drive and shared with them as editor
   function teachersHTML() {

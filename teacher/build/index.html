@@ -345,8 +345,7 @@
     $("clsBody").innerHTML = (id ? "<div class=\"st\"><h3>Assigned to</h3>" + CLS.map(function (c) { return "<label class=\"opt\"><input type=\"radio\" name=\"cpick\" value=\"" + esc(c.id) + "\"" + (c.id === id ? " checked" : "") + (c.id !== id && cur.cls[c.id] ? " disabled" : "") + "> " + esc(c.name) + (c.id !== id && cur.cls[c.id] ? " <span class=\"h\">(already on it)</span>" : "") + "</label>"; }).join("") + "</div>" +
         "<div class=\"st\"><h3>Send a copy to your other sections</h3>" + (others.length ? others.map(box).join("") : "<div class=\"h\">No other sections.</div>") + "</div>"
       : "<div class=\"st\"><h3>Assign it to</h3>" + (CLS.length ? CLS.map(box).join("") : "<div class=\"h\">No sections yet: on Class Progress, click Sync and choose your Google Classroom classes.</div>") + "</div>") +
-      "<div class=\"st\"><h3>Send a copy to your co-teachers</h3>" + (COT.length ? COT.map(function (m) { return "<label class=\"opt\"><input type=\"checkbox\" data-cot=\"" + esc(m) + "\"" + ((cur.copies || []).indexOf(m) >= 0 ? " checked" : "") + "> " + esc(m) + "</label>"; }).join("") : "<div class=\"h\">No co-teachers yet.</div>") +
-      "<div class=\"opt\"><input id=\"cotNew\" type=\"email\" placeholder=\"A co-teacher's email\" style=\"flex:1\"><button id=\"cotAdd\">Add</button></div><div class=\"h\">The copy goes to their own Assignment Builder, where they choose its sections and post it.</div></div>";
+      "";   // (no "Send a copy to your co-teachers" since 2026-12-11: co-teachers copy from your section in their own builder)
     $("clsN").textContent = ""; $("clsOv").hidden = false;
   }
   function closeCls() {
