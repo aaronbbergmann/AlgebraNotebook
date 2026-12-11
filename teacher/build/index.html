@@ -133,7 +133,10 @@
   function label(it) { var d = B[it.q] || {}, v = (P[it.q] || [])[it.v || 0] || []; return (d.title || it.q) + (v[3] ? ": " + v[3] : ""); }
   function sorted() { return Object.keys(P).filter(function (id) { return B[id]; }).sort(function (a, b) { return refOf(a).localeCompare(refOf(b), undefined, { numeric: true }) || a.localeCompare(b); }); }
   function canSave() { return !!(window.AN && AN.enabled && AN.user && AN.user.teacher); }
-  function say(t, bad) { $("out").textContent = t || ""; $("out").style.color = bad ? "#8a1c1c" : ""; }
+  function plain(t) {   // messages in plain words (2026-12-11): no links, and Google's errors reduced to their message ("API call to … failed with error: dueDate: Due date must be in the future." → "Due date must be in the future")
+    return String(t || "").replace(/:\s*https?:\/\/\S+/g, ".").replace(/\s*https?:\/\/\S+/g, "").replace(/(?:GoogleJsonResponseException: )?API call to [\w.]+ failed with error:\s*(?:[a-z][\w.]*: )?([^.]*)\.?/g, "$1").replace(/\.\./g, ".").replace(/\s{2,}/g, " ").trim();
+  }
+  function say(t, bad) { t = plain(t); $("out").textContent = t || ""; $("out").style.color = bad ? "#8a1c1c" : ""; }
   function linkOf(id) { return SITE + "a/?id=" + encodeURIComponent(id); }
   function fmtT(t) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(t || ""); if (!m) return t; var d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
   function dueSum(d) { d = d || {}; var v = d.all || Object.keys(d).filter(function (k) { return k !== "mine"; }).map(function (k) { return d[k]; }).sort()[0]; return v ? "due " + fmtT(v) : "no due date"; }
@@ -233,7 +236,7 @@
     draw();
   }
   function dirty() { if (!cur || cur.dirty) return; cur.dirty = true; var sv = $("save"), cl = $("cancel"); if (sv) { sv.disabled = false; sv.className = "pri"; } if (cl) { cl.className = ""; cl.textContent = "Discard Changes"; } }   // (a change: Save lights up, Close discards)
-  function edMsg(t, bad) { var m = $("edMsg"); if (m) { m.textContent = t || ""; m.className = "note" + (bad ? " bad" : ""); } }
+  function edMsg(t, bad) { var m = $("edMsg"); if (m) { m.textContent = plain(t) || ""; m.className = "note" + (bad ? " bad" : ""); } }
   function keepFields() {   // the fields typed so far, kept in cur (before any redraw)
     if (!cur) return; if ($("abbr")) cur.abbr = $("abbr").value.trim(); if ($("title")) cur.title = $("title").value.trim();
     if ($("pts")) cur.points = Math.max(1, Math.round(+$("pts").value || 5)); 
@@ -419,7 +422,7 @@
       var id = j.assignment.id; try { navigator.clipboard.writeText(linkOf(id)).catch(function () { }); } catch (er) { }
       rec.id = id; copies.forEach(function (m) { AN.api("copyTo", { email: m, assignment: rec }).then(function (r) { if (r && r.error) say(r.message, true); }).catch(function (er) { say("Copy to " + m + ": " + (er.message || "failed"), true); }); });   // (copies for co-teachers' builders)
       SEL = null; cur = null; editName = false;
-      say("Saved " + j.assignment.abbr + ". Its link is copied: " + linkOf(id) + ((j.warnings || []).length ? "   Google Classroom: " + j.warnings.join(" ") : pcls.length && (j.assignment.posted || []).length ? "   Posted in Google Classroom." : pcls.length ? "" : "   Not posted in Google Classroom."), (j.warnings || []).length);
+      say("Saved " + j.assignment.abbr + ". Its link is copied." + ((j.warnings || []).length ? " Google Classroom: " + j.warnings.join("; ") : pcls.length && (j.assignment.posted || []).length ? "   Posted in Google Classroom." : pcls.length ? "" : "   Not posted in Google Classroom."), (j.warnings || []).length);
       loadMine();
     }).catch(function (e) { edMsg(e.message || "Could not save.", true); var s2 = $("save"); if (s2) { s2.disabled = false; s2.textContent = cur && cur.id ? "Save" : "Build"; } });
   }
