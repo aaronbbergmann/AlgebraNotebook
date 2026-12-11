@@ -205,7 +205,7 @@
   function dueOf0(c) { var ks = Object.keys(c.cls).filter(function (k) { return c.cls[k] && c.due[k]; }).map(function (k) { return c.due[k]; }).sort(); return ks[0] || c.dueAll || ""; }
   function dueOf(c) { var k = primOf(c); return (k && c.due[k]) || dueOf0(c); }   // (the chosen class's own due date)   // (the earliest of its classes' dates)
   function draw() {
-    var L = rows(); drawOthers(); var CH0 = curCH(), nIn = MINE.filter(function (x) { return !CH0 || !(x.classes || []).length || x.classes.indexOf(CH0) >= 0; }).length; var nSh = L.filter(Boolean).length; $("mineN").textContent = MINE.length ? "(" + (nSh < nIn ? nSh + " of " + nIn : nIn) + ")" : ""; $("mineN").title = nSh < nIn ? (nIn - nSh) + " hidden by the search box, Recent or Visible" : "";   // ("27 of 33" while a filter hides some, 2026-12-11) $("mineIn").textContent = CH0 ? "in " + (clsOf(CH0).abbr || clsOf(CH0).name) : "";   // ("My Assignments in HAlg2 - E", 2026-12-11)   // (the count: the viewed section's assignments, with any that have no section yet, 2026-12-11)
+    var L = rows(); drawOthers(); var CH0 = curCH(), nIn = MINE.filter(function (x) { return !CH0 || !(x.classes || []).length || x.classes.indexOf(CH0) >= 0; }).length; var nSh = L.filter(Boolean).length; $("mineN").textContent = MINE.length ? "(" + (nSh < nIn ? nSh + " of " + nIn : nIn) + ")" : ""; $("mineN").title = nSh < nIn ? (nIn - nSh) + " hidden by the search box, Recent or Visible" : "";   // ("27 of 33" while a filter hides some, 2026-12-11) $("mineIn").textContent = CH0 && secAb(CH0) ? "in " + secAb(CH0) : "";   // ("My Assignments in HAlg2 - E", 2026-12-11)   // (the count: the viewed section's assignments, with any that have no section yet, 2026-12-11)
     if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">" + (MINE.length ? "No assignments match the filters." : "No assignments yet. Click New assignment.") + "</div>"; return; }
     $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span title=\"Visible? Students see only the assignments that are visible. Untick one to hide it from students for now.\">Visible?</span></div>" + L.map(function (a) {
       var key = a ? a.id : "new", on = SEL === key, c = on ? cur : a ? fromRec(a) : blank(), d = dueOf(c), cells;
@@ -284,7 +284,12 @@
   function future(c) { var t = nowT(); return (c.meetings || []).filter(function (m) { return m >= t; }); }
   function dueMode() { try { return localStorage.getItem("an.dueMode") || "imported"; } catch (e) { return "imported"; } }   // (the mode last used; Imported Dates the first time)
   function setDueMode(m) { try { localStorage.setItem("an.dueMode", m); } catch (e) { } }
-  function clsOf(id) { return CLS.filter(function (c) { return c.id === id; })[0] || { id: id, name: id, meetings: [] }; }
+  function secAb(id) {   // a section's abbreviation at once: the classes loaded here, else the list the class picker keeps in this browser (never the bare id), 2026-12-11
+    var c = CLS.filter(function (x) { return x.id === id; })[0]; if (c && (c.abbr || c.name)) return c.abbr || c.name;
+    try { c = ((window.AN && AN.classList && AN.classList()) || []).filter(function (x) { return String(x.id) === String(id); })[0]; } catch (e) { c = null; }
+    return c ? c.abbr || c.name || "" : "";
+  }
+  function clsOf(id) { var c = CLS.filter(function (c) { return c.id === id; })[0]; if (c) return c; var k = null; try { k = ((window.AN && AN.classList && AN.classList()) || []).filter(function (x) { return String(x.id) === String(id); })[0]; } catch (e) { } return { id: id, name: (k && k.name) || id, abbr: (k && k.abbr) || "", meetings: [] }; }   // (before the classes load: the names the class picker keeps)
   // ---- the due date: one control in the top row for every class. Imported Dates: a menu of the classes' coming meetings (the n-th one: each class its
   // own n-th meeting), with Manual entry after the first and Import more dates at the end; Manual entry: the date picker, with Imported dates to go back
   function onCls() { return cur ? Object.keys(cur.cls).filter(function (k) { return cur.cls[k]; }) : []; }
