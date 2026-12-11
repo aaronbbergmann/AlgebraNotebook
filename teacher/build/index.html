@@ -221,7 +221,7 @@
       "<div class=\"field\"><div id=\"cls\"></div></div>" +
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ul class=\"items\" id=\"items\"></ul></div>" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button" + (cur.dirty ? " class=\"pri\"" : " disabled") + " id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\"" + (cur.dirty ? "" : " class=\"pri\"") + ">" + (cur.dirty ? "Discard Changes" : "Close") + "</button><span class=\"note\" id=\"edMsg\"></span>" + (a && a.author ? "<span class=\"note au\" title=\"" + esc(a.author.e) + "\">Author: " + esc(a.author.n) + "</span>" : "") +
-        (a ? "<span class=\"acts\" style=\"margin-left:auto\">" +   // (Copy link: on each class's line since 2026-12-11)
+        (a ? "<span class=\"acts\" style=\"margin-left:auto\"><button data-dup title=\"Make a copy of this assignment, titled with (copy)\">Duplicate</button>" +   // (Copy link: on each class's line since 2026-12-11)
           "<a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student\" aria-label=\"View as student\">" + IC_EYE + "</a>" +
           ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GRADES + "</button>" : "") +
           "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button></span>" : "") + "</div></div>";
@@ -248,6 +248,7 @@
     else if (b.id === "cancel") { SEL = null; cur = null; editName = false; draw(); }
     else if (b.id === "save") save();
     else if (b.hasAttribute("data-ln") && a) { try { navigator.clipboard.writeText(linkOf(a.id)).catch(function () { }); } catch (er) { } var tt = b.title; b.innerHTML = IC_CHECK; b.title = "Copied"; setTimeout(function () { b.innerHTML = IC_LINK; b.title = tt; }, 1500); }
+    else if (b.hasAttribute("data-dup") && a) dup(a);
     else if (b.hasAttribute("data-gr") && a) sendGrades(a, b);
     else if (b.hasAttribute("data-del") && a) del(a);
     else if (b.hasAttribute("data-up") || b.hasAttribute("data-dn") || b.hasAttribute("data-rm")) {
@@ -421,6 +422,13 @@
       say("Saved " + j.assignment.abbr + ". Its link is copied: " + linkOf(id) + ((j.warnings || []).length ? "   Google Classroom: " + j.warnings.join(" ") : pcls.length && (j.assignment.posted || []).length ? "   Posted in Google Classroom." : pcls.length ? "" : "   Not posted in Google Classroom."), (j.warnings || []).length);
       loadMine();
     }).catch(function (e) { edMsg(e.message || "Could not save.", true); var s2 = $("save"); if (s2) { s2.disabled = false; s2.textContent = cur && cur.id ? "Save" : "Build"; } });
+  }
+  function dup(a) {   // Duplicate (2026-12-11): a new, unsaved assignment with everything copied and "(copy)" after its title and abbreviation; Build saves it
+    var c = fromRec(a), taken = function (x) { return MINE.some(function (m) { return String(m.abbr).toLowerCase() === x.toLowerCase(); }); }, ab = a.abbr + " (copy)", n = 2;
+    while (taken(ab)) ab = a.abbr + " (copy " + n++ + ")";
+    c.id = ""; c.rec = null; c.abbr = ab; c.title = a.title + " (copy)"; c.dirty = true;
+    SEL = "new"; cur = c; editName = true; draw(); window.scrollTo(0, 0);
+    edMsg("A copy of " + a.abbr + ": check its details, then click Build to save it.");
   }
   function sendGrades(a, b) {
     b.disabled = true; var keep = b.innerHTML; b.textContent = "Sending…";
