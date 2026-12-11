@@ -103,7 +103,7 @@
 </div>
 <div class="ov" id="clsOv" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="clsH" style="width:min(520px,100%)">
-    <div class="top"><h2 id="clsH" style="margin:0">Section</h2><button id="clsX" aria-label="Close">✕</button></div>
+    <div class="top"><h2 id="clsH" style="margin:0">Section</h2></div>
     <div class="bank" id="clsBody" style="padding-bottom:12px"></div>
     <div class="foot"><span class="h" id="clsN"></span><button class="pri" id="clsDone">Done</button></div>
   </div>
@@ -311,20 +311,13 @@
   function visTip(hd, pn) { var w = pn ? " in " + pn : ""; return hd ? "Not visible to students" + w + ". Tick to make it visible to them." : "Visible to students" + w + ". Untick to hide it from them for now (their work is kept)."; }
   function postTip(k) { var on = k ? postIn(k) : cur.post; return on ? "On: saving posts it in Google Classroom (with the link and each section's due date). Click to turn it off: saving will then only save it here." : "Off: saving only saves it here, without posting it in Google Classroom. Click to turn it on: saving will post it (with the link and each section's due date)."; }
   function postHTML(k) { var on = k ? postIn(k) : cur.post; return "<label class=\"gcPost\" title=\"" + esc(postTip(k)) + "\"><input type=\"checkbox\" data-post=\"" + esc(k || "") + "\" aria-label=\"Post it in Google Classroom" + (k ? " in " + esc(clsOf(k).abbr || clsOf(k).name) : "") + "\"" + (on ? " checked" : "") + "><span class=\"trio\"><img src=\"../../favicon-32.png\" alt=\"\" width=\"18\" height=\"18\">" + IC_ARW + IC_GC + "</span></label>"; }
-  function drawCls() {   // the chosen class's line (name, Post toggle, Topic, Copy link); the assignment's other classes stay hidden until picked under View in other classes
+  function drawCls() {   // the viewed class's line (name, Post toggle, Topic, Copy link); another class's are seen by switching to it (the class picker, or its name in the Sections pop-up)
     if (!cur || !$("cls")) return; setTimeout(updRow, 0);
     var on = onCls(), p = primOf(cur), a = cur.rec, pick = function (t) { return "<a href=\"#\" class=\"cn\" data-pick=\"\" title=\"Choose its sections\">" + esc(t) + "</a>"; };
     if (!on.length) { $("cls").innerHTML = "<div class=\"crow\">" + pick("Section") + postHTML("") + (CLS.length ? "" : "<span class=\"h\">No sections yet: on Class Progress, click Sync and choose your Google Classroom classes.</span>") + "</div>"; return; }
     var tsel = function (id) { var tp = TOP[id] || []; return "<span>Topic: <select data-topic=\"" + esc(id) + "\" aria-label=\"Topic in " + esc(clsOf(id).name) + "\"><option value=\"\">No topic</option>" + tp.map(function (t) { return "<option value=\"" + esc(t.id) + "\"" + ((cur.topics || {})[id] === t.id ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join("") + "<option value=\"#again\">Import again…</option></select></span>"; };
     var lnk = function (id) { var nm = clsOf(id).abbr || clsOf(id).name; return a ? "<button class=\"ic lnk\" data-ln data-cls=\"" + esc(id) + "\" title=\"Copy the students' link (" + esc(nm) + ")\" aria-label=\"Copy the students' link for " + esc(nm) + "\">" + IC_LINK + "</button>" : ""; };
-    var others = on.filter(function (k) { return k !== p; });
-    var h = "<div class=\"crow\">" + pick(clsOf(p).name) + postHTML(p) + tsel(p) + (others.length ? "<button type=\"button\" data-vo-btn aria-expanded=\"" + !!cur.voOpen + "\" title=\"Show the due date, visibility, Post toggle, topic and link of this assignment in its other classes\">View in other classes (" + others.length + ")</button>" : "") + lnk(p) + "</div>";
-    if (others.length && cur.voOpen) h += "<div class=\"vo\">" + others.map(function (k) { return "<label><input type=\"checkbox\" data-vo=\"" + esc(k) + "\"" + (cur.vo[k] ? " checked" : "") + "> " + esc(clsOf(k).name) + "</label>"; }).join("") + "</div>";
-    others.filter(function (k) { return cur.vo[k]; }).forEach(function (k) {
-      var hd = a && hidIn(a, k);
-      h += "<div class=\"crow oth\">" + pick(clsOf(k).name) + postHTML(k) + tsel(k) + "<span>Due: </span><span class=\"dueC\" data-duebox=\"" + esc(k) + "\"></span>" +
-        (a ? "<label class=\"vis\" title=\"" + esc(visTip(hd, clsOf(k).abbr || clsOf(k).name)) + "\"><input type=\"checkbox\" data-show=\"" + esc(a.id) + "\" data-cls=\"" + esc(k) + "\"" + (hd ? "" : " checked") + "> Visible</label>" : "") + lnk(k) + "</div>";
-    });
+        var h = "<div class=\"crow\">" + pick(clsOf(p).name) + postHTML(p) + tsel(p)  + lnk(p) + "</div>";
     $("cls").innerHTML = h; drawDue();
   }
   $("mine").addEventListener("change", function (e) {   // Show: at once, for any row
@@ -340,8 +333,7 @@
     });
   }, true);
   $("mine").addEventListener("change", function (e) {
-    var t = e.target; if (!cur) return; if (t.closest(".row.on") && !(t.dataset.topic && t.value === "#again") && !(t.hasAttribute("data-dsel") && t.value === "#import") && !t.hasAttribute("data-vo") && !t.hasAttribute("data-show")) dirty();
-    if (t.hasAttribute("data-vo")) { cur.vo[t.getAttribute("data-vo")] = t.checked; drawCls(); return; }
+    var t = e.target; if (!cur) return; if (t.closest(".row.on") && !(t.dataset.topic && t.value === "#again") && !(t.hasAttribute("data-dsel") && t.value === "#import") && !t.hasAttribute("data-show")) dirty();
     if (t.hasAttribute("data-dsel")) {
       var k = t.getAttribute("data-dsel");
       if (t.value === "#manual") { cur.man[k] = true; setDueMode("manual"); drawDue(); var p0 = document.querySelector("[data-drow=\"" + k + "\"]"); if (p0) { p0.focus(); try { p0.showPicker(); } catch (er) { } } return; }
@@ -354,28 +346,39 @@
   });
   $("mine").addEventListener("click", function (e) {
     var p = e.target.closest("[data-pick]"); if (p && cur) { e.preventDefault(); e.stopPropagation(); openCls(p.getAttribute("data-pick")); return; }
-    if (e.target.closest("[data-vo-btn]") && cur) { e.preventDefault(); e.stopPropagation(); cur.voOpen = !cur.voOpen; drawCls(); return; }
     var di = e.target.closest("[data-dimp]"); if (di && cur) { e.stopPropagation(); var k = di.getAttribute("data-dimp"), F = future(clsOf(k)); if (!F.length) { openSetup(k); return; } cur.man[k] = false; setDueMode("imported"); if (F.indexOf(cur.due[k]) < 0) cur.due[k] = F[0]; drawDue(); dirty(); }
   }, true);
   // the class pop-up: change the class, or send a copy to your other classes and your co-teachers
   var CP = null;
   function openCls(id) {   // id: a class on the assignment (change it, or send copies); "": the Classes heading (choose its classes, or send copies)
     keepFields(); CP = { id: id }; $("clsH").textContent = id ? "Section: " + clsOf(id).name : "Sections";
-    var others = CLS.filter(function (c) { return c.id !== id; }), box = function (c) { return "<label class=\"opt\"><input type=\"checkbox\" data-also=\"" + esc(c.id) + "\"" + (cur.cls[c.id] ? " checked" : "") + "> " + esc(c.name) + "</label>"; };
+    var others = CLS.filter(function (c) { return c.id !== id; }), box = function (c) { return "<label class=\"opt\"><input type=\"checkbox\" data-also=\"" + esc(c.id) + "\"" + (cur.cls[c.id] ? " checked" : "") + "> " + clsName(c, cur.cls[c.id]) + "</label>"; };
     $("clsBody").innerHTML = (id ? "<div class=\"st\"><h3>Assigned to</h3>" + CLS.map(function (c) { return "<label class=\"opt\"><input type=\"radio\" name=\"cpick\" value=\"" + esc(c.id) + "\"" + (c.id === id ? " checked" : "") + (c.id !== id && cur.cls[c.id] ? " disabled" : "") + "> " + esc(c.name) + (c.id !== id && cur.cls[c.id] ? " <span class=\"h\">(already on it)</span>" : "") + "</label>"; }).join("") + "</div>" +
         "<div class=\"st\"><h3>Send a copy to your other sections</h3>" + (others.length ? others.map(box).join("") : "<div class=\"h\">No other sections.</div>") + "</div>"
       : "<div class=\"st\"><h3>Assign it to</h3>" + (CLS.length ? CLS.map(box).join("") : "<div class=\"h\">No sections yet: on Class Progress, click Sync and choose your Google Classroom classes.</div>") + "</div>") +
       "";   // (no "Send a copy to your co-teachers" since 2026-12-11: co-teachers copy from your section in their own builder)
-    $("clsN").textContent = ""; $("clsOv").hidden = false;
+    CP.was = JSON.stringify(onCls()); $("clsN").textContent = ""; $("clsOv").hidden = false;
+  }
+  function clsName(c, on) {   // a ticked section's name is a link: it saves the choices, closes the pop-up and switches the class being viewed (the class picker next to the name), 2026-12-11
+    return on ? "<a href=\"#\" class=\"cn\" data-view=\"" + esc(c.id) + "\" title=\"View this assignment in " + esc(c.abbr || c.name) + "\">" + esc(c.name) + "</a>" + (c.id === primOf(cur) ? " <span class=\"h\">(viewing)</span>" : "") : esc(c.name);
   }
   function closeCls() {
     var r = $("clsBody").querySelector("input[name=cpick]:checked"), id = CP && CP.id;
     if (r && r.value !== id) { if (id) { delete cur.cls[id]; delete cur.due[id]; } cur.cls[r.value] = true; autoDue(r.value); id = r.value; }
     [].forEach.call($("clsBody").querySelectorAll("[data-also]"), function (x) { var k = x.getAttribute("data-also"); if (x.checked && !cur.cls[k]) { cur.cls[k] = true; autoDue(k); } else if (!x.checked && cur.cls[k] && k !== id) { delete cur.cls[k]; delete cur.due[k]; } });
     cur.copies = [].map.call($("clsBody").querySelectorAll("[data-cot]:checked"), function (x) { return x.getAttribute("data-cot"); });
-    $("clsOv").hidden = true; CP = null; drawCls(); drawDue(); dirty();
+    var was = CP && CP.was; $("clsOv").hidden = true; CP = null; drawCls(); drawDue(); if (was !== JSON.stringify(onCls())) dirty();   // (dirty only when the sections changed)
   }
-  $("clsDone").addEventListener("click", closeCls); $("clsX").addEventListener("click", function () { $("clsOv").hidden = true; CP = null; });
+  $("clsDone").addEventListener("click", closeCls);
+  $("clsOv").addEventListener("click", function (e) { if (e.target === this && CP) closeCls(); });   // (a click outside the window saves the choices and closes it; no ✕ since 2026-12-11)
+  $("clsBody").addEventListener("click", function (e) {
+    var v = e.target.closest("[data-view]"); if (!v) return; e.preventDefault(); e.stopPropagation(); var k = v.getAttribute("data-view"); closeCls();
+    if (window.AN && AN.setCls) AN.setCls(k); else draw();
+  });
+  $("clsBody").addEventListener("change", function (e) {   // ticking or unticking a section makes its name a link, or plain text
+    var x = e.target; if (!x.hasAttribute || !x.hasAttribute("data-also")) return; var c = clsOf(x.getAttribute("data-also")), lb = x.closest("label");
+    if (lb) { [].slice.call(lb.childNodes).forEach(function (n) { if (n !== x) lb.removeChild(n); }); lb.insertAdjacentHTML("beforeend", " " + clsName(c, x.checked)); }
+  });
   $("clsBody").addEventListener("click", function (e) {
     if (e.target.id !== "cotAdd") return; var v = $("cotNew").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+$/.test(v)) { $("clsN").textContent = "Type an email address."; return; }
     AN.api("setCoteachers", { coteachers: COT.concat([v]) }).then(function (j) { COT = j.coteachers || COT; var keep = [].map.call($("clsBody").querySelectorAll("[data-cot]:checked"), function (x) { return x.getAttribute("data-cot"); }).concat([v]); cur.copies = keep; openCls(CP.id); $("clsN").textContent = "Added " + v + "."; }).catch(function (er) { $("clsN").textContent = er.message || "Could not add."; });

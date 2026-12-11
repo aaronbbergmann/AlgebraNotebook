@@ -251,7 +251,7 @@
 
   // ---- start ----
   var a = auth(); AUTHU = a;
-  window.AN = { enabled: true, user: a, account: function () { askOut(a); }, api: api, signOut: signOut, base: BASE, cls: function () { return a && a.teacher ? clsGet() : ""; }, classList: clsList, classesSaved: clsSave };
+  window.AN = { enabled: true, user: a, account: function () { askOut(a); }, api: api, signOut: signOut, base: BASE, cls: function () { return a && a.teacher ? clsGet() : ""; }, setCls: function (id) { if (a && a.teacher) clsSet(id); }, classList: clsList, classesSaved: clsSave };
   if (!a) { if (isPlay) signInLink(); else showGate(); return; }
   chip(a);
   if (seg === "" || seg === "algebranotebook" || seg === "index.html") fetchDue();
