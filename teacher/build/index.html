@@ -518,7 +518,9 @@
     if (cp) {
       var p = key.split("|"), m = row.querySelector("[data-msg]"); cp.disabled = true; cp.textContent = "Copying…";
       AN.api("copyMine", { owner: p[0], id: p.slice(1).join("|") }).then(function (j) {
-        if (j && j.error) throw new Error(j.message); var a = j.assignment; MINE.unshift(a); OSEL = null; $("accMine").open = true; select(a.id); say("Copied " + a.abbr + " to My Assignments (hidden from students until you tick Visible?). Choose its classes and save to post it.");
+        if (j && j.error) throw new Error(j.message); var a = j.assignment; MINE.unshift(a); OSEL = null; $("accMine").open = true; select(a.id);
+        var CH = curCH(); if (cur && CH && CLS.some(function (c) { return c.id === CH; })) { cur.cls[CH] = true; autoDue(CH); draw(); dirty(); }   // (the copy starts in the section being viewed, 2026-12-11; Save keeps it)
+        say("Copied " + a.abbr + " to My Assignments (hidden from students until you tick Visible?). " + (CH && cur && cur.cls[CH] ? "Check its section and due date, then click Save." : "Choose its sections and save to post it."));
       }).catch(function (er) { cp.disabled = false; cp.textContent = "Copy to My Assignments"; if (m) { m.textContent = er.message || "Could not copy it."; m.className = "note bad"; } });
       return;
     }
