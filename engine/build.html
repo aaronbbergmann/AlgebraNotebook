@@ -105,7 +105,7 @@
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="clsH" style="width:min(520px,100%)">
     <div class="top"><h2 id="clsH" style="margin:0">Section</h2></div>
     <div class="bank" id="clsBody" style="padding-bottom:12px"></div>
-    <div class="foot"><span class="h" id="clsN"></span><button class="pri" id="clsDone">Done</button></div>
+    <span class="h" id="clsN" hidden></span>   <!-- (no Done button since 2026-12-11: a click outside the window saves and closes it) -->
   </div>
 </div>
 <!--BANK_JS-->
@@ -370,8 +370,7 @@
     cur.copies = [].map.call($("clsBody").querySelectorAll("[data-cot]:checked"), function (x) { return x.getAttribute("data-cot"); });
     var was = CP && CP.was; $("clsOv").hidden = true; CP = null; drawCls(); drawDue(); if (was !== JSON.stringify(onCls())) dirty();   // (dirty only when the sections changed)
   }
-  $("clsDone").addEventListener("click", closeCls);
-  $("clsOv").addEventListener("click", function (e) { if (e.target === this && CP) closeCls(); });   // (a click outside the window saves the choices and closes it; no ✕ since 2026-12-11)
+    $("clsOv").addEventListener("click", function (e) { if (e.target === this && CP) closeCls(); });   // (a click outside the window saves the choices and closes it; no ✕ since 2026-12-11)
   $("clsBody").addEventListener("click", function (e) {
     var v = e.target.closest("[data-view]"); if (!v) return; e.preventDefault(); e.stopPropagation(); var k = v.getAttribute("data-view"); closeCls();
     if (window.AN && AN.setCls) AN.setCls(k); else draw();
