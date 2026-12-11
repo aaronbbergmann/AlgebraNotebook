@@ -360,7 +360,8 @@
     CP.was = JSON.stringify(onCls()); $("clsN").textContent = ""; $("clsOv").hidden = false;
   }
   function clsName(c, on) {   // a ticked section's name is a link: it saves the choices, closes the pop-up and switches the class being viewed (the class picker next to the name), 2026-12-11
-    return on ? "<a href=\"#\" class=\"cn\" data-view=\"" + esc(c.id) + "\" title=\"View this assignment in " + esc(c.abbr || c.name) + "\">" + esc(c.name) + "</a>" + (c.id === primOf(cur) ? " <span class=\"h\">(viewing)</span>" : "") : esc(c.name);
+    if (on && c.id === primOf(cur)) return esc(c.name) + " <span class=\"h\">(viewing)</span>";   // (the class being viewed: plain text, no link)
+    return on ? "<a href=\"#\" class=\"cn\" data-view=\"" + esc(c.id) + "\" title=\"View this assignment in " + esc(c.abbr || c.name) + "\">" + esc(c.name) + "</a>" : esc(c.name);
   }
   function closeCls() {
     var r = $("clsBody").querySelector("input[name=cpick]:checked"), id = CP && CP.id;
