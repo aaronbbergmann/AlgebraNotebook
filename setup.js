@@ -60,7 +60,7 @@
   }
   // Teachers (the Admin only, moved here from Class Progress 2026-12-09): each teacher has their own Progress Sheet, made in the Admin's Drive and shared with them as editor
   function teachersHTML() {
-    var L = TCL == null ? "<div class=\"h\">Loading…</div>" : typeof TCL === "string" ? "<div class=\"err\">" + esc(TCL) + "</div>" : TCL.length ? TCL.map(function (x) { return "<div class=\"crow\">" + esc(x.name || x.email) + " · " + esc(x.email) + " · <a href=\"https://docs.google.com/spreadsheets/d/" + esc(x.sheet) + "/edit\" target=\"_blank\" rel=\"noopener\">their Sheet</a></div>"; }).join("") : "<div class=\"h\">No other teachers yet.</div>";
+    var L = TCL == null ? "<div class=\"h\">Loading…</div>" : typeof TCL === "string" ? "<div class=\"err\">" + esc(TCL) + "</div>" : TCL.length ? TCL.map(function (x) { return "<div class=\"crow\">" + esc(x.name || x.email) + " · " + esc(x.email) + " · <a href=\"https://docs.google.com/spreadsheets/d/" + esc(x.sheet) + "/edit\" target=\"_blank\" rel=\"noopener\">their Sheet</a><button type=\"button\" data-tcdel=\"" + esc(x.email) + "\" data-tcn=\"" + esc(x.name || x.email) + "\" style=\"margin-left:auto;color:#b42318\" title=\"Delete this teacher: their access ends and their data is deleted\">Delete</button></div>"; }).join("") : "<div class=\"h\">No other teachers yet.</div>";
     return "<div class=\"tcP\">" + L + "<div class=\"h\" style=\"margin-top:8px\">Add a teacher: they get their own Progress Sheet (in your Drive, shared with them as editor). Their students and assignments go there.</div>" +
       "<div class=\"tcG\"><input id=\"tcE\" type=\"email\" placeholder=\"School email\" aria-label=\"Teacher's school email\"><input id=\"tcN\" placeholder=\"Name\" aria-label=\"Teacher's name\"></div><div class=\"opt\"><button type=\"button\" id=\"tcA\">Add teacher</button><span class=\"h\" id=\"tcM\">" + TCM + "</span></div></div>";
   }
@@ -90,6 +90,14 @@
       (OWNER ? AN.api("syncClassroom", { courseIds: ids }) : gcFirst().then(function () { return Promise.all(CLS.map(function (c) { return GC.roster(c.id).then(function (r) { r.id = c.id; r.name = c.name || c.id; return r; }); })); }).then(function (cls) { return AN.api("syncRoster", { classes: cls }); }))
         .then(function (j) { b.disabled = false; synced(j); var m = EL && EL.querySelector("#secMsg"); if (m) m.textContent = "Synced with Google Classroom: " + j.students + " students" + (j.added ? ", " + j.added + " added" : "") + (j.removed ? ", " + j.removed + " left the list (their saved work is kept)" : "") + "."; })
         .catch(function (er) { b.disabled = false; sm.textContent = (er && er.message) || "The sync didn't finish."; });
+      return;
+    }
+    if (b.hasAttribute("data-tcdel")) {   // Delete a teacher (2026-12-11): access and data
+      var em = b.getAttribute("data-tcdel"), nm = b.getAttribute("data-tcn");
+      if (!confirm("Delete " + nm + " (" + em + ")?\n\nThey lose access to Algebra Notebook as a teacher, and their data is deleted: their assignments, their class lists and their students' attempts on their assignments. Students' own progress stays. This cannot be undone.")) return;
+      b.disabled = true; b.textContent = "Deleting…";
+      AN.api("removeTeacher", { email: em }).then(function (j) { TCM = "Deleted " + esc(nm) + "." + (j.url ? " Their emptied Sheet is still in your Drive: <a href=\"" + esc(j.url) + "\" target=\"_blank\" rel=\"noopener\">open it</a> to move it to the trash." : "") + ((j.warnings || []).length ? " <span class=\"err\">" + esc(j.warnings.join(" ")) + "</span>" : ""); teachersLoad(); })
+        .catch(function (e) { TCM = "<span class=\"err\">" + esc((e && e.message) || "Could not delete the teacher.") + "</span>"; draw(); });
       return;
     }
     if (b.id === "tcA") {

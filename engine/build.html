@@ -66,6 +66,8 @@
   .lab .gcPost { margin-left: 8px; } .gcPost svg, .gcPost img, button.ic img { width: 18px; height: 18px; display: block; }
   .st { padding: 10px 0; border-bottom: 1px solid var(--line); } .st h3 { margin: 0 0 6px; font-size: 1rem; }
   .crow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .crow .cn { font-weight: 600; } .crow .dueC { min-width: 17rem; } .crow .vis { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; } .crow .vis input { accent-color: #111; } .crow .lnk { margin-left: auto; }
+  .crow.oth { background: #faf7fa; padding-left: 8px; padding-right: 8px; border-radius: 8px; border-bottom: 0; margin: 6px 0; } .vo { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 0 2px; } .vo label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
   .crow .cn { font-weight: 600; } .crow a.cn, .crow .cn a { color: var(--blue); }
   .opt { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-weight: 400; }
   details.acc { margin: 0 0 12px; position: relative; } details.acc > .flt { position: absolute; top: 2px; right: 0; } @media (max-width: 760px) { details.acc > .flt { position: static; margin: 0 0 8px; flex-wrap: wrap; } } details.acc > summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; padding: 8px 2px; list-style: none; display: flex; align-items: center; gap: 8px; }
@@ -165,10 +167,10 @@
   });
 
   // ---- the list: each assignment a row; selecting one opens its details under it (saving or selecting another closes them)
-  function blank() { return { mode0: dueMode(), id: "", title: "", abbr: "", points: 5, items: [], cls: {}, due: {}, dueAll: "", post: postDef(), topics: {}, man: {}, copies: [] }; }
+  function blank() { return { mode0: dueMode(), id: "", title: "", abbr: "", points: 5, items: [], cls: {}, due: {}, dueAll: "", post: postDef(), postIn: {}, topics: {}, man: {}, copies: [], vo: {} }; }
   function postDef() { try { return localStorage.getItem("an.postDef") !== "0"; } catch (e) { return true; } }   // (Post in Google Classroom: as the teacher last set it)
   function fromRec(a) {
-    var c = { mode0: dueMode(), topics: JSON.parse(JSON.stringify(a.topics || {})), man: {}, copies: [], id: a.id, title: a.title, abbr: a.abbr, points: +a.points || 5, items: (a.items || []).map(function (it) { var o = { q: it.q, v: it.v || 0 }; if (it.name) o.name = it.name; return o; }), cls: {}, due: {}, dueAll: (a.due || {}).all || "", post: a.post !== false, hidden: !!a.hidden, rec: a };   // (the post choice as it was saved)
+    var c = { mode0: dueMode(), topics: JSON.parse(JSON.stringify(a.topics || {})), man: {}, copies: [], id: a.id, title: a.title, abbr: a.abbr, points: +a.points || 5, items: (a.items || []).map(function (it) { var o = { q: it.q, v: it.v || 0 }; if (it.name) o.name = it.name; return o; }), cls: {}, due: {}, dueAll: (a.due || {}).all || "", post: a.post !== false, postIn: JSON.parse(JSON.stringify(a.postIn || {})), hidden: !!a.hidden, vo: {}, rec: a };   // (the post choice as it was saved)
     (a.classes || []).forEach(function (k) { c.cls[k] = true; }); Object.keys(a.due || {}).forEach(function (k) { if (k !== "all" && k !== "mine") c.due[k] = a.due[k]; });
     return c;
   }
@@ -179,7 +181,7 @@
     var L = MINE.filter(function (a) {
       if (a.id === SEL) return true;
       if (f && (a.abbr + " " + a.title + " " + ((a.author || {}).n || "")).toLowerCase().indexOf(f) < 0) return false;
-      if (vs && a.hidden) return false;
+      if (vs && hidIn(a, primOf(fromRec(a)))) return false;
       var CH = (window.AN && AN.cls && AN.cls()) || ""; if (CH && (a.classes || []).indexOf(CH) < 0) return false;   // (the class chosen next to the name: only its assignments)
       return true;
     });
@@ -192,7 +194,12 @@
   }
   ["fRecent", "fVis"].forEach(function (id) { try { $(id).checked = localStorage.getItem("an.bf." + id) === "1"; } catch (e) { } $(id).addEventListener("change", function () { try { localStorage.setItem("an.bf." + id, this.checked ? "1" : "0"); } catch (e) { } keepFields(); draw(); }); });
   $("fq").addEventListener("input", function () { keepFields(); draw(); });
-  function dueOf(c) { var ks = Object.keys(c.cls).filter(function (k) { return c.cls[k] && c.due[k]; }).map(function (k) { return c.due[k]; }).sort(); return ks[0] || c.dueAll || ""; }   // (the earliest of its classes' dates)
+  function curCH() { try { return (window.AN && AN.cls && AN.cls()) || ""; } catch (e) { return ""; } }   // the class chosen next to the name
+  function primOf(c) { var on = Object.keys(c.cls || {}).filter(function (k) { return c.cls[k]; }), CH = curCH(); return on.indexOf(CH) >= 0 ? CH : on[0] || ""; }   // (an assignment in two classes shows the chosen class's due date, visibility, post toggle and link; the others under View in other classes, 2026-12-11)
+  function hidIn(a, k) { return a && a.hid && k && Object.prototype.hasOwnProperty.call(a.hid, k) ? !!a.hid[k] : !!(a && a.hidden); }
+  function postIn(k) { return cur.postIn && Object.prototype.hasOwnProperty.call(cur.postIn, k) ? !!cur.postIn[k] : !!cur.post; }
+  function dueOf0(c) { var ks = Object.keys(c.cls).filter(function (k) { return c.cls[k] && c.due[k]; }).map(function (k) { return c.due[k]; }).sort(); return ks[0] || c.dueAll || ""; }
+  function dueOf(c) { var k = primOf(c); return (k && c.due[k]) || dueOf0(c); }   // (the chosen class's own due date)   // (the earliest of its classes' dates)
   function draw() {
     var L = rows(); drawOthers(); $("mineN").textContent = MINE.length ? "(" + MINE.length + ")" : "";
     if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">" + (MINE.length ? "No assignments match the filters." : "No assignments yet. Click New assignment.") + "</div>"; return; }
@@ -202,8 +209,9 @@
         "<span class=\"dueC\" id=\"dueCell\"></span>" +
         "<span class=\"c\" id=\"nQ\">" + c.items.length + "</span><input id=\"pts\" type=\"number\" min=\"1\" max=\"1000\" value=\"" + esc(c.points) + "\" aria-label=\"Points\" title=\"Its full stars are worth this many points in Google Classroom\">";
       else cells = "<span class=\"ab\">" + esc(c.abbr || "New") + "</span><span>" + esc(c.title || "") + "</span><span class=\"c\">" + (d ? esc(fmtT(d)) : "–") + "</span><span class=\"c\">" + c.items.length + "</span><span class=\"c\">" + c.points + "</span>";
-      var show = a ? "<label class=\"shw\" title=\"" + (a.hidden ? "Not visible to students. Tick to make it visible to them." : "Visible to students. Untick to hide it from them for now (their work is kept).") + "\"><input type=\"checkbox\" data-show=\"" + esc(a.id) + "\"" + (a.hidden ? "" : " checked") + " aria-label=\"Visible to students?\"></label>" : "<span></span>";
-      return "<div class=\"row" + (on ? " on" : "") + (a && a.hidden ? " hid" : "") + "\" data-key=\"" + esc(key) + "\"><div class=\"rh\">" + cells + show + "</div>" + (on ? editorHTML(a) : "") + "</div>";
+      var pk = primOf(c), hd = a && hidIn(a, pk), pn = pk ? clsOf(pk).abbr || clsOf(pk).name : "";
+      var show = a ? "<label class=\"shw\" title=\"" + esc(visTip(hd, pn)) + "\"><input type=\"checkbox\" data-show=\"" + esc(a.id) + "\" data-cls=\"" + esc(pk) + "\"" + (hd ? "" : " checked") + " aria-label=\"Visible to students" + (pn ? " in " + esc(pn) : "") + "?\"></label>" : "<span></span>";
+      return "<div class=\"row" + (on ? " on" : "") + (hd ? " hid" : "") + "\" data-key=\"" + esc(key) + "\"><div class=\"rh\">" + cells + show + "</div>" + (on ? editorHTML(a) : "") + "</div>";
     }).join("");
     if (cur) { drawItems(); drawCls(); drawDue(); }
     if (SEL === "new" && $("abbr") && !cur.abbr) setTimeout(function () { $("abbr").focus(); }, 0);
@@ -213,7 +221,7 @@
       "<div class=\"field\"><div id=\"cls\"></div></div>" +
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ul class=\"items\" id=\"items\"></ul></div>" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button" + (cur.dirty ? " class=\"pri\"" : " disabled") + " id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\"" + (cur.dirty ? "" : " class=\"pri\"") + ">" + (cur.dirty ? "Discard Changes" : "Close") + "</button><span class=\"note\" id=\"edMsg\"></span>" + (a && a.author ? "<span class=\"note au\" title=\"" + esc(a.author.e) + "\">Author: " + esc(a.author.n) + "</span>" : "") +
-        (a ? "<span class=\"acts\" style=\"margin-left:auto\"><button class=\"ic\" data-ln title=\"Copy the students' link\" aria-label=\"Copy the students' link\">" + IC_LINK + "</button>" +
+        (a ? "<span class=\"acts\" style=\"margin-left:auto\">" +   // (Copy link: on each class's line since 2026-12-11)
           "<a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student\" aria-label=\"View as student\">" + IC_EYE + "</a>" +
           ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GRADES + "</button>" : "") +
           "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button></span>" : "") + "</div></div>";
@@ -228,7 +236,7 @@
   function edMsg(t, bad) { var m = $("edMsg"); if (m) { m.textContent = t || ""; m.className = "note" + (bad ? " bad" : ""); } }
   function keepFields() {   // the fields typed so far, kept in cur (before any redraw)
     if (!cur) return; if ($("abbr")) cur.abbr = $("abbr").value.trim(); if ($("title")) cur.title = $("title").value.trim();
-    if ($("pts")) cur.points = Math.max(1, Math.round(+$("pts").value || 5)); if ($("post")) cur.post = $("post").checked;
+    if ($("pts")) cur.points = Math.max(1, Math.round(+$("pts").value || 5)); 
   }
   $("new").addEventListener("click", function () { keepFields(); select("new"); window.scrollTo(0, 0); });
   $("mine").addEventListener("click", function (e) {
@@ -239,7 +247,7 @@
     if (b.id === "addQ") { keepFields(); openBank(); }
     else if (b.id === "cancel") { SEL = null; cur = null; editName = false; draw(); }
     else if (b.id === "save") save();
-    else if (b.hasAttribute("data-ln") && a) { try { navigator.clipboard.writeText(linkOf(a.id)).catch(function () { }); } catch (er) { } b.innerHTML = IC_CHECK; b.title = "Copied"; setTimeout(function () { b.innerHTML = IC_LINK; b.title = "Copy the students' link"; }, 1500); }
+    else if (b.hasAttribute("data-ln") && a) { try { navigator.clipboard.writeText(linkOf(a.id)).catch(function () { }); } catch (er) { } var tt = b.title; b.innerHTML = IC_CHECK; b.title = "Copied"; setTimeout(function () { b.innerHTML = IC_LINK; b.title = tt; }, 1500); }
     else if (b.hasAttribute("data-gr") && a) sendGrades(a, b);
     else if (b.hasAttribute("data-del") && a) del(a);
     else if (b.hasAttribute("data-up") || b.hasAttribute("data-dn") || b.hasAttribute("data-rm")) {
@@ -275,67 +283,75 @@
   // ---- the due date: one control in the top row for every class. Imported Dates: a menu of the classes' coming meetings (the n-th one: each class its
   // own n-th meeting), with Manual entry after the first and Import more dates at the end; Manual entry: the date picker, with Imported dates to go back
   function onCls() { return cur ? Object.keys(cur.cls).filter(function (k) { return cur.cls[k]; }) : []; }
-  function rowMan() { if (cur.rowMan != null) return cur.rowMan; return (cur.mode0 || dueMode()) === "manual"; }
-  function impIdx() {   // which meeting the classes' dates are (-1: none of them)
-    var on = onCls(); if (!on.length) return -1; var F = on.map(function (k) { return future(clsOf(k)); }), n = Math.max.apply(null, F.map(function (f) { return f.length; }));
-    for (var i = 0; i < n; i++) if (on.every(function (k, j) { return !F[j].length || cur.due[k] === (F[j][i] || F[j][F[j].length - 1]); })) return i;
-    return -1;
+  function isMan(k) { if (cur.man && cur.man[k] != null) return cur.man[k]; return (cur.mode0 || dueMode()) === "manual"; }
+  function autoDue(id) {   // a class joins: its own meeting matching the chosen class's (Imported Dates), or the same date (Manual entry)
+    if (cur.due[id]) return; var f = future(clsOf(id)), others = onCls().filter(function (k) { return k !== id; }), p = others.indexOf(curCH()) >= 0 ? curCH() : others[0], d = p ? cur.due[p] : dueOf0(cur);
+    if (isMan(id) || !f.length) { if (d) cur.due[id] = d; return; }
+    var i = p ? future(clsOf(p)).indexOf(cur.due[p]) : 0; cur.due[id] = f[Math.min(Math.max(i, 0), f.length - 1)];
   }
-  function setIdx(i) { onCls().forEach(function (k) { var f = future(clsOf(k)); if (f.length) cur.due[k] = f[Math.min(i, f.length - 1)]; }); cur.dueAll = ""; }
-  function autoDue(id) {   // a class joins: its own meeting matching the others (Imported Dates), or the date already chosen (Manual entry)
-    if (cur.due[id]) return; var f = future(clsOf(id)), d = dueOf(cur);
-    if (rowMan() || !f.length) { if (d) cur.due[id] = d; return; }
-    var others = onCls().filter(function (k) { return k !== id; }), i = 0;
-    if (others.length) { cur.cls[id] = false; i = Math.max(0, impIdx()); cur.cls[id] = true; }
-    cur.due[id] = f[Math.min(i, f.length - 1)];
-  }
-  function shortT(t) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(t || ""); if (!m) return t; var d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }   // (several classes: no weekday, to fit)
-  function drawDue() {
-    var el = $("dueCell"); if (!el || !cur) return;
-    var on = onCls(), F = on.map(function (k) { return future(clsOf(k)); }), n = F.length ? Math.max.apply(null, F.map(function (f) { return f.length; })) : 0;
-    if (!rowMan() && n) {
-      var i0 = impIdx(), d = dueOf(cur), opts = "";
-      if (i0 < 0) { if (!d) { setIdx(0); i0 = 0; } else opts += "<option value=\"#keep\" selected>" + esc(fmtT(d)) + "</option>"; }
-      for (var i = 0; i < n; i++) {
-        var lab = on.length > 1 ? on.map(function (k, j) { var t = F[j][Math.min(i, F[j].length - 1)]; return t ? shortT(t) : ""; }).filter(Boolean).filter(function (x, j, A) { return A.indexOf(x) === j; }).join(" · ") : fmtT(F[0][i]);
-        opts += "<option value=\"" + i + "\"" + (i === i0 ? " selected" : "") + ">" + esc(lab) + "</option>" + (i === 0 ? "<option value=\"#manual\">Manual entry…</option>" : "");
-      }
-      el.innerHTML = "<select id=\"dueSel\" aria-label=\"Due date\" title=\"Each section: its own meeting\">" + opts + "<option value=\"#import\">Import more dates…</option></select>";
-    } else {
-      el.innerHTML = "<input id=\"dueRow\" type=\"datetime-local\" value=\"" + esc(dueOf(cur)) + "\" aria-label=\"Due date\"><button type=\"button\" id=\"dueImp\" title=\"Choose from the sections' meeting times\">" + (n ? "Imported dates" : "Import dates") + "</button>";
+  function dueCtl(k) {   // one class's due date: Imported Dates (its coming meetings, Manual entry after the first, Import more dates at the end) or Manual entry (the date picker, with Imported dates to go back)
+    var F = future(clsOf(k)), d = cur.due[k] || cur.dueAll || "", nm = esc(clsOf(k).abbr || clsOf(k).name);
+    if (!isMan(k) && F.length) {
+      var i0 = F.indexOf(d), opts = "";
+      if (i0 < 0) { if (!d) { cur.due[k] = F[0]; i0 = 0; } else opts += "<option value=\"#keep\" selected>" + esc(fmtT(d)) + "</option>"; }
+      F.forEach(function (t, i) { opts += "<option value=\"" + i + "\"" + (i === i0 ? " selected" : "") + ">" + esc(fmtT(t)) + "</option>" + (i === 0 ? "<option value=\"#manual\">Manual entry…</option>" : ""); });
+      return "<select data-dsel=\"" + esc(k) + "\" aria-label=\"Due date in " + nm + "\">" + opts + "<option value=\"#import\">Import more dates…</option></select>";
     }
+    return "<input data-drow=\"" + esc(k) + "\" type=\"datetime-local\" value=\"" + esc(d) + "\" aria-label=\"Due date in " + nm + "\"><button type=\"button\" data-dimp=\"" + esc(k) + "\" title=\"Choose from " + nm + "'s meeting times\">" + (F.length ? "Imported dates" : "Import dates") + "</button>";
   }
-  function postTip() { return cur.post ? "On: saving posts it in Google Classroom (with the link and each section's due date). Click to turn it off: saving will then only save it here." : "Off: saving only saves it here, without posting it in Google Classroom. Click to turn it on: saving will post it (with the link and each section's due date)."; }
-  function postHTML() { return "<label class=\"gcPost\" title=\"" + esc(postTip()) + "\"><input type=\"checkbox\" id=\"post\" aria-label=\"Post it in Google Classroom\"" + (cur.post ? " checked" : "") + "><span class=\"trio\"><img src=\"../../favicon-32.png\" alt=\"\" width=\"18\" height=\"18\">" + IC_ARW + IC_GC + "</span></label>"; }
-  function drawCls() {   // each section on one line: its name (the link to choose sections), the Classroom icon, its Topic
+  function drawDue() {   // the top row: the chosen class's due date; each other class shown under View in other classes: its own
+    if (!cur) return; var el = $("dueCell"), p = primOf(cur);
+    if (el && !el.contains(document.activeElement)) el.innerHTML = p ? dueCtl(p) : "<input data-drow=\"\" type=\"datetime-local\" value=\"" + esc(cur.dueAll || "") + "\" aria-label=\"Due date\">";
+    [].forEach.call(document.querySelectorAll("[data-duebox]"), function (b) { if (!b.contains(document.activeElement)) b.innerHTML = dueCtl(b.getAttribute("data-duebox")); });
+  }
+  function visTip(hd, pn) { var w = pn ? " in " + pn : ""; return hd ? "Not visible to students" + w + ". Tick to make it visible to them." : "Visible to students" + w + ". Untick to hide it from them for now (their work is kept)."; }
+  function postTip(k) { var on = k ? postIn(k) : cur.post; return on ? "On: saving posts it in Google Classroom (with the link and each section's due date). Click to turn it off: saving will then only save it here." : "Off: saving only saves it here, without posting it in Google Classroom. Click to turn it on: saving will post it (with the link and each section's due date)."; }
+  function postHTML(k) { var on = k ? postIn(k) : cur.post; return "<label class=\"gcPost\" title=\"" + esc(postTip(k)) + "\"><input type=\"checkbox\" data-post=\"" + esc(k || "") + "\" aria-label=\"Post it in Google Classroom" + (k ? " in " + esc(clsOf(k).abbr || clsOf(k).name) : "") + "\"" + (on ? " checked" : "") + "><span class=\"trio\"><img src=\"../../favicon-32.png\" alt=\"\" width=\"18\" height=\"18\">" + IC_ARW + IC_GC + "</span></label>"; }
+  function drawCls() {   // the chosen class's line (name, Post toggle, Topic, Copy link); the assignment's other classes stay hidden until picked under View in other classes
     if (!cur || !$("cls")) return; setTimeout(updRow, 0);
-    var on = onCls(), pick = function (t) { return "<a href=\"#\" class=\"cn\" data-pick=\"\" title=\"Choose its sections, or send a copy\">" + esc(t) + "</a>"; };
-    if (!on.length) { $("cls").innerHTML = "<div class=\"crow\">" + pick("Section") + postHTML() + (CLS.length ? "" : "<span class=\"h\">No sections yet: on Class Progress, click Sync and choose your Google Classroom classes.</span>") + "</div>"; return; }
-    $("cls").innerHTML = on.map(function (id, i) {
-      var c = clsOf(id), tp = TOP[id] || [];
-      var tsel = "<select data-topic=\"" + esc(id) + "\" aria-label=\"Topic in " + esc(c.name) + "\"><option value=\"\">No topic</option>" + tp.map(function (t) { return "<option value=\"" + esc(t.id) + "\"" + ((cur.topics || {})[id] === t.id ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join("") + "<option value=\"#again\">Import again…</option></select>";
-      return "<div class=\"crow\">" + pick(c.name) + (i === 0 ? postHTML() : "") + "<span>Topic: " + tsel + "</span></div>";
-    }).join("") + (cur.copies && cur.copies.length ? "<div class=\"h\" style=\"margin-top:6px\">On saving, a copy goes to " + cur.copies.map(esc).join(", ") + ".</div>" : "");
+    var on = onCls(), p = primOf(cur), a = cur.rec, pick = function (t) { return "<a href=\"#\" class=\"cn\" data-pick=\"\" title=\"Choose its sections\">" + esc(t) + "</a>"; };
+    if (!on.length) { $("cls").innerHTML = "<div class=\"crow\">" + pick("Section") + postHTML("") + (CLS.length ? "" : "<span class=\"h\">No sections yet: on Class Progress, click Sync and choose your Google Classroom classes.</span>") + "</div>"; return; }
+    var tsel = function (id) { var tp = TOP[id] || []; return "<span>Topic: <select data-topic=\"" + esc(id) + "\" aria-label=\"Topic in " + esc(clsOf(id).name) + "\"><option value=\"\">No topic</option>" + tp.map(function (t) { return "<option value=\"" + esc(t.id) + "\"" + ((cur.topics || {})[id] === t.id ? " selected" : "") + ">" + esc(t.name) + "</option>"; }).join("") + "<option value=\"#again\">Import again…</option></select></span>"; };
+    var lnk = function (id) { var nm = clsOf(id).abbr || clsOf(id).name; return a ? "<button class=\"ic lnk\" data-ln data-cls=\"" + esc(id) + "\" title=\"Copy the students' link (" + esc(nm) + ")\" aria-label=\"Copy the students' link for " + esc(nm) + "\">" + IC_LINK + "</button>" : ""; };
+    var others = on.filter(function (k) { return k !== p; });
+    var h = "<div class=\"crow\">" + pick(clsOf(p).name) + postHTML(p) + tsel(p) + (others.length ? "<button type=\"button\" data-vo-btn aria-expanded=\"" + !!cur.voOpen + "\" title=\"Show the due date, visibility, Post toggle, topic and link of this assignment in its other classes\">View in other classes (" + others.length + ")</button>" : "") + lnk(p) + "</div>";
+    if (others.length && cur.voOpen) h += "<div class=\"vo\">" + others.map(function (k) { return "<label><input type=\"checkbox\" data-vo=\"" + esc(k) + "\"" + (cur.vo[k] ? " checked" : "") + "> " + esc(clsOf(k).name) + "</label>"; }).join("") + "</div>";
+    others.filter(function (k) { return cur.vo[k]; }).forEach(function (k) {
+      var hd = a && hidIn(a, k);
+      h += "<div class=\"crow oth\">" + pick(clsOf(k).name) + postHTML(k) + tsel(k) + "<span>Due: </span><span class=\"dueC\" data-duebox=\"" + esc(k) + "\"></span>" +
+        (a ? "<label class=\"vis\" title=\"" + esc(visTip(hd, clsOf(k).abbr || clsOf(k).name)) + "\"><input type=\"checkbox\" data-show=\"" + esc(a.id) + "\" data-cls=\"" + esc(k) + "\"" + (hd ? "" : " checked") + "> Visible</label>" : "") + lnk(k) + "</div>";
+    });
+    $("cls").innerHTML = h; drawDue();
   }
   $("mine").addEventListener("change", function (e) {   // Show: at once, for any row
     var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-show")) return; e.stopImmediatePropagation();
-    var id = t.getAttribute("data-show"), a = MINE.filter(function (x) { return x.id === id; })[0], hid = !t.checked; if (!a) return;
-    t.disabled = true; AN.api("setHidden", { id: id, hidden: hid }).then(function () { a.hidden = hid; if (cur && cur.id === id) cur.hidden = hid; say(a.abbr + (hid ? " is hidden from students." : " is visible to students.")); }).catch(function (er) { t.checked = !hid; say(er.message || "Could not change it.", true); }).then(function () { t.disabled = false; var r = t.closest(".row"); if (r) r.classList.toggle("hid", !!a.hidden); var l = t.closest(".shw"); if (l) l.title = a.hidden ? "Not visible to students. Tick to make it visible to them." : "Visible to students. Untick to hide it from them for now (their work is kept)."; });
+    var id = t.getAttribute("data-show"), k = t.getAttribute("data-cls") || "", a = MINE.filter(function (x) { return x.id === id; })[0], hid = !t.checked, nm = k ? clsOf(k).abbr || clsOf(k).name : ""; if (!a) return;
+    t.disabled = true; AN.api("setHidden", k ? { id: id, hidden: hid, cls: k } : { id: id, hidden: hid }).then(function (j) {   // (one class only: the others keep their own visibility)
+      if (j && j.assignment) { a.hid = j.assignment.hid; a.hidden = j.assignment.hidden; } else if (k) { a.hid = a.hid || {}; a.hid[k] = hid; } else a.hidden = hid;
+      if (cur && cur.id === id) cur.hidden = a.hidden; say(a.abbr + (hid ? " is hidden from students" : " is visible to students") + (nm ? " in " + nm : "") + ".");
+    }).catch(function (er) { t.checked = !hid; say(er.message || "Could not change it.", true); }).then(function () {
+      t.disabled = false; var h2 = hidIn(a, k), l = t.closest(".shw, .vis"); if (l) l.title = visTip(h2, nm);
+      if (t.closest(".shw")) { var r = t.closest(".row"); if (r) r.classList.toggle("hid", h2); }
+      [].forEach.call(document.querySelectorAll("[data-show=\"" + id + "\"][data-cls=\"" + k + "\"]"), function (o) { if (o !== t) o.checked = !h2; });
+    });
   }, true);
   $("mine").addEventListener("change", function (e) {
-    var t = e.target; if (!cur) return; if (t.closest(".row.on") && !(t.dataset.topic && t.value === "#again") && !(t.id === "dueSel" && t.value === "#import")) dirty();
-    if (t.id === "dueSel") {
-      if (t.value === "#manual") { cur.rowMan = true; setDueMode("manual"); drawDue(); var p = $("dueRow"); if (p) { p.focus(); try { p.showPicker(); } catch (er) { } } return; }
-      if (t.value === "#import") { drawDue(); openSetup(onCls().filter(function (k) { return !future(clsOf(k)).length; })[0] || onCls()[0]); return; }
-      if (t.value !== "#keep") setIdx(+t.value); updRow(); return;
+    var t = e.target; if (!cur) return; if (t.closest(".row.on") && !(t.dataset.topic && t.value === "#again") && !(t.hasAttribute("data-dsel") && t.value === "#import") && !t.hasAttribute("data-vo") && !t.hasAttribute("data-show")) dirty();
+    if (t.hasAttribute("data-vo")) { cur.vo[t.getAttribute("data-vo")] = t.checked; drawCls(); return; }
+    if (t.hasAttribute("data-dsel")) {
+      var k = t.getAttribute("data-dsel");
+      if (t.value === "#manual") { cur.man[k] = true; setDueMode("manual"); drawDue(); var p0 = document.querySelector("[data-drow=\"" + k + "\"]"); if (p0) { p0.focus(); try { p0.showPicker(); } catch (er) { } } return; }
+      if (t.value === "#import") { drawDue(); openSetup(k); return; }
+      if (t.value !== "#keep") cur.due[k] = future(clsOf(k))[+t.value]; updRow(); return;
     }
-    if (t.id === "post") { cur.post = t.checked; try { localStorage.setItem("an.postDef", t.checked ? "1" : "0"); } catch (er) { } var lb = t.closest(".gcPost"); if (lb) lb.title = postTip(); return; }
-    if (t.id === "dueRow") { var v = t.value; cur.dueAll = v; onCls().forEach(function (k) { cur.due[k] = v; }); return; }
+    if (t.hasAttribute("data-post")) { var pk = t.getAttribute("data-post"); if (pk) { cur.postIn = cur.postIn || {}; cur.postIn[pk] = t.checked; } else cur.post = t.checked; try { localStorage.setItem("an.postDef", t.checked ? "1" : "0"); } catch (er) { } var lb = t.closest(".gcPost"); if (lb) lb.title = postTip(pk); return; }
+    if (t.hasAttribute("data-drow")) { var dk = t.getAttribute("data-drow"), v = t.value; if (dk) cur.due[dk] = v; else { cur.dueAll = v; onCls().forEach(function (x) { cur.due[x] = v; }); } return; }
     if (t.dataset.topic) { if (t.value === "#again") { t.value = (cur.topics || {})[t.dataset.topic] || ""; importTopics(true); return; } cur.topics = cur.topics || {}; cur.topics[t.dataset.topic] = t.value; }
   });
   $("mine").addEventListener("click", function (e) {
     var p = e.target.closest("[data-pick]"); if (p && cur) { e.preventDefault(); e.stopPropagation(); openCls(p.getAttribute("data-pick")); return; }
-    if (e.target.id === "dueImp" && cur) { e.stopPropagation(); var on = onCls(); if (!on.some(function (k) { return future(clsOf(k)).length; })) { openSetup(on[0]); return; } cur.rowMan = false; setDueMode("imported"); if (impIdx() < 0) setIdx(0); drawDue(); dirty(); }
+    if (e.target.closest("[data-vo-btn]") && cur) { e.preventDefault(); e.stopPropagation(); cur.voOpen = !cur.voOpen; drawCls(); return; }
+    var di = e.target.closest("[data-dimp]"); if (di && cur) { e.stopPropagation(); var k = di.getAttribute("data-dimp"), F = future(clsOf(k)); if (!F.length) { openSetup(k); return; } cur.man[k] = false; setDueMode("imported"); if (F.indexOf(cur.due[k]) < 0) cur.due[k] = F[0]; drawDue(); dirty(); }
   }, true);
   // the class pop-up: change the class, or send a copy to your other classes and your co-teachers
   var CP = null;
@@ -385,24 +401,24 @@
   function save() {
     keepFields(); if (!canSave()) { edMsg("Sign in as a teacher to save.", true); return; }
     var due = {}; if (cur.dueAll) due.all = cur.dueAll; Object.keys(cur.due).forEach(function (c) { if (cur.cls[c] && cur.due[c]) due[c] = cur.due[c]; });
-    var rec = { id: cur.id || undefined, title: cur.title, abbr: cur.abbr, points: cur.points, due: due, items: cur.items, classes: Object.keys(cur.cls).filter(function (c) { return cur.cls[c]; }), post: cur.post, topics: cur.topics || {}, hidden: !!cur.hidden }, copies = (cur.copies || []).slice();
+    var rec = { id: cur.id || undefined, title: cur.title, abbr: cur.abbr, points: cur.points, due: due, items: cur.items, classes: Object.keys(cur.cls).filter(function (c) { return cur.cls[c]; }), post: cur.post, postIn: (function () { var o = {}; Object.keys(cur.cls).forEach(function (c) { if (cur.cls[c]) o[c] = postIn(c); }); return o; })(), topics: cur.topics || {}, hidden: !!cur.hidden }, copies = (cur.copies || []).slice();
     if (!rec.abbr || !rec.title) { edMsg(!rec.abbr ? "Give the assignment an abbreviation (like 2.4A)." : "Give the assignment a title.", true); return; }
     if (!rec.items.length) { edMsg("Add at least one question.", true); return; }
     if (!rec.classes.length) { edMsg("Choose at least one class for the assignment.", true); return; }   // (every assignment needs a class and a due date, 2026-12-07)
     var noDue = rec.classes.filter(function (c) { return !due[c] && !due.all; });
     if (noDue.length) { edMsg("Give the assignment a due date" + (rec.classes.length > 1 ? " for every class (" + noDue.map(function (c) { var k = CLS.filter(function (x) { return x.id === c; })[0]; return k ? (k.abbr || k.name) : c; }).join(", ") + ")" : "") + ".", true); return; }
     var sb = $("save"); sb.disabled = true; sb.textContent = "Saving…";
-    var wantPost = rec.post && rec.classes.length && !OWNER;
+    var pcls = rec.classes.filter(function (c) { return rec.postIn[c]; }), wantPost = pcls.length && !OWNER;
     (wantPost ? gcFirst() : Promise.resolve()).then(function () { return AN.api("saveAssignment", { assignment: rec }); }).then(function (j) {
       if (!wantPost) return j;
       var a = j.assignment, posts = {}, warn = [];
-      return rec.classes.reduce(function (p, c) { return p.then(function () { return GC.post(c, (a.posts || {})[c], a, linkOf(a.id)).then(function (wid) { posts[c] = wid; }).catch(function (e) { warn.push(e.message || String(e)); }); }); }, Promise.resolve())
+      return pcls.reduce(function (p, c) { return p.then(function () { return GC.post(c, (a.posts || {})[c], a, linkOf(a.id)).then(function (wid) { posts[c] = wid; }).catch(function (e) { warn.push(e.message || String(e)); }); }); }, Promise.resolve())
         .then(function () { return Object.keys(posts).length ? AN.api("setPosts", { id: a.id, posts: posts }) : null; }).then(function () { a.posted = Object.keys(posts); j.warnings = warn; return j; });
     }).then(function (j) {
       var id = j.assignment.id; try { navigator.clipboard.writeText(linkOf(id)).catch(function () { }); } catch (er) { }
       rec.id = id; copies.forEach(function (m) { AN.api("copyTo", { email: m, assignment: rec }).then(function (r) { if (r && r.error) say(r.message, true); }).catch(function (er) { say("Copy to " + m + ": " + (er.message || "failed"), true); }); });   // (copies for co-teachers' builders)
       SEL = null; cur = null; editName = false;
-      say("Saved " + j.assignment.abbr + ". Its link is copied: " + linkOf(id) + ((j.warnings || []).length ? "   Google Classroom: " + j.warnings.join(" ") : rec.post && (j.assignment.posted || []).length ? "   Posted in Google Classroom." : rec.post ? "" : "   Not posted in Google Classroom."), (j.warnings || []).length);
+      say("Saved " + j.assignment.abbr + ". Its link is copied: " + linkOf(id) + ((j.warnings || []).length ? "   Google Classroom: " + j.warnings.join(" ") : pcls.length && (j.assignment.posted || []).length ? "   Posted in Google Classroom." : pcls.length ? "" : "   Not posted in Google Classroom."), (j.warnings || []).length);
       loadMine();
     }).catch(function (e) { edMsg(e.message || "Could not save.", true); var s2 = $("save"); if (s2) { s2.disabled = false; s2.textContent = cur && cur.id ? "Save" : "Build"; } });
   }
