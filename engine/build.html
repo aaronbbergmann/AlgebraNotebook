@@ -519,8 +519,10 @@
       var p = key.split("|"), m = row.querySelector("[data-msg]"); cp.disabled = true; cp.textContent = "Copying…";
       AN.api("copyMine", { owner: p[0], id: p.slice(1).join("|") }).then(function (j) {
         if (j && j.error) throw new Error(j.message); var a = j.assignment; MINE.unshift(a); OSEL = null; $("accMine").open = true; select(a.id);
-        var CH = curCH(); if (cur && CH && CLS.some(function (c) { return c.id === CH; })) { cur.cls[CH] = true; autoDue(CH); draw(); dirty(); }   // (the copy starts in the section being viewed, 2026-12-11; Save keeps it)
-        say("Copied " + a.abbr + " to My Assignments (hidden from students until you tick Visible?). " + (CH && cur && cur.cls[CH] ? "Check its section and due date, then click Save." : "Choose its sections and save to post it."));
+        var CH = curCH(); if (cur && CH && CLS.some(function (c) { return c.id === CH; })) { cur.cls[CH] = true; autoDue(CH); }   // (the copy starts in the section being viewed, 2026-12-11; Save keeps it)
+        var sec = CH && cur && cur.cls[CH]; a.hidden = false; a.hid = {}; draw(); if (sec) dirty();   // (and Visible, 2026-12-11: visible in every section it gets)
+        AN.api("setHidden", { id: a.id, hidden: false }).then(function (r) { if (r && r.assignment) { a.hid = r.assignment.hid; a.hidden = r.assignment.hidden; } }).catch(function (er) { say("Copied " + a.abbr + ", but could not make it visible: " + (er.message || "error") + ". Tick Visible? to try again.", true); a.hidden = true; draw(); if (sec) dirty(); });
+        say("Copied " + a.abbr + " to My Assignments. " + (sec ? "Check its section and due date, then click Save." : "Choose its sections and save to post it."));
       }).catch(function (er) { cp.disabled = false; cp.textContent = "Copy to My Assignments"; if (m) { m.textContent = er.message || "Could not copy it."; m.className = "note bad"; } });
       return;
     }
