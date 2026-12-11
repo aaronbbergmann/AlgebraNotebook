@@ -68,7 +68,7 @@
   .crow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .crow .cn { font-weight: 600; } .crow a.cn, .crow .cn a { color: var(--blue); }
   .opt { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-weight: 400; }
-  details.acc { margin: 0 0 12px; } details.acc > summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; padding: 8px 2px; list-style: none; display: flex; align-items: center; gap: 8px; }
+  details.acc { margin: 0 0 12px; position: relative; } details.acc > .flt { position: absolute; top: 2px; right: 0; } @media (max-width: 760px) { details.acc > .flt { position: static; margin: 0 0 8px; flex-wrap: wrap; } } details.acc > summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; padding: 8px 2px; list-style: none; display: flex; align-items: center; gap: 8px; }
   details.acc > summary::-webkit-details-marker { display: none; } details.acc > summary::before { content: "▸"; color: var(--muted); transition: transform .15s; } details.acc[open] > summary::before { transform: rotate(90deg); }
   details.acc > summary .n { color: var(--muted); font-weight: 400; font-size: .9em; }
   .oth .rh, .oth .thd { grid-template-columns: 6.5rem minmax(18rem, 1fr) 21rem 5.5rem 5.5rem; } @media (max-width: 760px) { .oth .rh, .oth .thd { grid-template-columns: 5.5rem 1fr; } }
@@ -81,8 +81,9 @@
 </header>
 <div class="wrap">
   <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span>
-    <span class="flt"><input type="search" id="fq" placeholder="Find an assignment or author" aria-label="Find an assignment"><label title="Assignments with a due date: those due within 7 days of today (or made in the last 7 days), and at least the 3 due nearest today"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span></div>
+</div>
   <details class="acc" id="accMine" open><summary>My Assignments <span class="n" id="mineN"></span></summary>
+  <span class="flt"><input type="search" id="fq" placeholder="Find an assignment or author" aria-label="Find an assignment"><label title="Assignments with a due date: those due within 7 days of today (or made in the last 7 days), and at least the 3 due nearest today"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span>   <!-- (the filters sit on the heading's line and only show while My Assignments is open; they filter only My Assignments, 2026-12-10) -->
   <div class="list" id="mine"><div class="empty" style="padding:10px 14px">Loading…</div></div>
   </details>
   <div id="others"></div>
@@ -422,22 +423,61 @@
   // ---- Other teachers' assignments: one section each, under their name (closed at first); read only, with a copy into My Assignments
   var OTH = [], OSEL = null, OPEN = {};
   try { OPEN = JSON.parse(localStorage.getItem("an.bOpen") || "{}") || {}; } catch (e) { }
-  function drawOthers() {
-    var f = $("fq").value.trim().toLowerCase(), h = "";
-    OTH.forEach(function (t) {
-      if (!t.assignments.length) return;
-      var L = t.assignments.filter(function (a) { return !f || (a.abbr + " " + a.title + " " + t.name).toLowerCase().indexOf(f) >= 0; });
-      h += "<details class=\"acc\" data-t=\"" + esc(t.email) + "\"" + (OPEN[t.email] || (f && L.length) ? " open" : "") + "><summary>" + esc(t.name) + " <span class=\"n\">(" + t.assignments.length + ")</span></summary><div class=\"list oth\">" +
-        (L.length ? "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span></div>" + L.map(function (a) {
+  var OF = {};   // each other teacher's own filters: { q, rc, vs } (Recent and Visible remembered)
+  try { OF = JSON.parse(localStorage.getItem("an.bOF") || "{}") || {}; } catch (e) { }
+  function ofOf(em) { var o = OF[em] || (OF[em] = { q: "", rc: false, vs: false }); return o; }
+  function othRows(t) {   // the same filters as My Assignments: Find, Recent, Visible
+    var o = ofOf(t.email), f = (o.q || "").trim().toLowerCase(), now = Date.now(), wk = 7 * 864e5;
+    var dates = function (a) { return Object.keys(a.due || {}).filter(function (k) { return k !== "mine"; }).map(function (k) { return Date.parse(a.due[k]) || 0; }).filter(Boolean); };
+    var near = function (a) { var ds = dates(a); return ds.length ? Math.min.apply(null, ds.map(function (x) { return Math.abs(x - now); })) : Infinity; };
+    var L = t.assignments.filter(function (a) {
+      if (OSEL === t.email + "|" + a.id) return true;
+      if (f && (a.abbr + " " + a.title + " " + ((a.author || {}).n || t.name)).toLowerCase().indexOf(f) < 0) return false;
+      if (o.vs && a.hidden) return false;
+      return true;
+    });
+    if (o.rc) {
+      var dated = L.filter(function (a) { return dates(a).length; }), inWk = dated.filter(function (a) { var cr = Date.parse(a.created) || 0; return near(a) <= wk || (cr && now - cr <= wk); });
+      var keep = inWk.length >= 3 ? inWk : dated.slice().sort(function (x, y) { return near(x) - near(y); }).slice(0, 3).concat(inWk).filter(function (a, i, A) { return A.indexOf(a) === i; });
+      L = L.filter(function (a) { return OSEL === t.email + "|" + a.id || keep.indexOf(a) >= 0; });
+    }
+    return L;
+  }
+  function othList(t) {
+    if (!t.assignments.length) return "<div class=\"empty\" style=\"padding:10px 14px\">No assignments yet.</div>";
+    var L = othRows(t);
+    return L.length ? "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span></div>" + L.map(function (a) {
           var key = t.email + "|" + a.id, on = OSEL === key, d = (a.due || {}).all || Object.keys(a.due || {}).filter(function (k) { return k !== "mine"; }).map(function (k) { return a.due[k]; }).sort()[0] || "";
           return "<div class=\"row" + (on ? " on" : "") + "\" data-o=\"" + esc(key) + "\"><div class=\"rh\"><span class=\"ab\">" + esc(a.abbr) + "</span><span>" + esc(a.title) + "</span><span class=\"c\">" + (d ? esc(fmtT(d)) : "–") + "</span><span class=\"c\">" + (a.items || []).length + "</span><span class=\"c\">" + (+a.points || 5) + "</span></div>" +
             (on ? "<div class=\"ed\"><div class=\"field\"><span class=\"lab\">Questions</span><ul class=\"items\">" + (a.items || []).map(function (it) { return "<li><div class=\"it\"><span><span class=\"ref\">" + esc(refOf(it.q)) + "</span>" + esc(it.name || label(it)) + "</span></div></li>"; }).join("") + "</ul></div>" +
               "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button class=\"pri\" data-copy>Copy to My Assignments</button><button data-close>Close</button><span class=\"note au\" title=\"" + esc((a.author || {}).e || "") + "\">Author: " + esc((a.author || {}).n || t.name) + "</span><span class=\"note\" data-msg></span>" +
               "<span class=\"acts\" style=\"margin-left:auto\"><a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student\" aria-label=\"View as student\">" + IC_EYE + "</a></span></div></div>" : "") + "</div>";
-        }).join("") : "<div class=\"empty\" style=\"padding:10px 14px\">No assignments match the filters.</div>") + "</div></details>";
-    });
-    $("others").innerHTML = h;
+        }).join("") : "<div class=\"empty\" style=\"padding:10px 14px\">No assignments match the filters.</div>";
   }
+  function drawOthers() {   // one "<name>'s Assignments" section per co-teacher, closed at first, each with its own Find, Recent and Visible (shown only while it is open)
+    var box = $("others"), seen = {};
+    OTH.forEach(function (t) {
+      seen[t.email] = 1;   // (every co-teacher gets a section, even with no assignments yet)
+      var d = box.querySelector("details[data-t=\"" + (window.CSS && CSS.escape ? CSS.escape(t.email) : t.email) + "\"]");
+      if (!d) {
+        var o = ofOf(t.email); d = document.createElement("details"); d.className = "acc"; d.setAttribute("data-t", t.email); if (OPEN[t.email]) d.open = true;
+        d.innerHTML = "<summary>" + esc(t.name) + "’s Assignments <span class=\"n\"></span></summary>" +
+          "<span class=\"flt\"><input type=\"search\" data-of=\"q\" placeholder=\"Find an assignment or author\" aria-label=\"Find an assignment of " + esc(t.name) + "\" value=\"" + esc(o.q || "") + "\"><label title=\"Assignments with a due date: those due within 7 days of today (or made in the last 7 days), and at least the 3 due nearest today\"><input type=\"checkbox\" data-of=\"rc\"" + (o.rc ? " checked" : "") + "> Recent</label><label title=\"Only assignments students can see (Visible? ticked)\"><input type=\"checkbox\" data-of=\"vs\"" + (o.vs ? " checked" : "") + "> Visible</label></span>" +
+          "<div class=\"list oth\"></div>";
+        box.appendChild(d);
+      }
+      d.querySelector("summary .n").textContent = "(" + t.assignments.length + ")";
+      d.querySelector(".list").innerHTML = othList(t);
+    });
+    Array.prototype.slice.call(box.querySelectorAll("details[data-t]")).forEach(function (d) { if (!seen[d.getAttribute("data-t")]) d.remove(); });
+  }
+  function ofSet(e) {
+    var el = e.target, k = el.getAttribute && el.getAttribute("data-of"), d = el.closest && el.closest("details[data-t]"); if (!k || !d) return;
+    var em = d.getAttribute("data-t"), o = ofOf(em); o[k] = el.type === "checkbox" ? el.checked : el.value;
+    try { var sv = {}; Object.keys(OF).forEach(function (x) { sv[x] = { q: "", rc: !!OF[x].rc, vs: !!OF[x].vs }; }); localStorage.setItem("an.bOF", JSON.stringify(sv)); } catch (er) { }
+    var t = OTH.filter(function (x) { return x.email === em; })[0]; if (t) d.querySelector(".list").innerHTML = othList(t);
+  }
+  $("others").addEventListener("input", ofSet); $("others").addEventListener("change", ofSet);
   $("others").addEventListener("toggle", function (e) { var d = e.target; if (!d.matches || !d.matches("details[data-t]")) return; OPEN[d.getAttribute("data-t")] = d.open; try { localStorage.setItem("an.bOpen", JSON.stringify(OPEN)); } catch (er) { } }, true);
   $("accMine").addEventListener("toggle", function () { OPEN._mine = this.open; try { localStorage.setItem("an.bOpen", JSON.stringify(OPEN)); } catch (er) { } });
   if (OPEN._mine === false) $("accMine").open = false;
