@@ -84,7 +84,7 @@
 <div class="wrap">
   <div class="bar"><button class="pri" id="new">New assignment</button><span class="saved" id="out" aria-live="polite"></span>
 </div>
-  <details class="acc" id="accMine" open><summary>My Assignments <span class="n" id="mineN"></span></summary>
+  <details class="acc" id="accMine" open><summary>My Assignments<span id="mineIn"></span> <span class="n" id="mineN"></span></summary>
   <span class="flt"><input type="search" id="fq" placeholder="Find an assignment or author" aria-label="Find an assignment"><label title="Assignments with a due date: those due within 7 days of today (or made in the last 7 days), and at least the 3 due nearest today"><input type="checkbox" id="fRecent"> Recent</label><label title="Only assignments students can see (Visible? ticked)"><input type="checkbox" id="fVis"> Visible</label></span>   <!-- (the filters sit on the heading's line and only show while My Assignments is open; they filter only My Assignments, 2026-12-10) -->
   <div class="list" id="mine"><div class="empty" style="padding:10px 14px">Loading…</div></div>
   </details>
@@ -205,7 +205,7 @@
   function dueOf0(c) { var ks = Object.keys(c.cls).filter(function (k) { return c.cls[k] && c.due[k]; }).map(function (k) { return c.due[k]; }).sort(); return ks[0] || c.dueAll || ""; }
   function dueOf(c) { var k = primOf(c); return (k && c.due[k]) || dueOf0(c); }   // (the chosen class's own due date)   // (the earliest of its classes' dates)
   function draw() {
-    var L = rows(); drawOthers(); var CH0 = curCH(), nIn = MINE.filter(function (x) { return !CH0 || !(x.classes || []).length || x.classes.indexOf(CH0) >= 0; }).length; $("mineN").textContent = MINE.length ? "(" + nIn + ")" : "";   // (the count: the viewed section's assignments, with any that have no section yet, 2026-12-11)
+    var L = rows(); drawOthers(); var CH0 = curCH(), nIn = MINE.filter(function (x) { return !CH0 || !(x.classes || []).length || x.classes.indexOf(CH0) >= 0; }).length; $("mineN").textContent = MINE.length ? "(" + nIn + ")" : ""; $("mineIn").textContent = CH0 ? " in " + (clsOf(CH0).abbr || clsOf(CH0).name) : "";   // ("My Assignments in HAlg2 - E", 2026-12-11)   // (the count: the viewed section's assignments, with any that have no section yet, 2026-12-11)
     if (!L.length) { $("mine").innerHTML = "<div class=\"empty\" style=\"padding:10px 14px\">" + (MINE.length ? "No assignments match the filters." : "No assignments yet. Click New assignment.") + "</div>"; return; }
     $("mine").innerHTML = "<div class=\"thd\" aria-hidden=\"true\"><span></span><span></span><span>Due Date</span><span># of Questions</span><span>Points</span><span title=\"Visible? Students see only the assignments that are visible. Untick one to hide it from students for now.\">Visible?</span></div>" + L.map(function (a) {
       var key = a ? a.id : "new", on = SEL === key, c = on ? cur : a ? fromRec(a) : blank(), d = dueOf(c), cells;
