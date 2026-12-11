@@ -122,6 +122,7 @@
   var IC_ARW = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
   var IC_GRADES = '<span class="trio"><b>100%</b>' + IC_ARW + IC_GC + '</span>';   // (grades go to Google Classroom: 100% → Classroom)
   var IC_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';   // (copied)
+  var IC_DUP = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';   // (two overlapping pages: Duplicate)
   var IC_LINK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';   // (a chain link: Copy link)
   var IC_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -224,7 +225,7 @@
       "<div class=\"field\"><div id=\"cls\"></div></div>" +
       "<div class=\"field\"><div class=\"qhead\"><span class=\"lab\">Questions</span><button id=\"addQ\">Add</button></div><ul class=\"items\" id=\"items\"></ul></div>" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;align-items:center\"><button" + (cur.dirty ? " class=\"pri\"" : " disabled") + " id=\"save\">" + (cur.id ? "Save" : "Build") + "</button><button id=\"cancel\"" + (cur.dirty ? "" : " class=\"pri\"") + ">" + (cur.dirty ? "Discard Changes" : "Close") + "</button><span class=\"note\" id=\"edMsg\"></span>" + (a && a.author ? "<span class=\"note au\" title=\"" + esc(a.author.e) + "\">Author: " + esc(a.author.n) + "</span>" : "") +
-        (a ? "<span class=\"acts\" style=\"margin-left:auto\"><button data-dup title=\"Make a copy of this assignment, titled with (copy)\">Duplicate</button>" +   // (Copy link: on each class's line since 2026-12-11)
+        (a ? "<span class=\"acts\" style=\"margin-left:auto\"><button class=\"ic\" data-dup title=\"Duplicate: make a copy of this assignment, titled with (copy)\" aria-label=\"Duplicate\">" + IC_DUP + "</button>" +   // (Copy link: on each class's line since 2026-12-11)
           "<a class=\"btnL\" href=\"" + esc(linkOf(a.id) + "&as=student") + "\" target=\"_blank\" rel=\"noopener\" title=\"View as student\" aria-label=\"View as student\">" + IC_EYE + "</a>" +
           ((a.posted || []).length ? "<button class=\"ic\" data-gr title=\"Send grades to Google Classroom\" aria-label=\"Send grades to Google Classroom\">" + IC_GRADES + "</button>" : "") +
           "<button class=\"ic\" data-del title=\"Delete\" aria-label=\"Delete\">" + IC_BIN + "</button></span>" : "") + "</div></div>";
