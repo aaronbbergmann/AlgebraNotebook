@@ -129,7 +129,7 @@
     "#anChip a{color:#111;cursor:pointer;margin-left:.9em;text-decoration:underline}#anChip #anOut,#anChip #anGo,#anChip #anHome{font-weight:600}@media print{#anChip{display:none}}" +
     "#anOutDlg{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#111}" +
     "#anOutDlg .anD{background:#fff;border-radius:12px;padding:18px 20px;width:min(340px,100%);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}#anOutDlg .anD.anDW{width:min(720px,100%)}#anOutDlg .anSet{margin-top:12px;padding-top:4px;border-top:1px solid #e3e3ea}#anOutDlg .anSet>a{display:block;padding:8px 0;color:#2d70b3}#anOutDlg .anDT{font-weight:700;font-size:1.05rem}#anOutDlg .anDE{color:#555;font-size:.9em}" +
-    "#anOutDlg .anGoL{display:flex;flex-direction:column;margin:10px 0 14px}#anOutDlg .anGoL a{color:#2d70b3;text-decoration:none;padding:7px 4px;border-radius:6px;font-weight:600}#anOutDlg .anGoL a.on{color:#8E2465}#anOutDlg .anGoL a:hover,#anOutDlg .anGoL a:focus{background:#f1f3f7}#anOutDlg .anGoH{font-size:.8em;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:10px 4px 2px;font-weight:700}#anOutDlg .anGoL .anGoH~a{padding-left:16px}#anOutDlg p{margin:12px 0 16px}#anOutDlg .anDB{display:flex;justify-content:flex-end;gap:8px}#anOutDlg button{font:inherit;padding:6px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}#anOutDlg #anOutNo{background:#8e1f4f;border-color:#8e1f4f;color:#fff}#anOutDlg #anOutGo{background:transparent;border-color:transparent;color:#c0262d}#anOutDlg #anOutGo:hover{text-decoration:underline}";
+    "#anOutDlg .anGoL{display:flex;flex-direction:column;margin:10px 0 14px}#anOutDlg .anGoL a{color:#2d70b3;text-decoration:none;padding:7px 4px;border-radius:6px;font-weight:600}#anOutDlg .anGoL a.on{color:#8E2465}#anOutDlg .anGoL a:hover,#anOutDlg .anGoL a:focus{background:#f1f3f7}#anOutDlg .anGoH{font-size:.8em;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:10px 4px 2px;font-weight:700}#anOutDlg .anGoL .anGoH~a,#anOutDlg .anGoL .anGoH~span.here{padding-left:16px}#anOutDlg .anGoL span.here{padding:7px 4px;font-weight:600;color:#111}#anOutDlg p{margin:12px 0 16px}#anOutDlg .anDB{display:flex;justify-content:flex-end;gap:8px}#anOutDlg button{font:inherit;padding:6px 14px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer}#anOutDlg #anOutNo{background:#8e1f4f;border-color:#8e1f4f;color:#fff}#anOutDlg #anOutGo{background:transparent;border-color:transparent;color:#c0262d}#anOutDlg #anOutGo:hover{text-decoration:underline}";
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   function setMsg(t, err) { var m = document.getElementById("anMsg"); if (m) { m.textContent = t || ""; m.className = "anM" + (err ? " anE" : ""); } }
@@ -195,12 +195,13 @@
   }
   var AUTHU = null;
   var GOTO = [["", "Home"], ["teacher/build/", "Assignment Builder"], ["teacher/", "Class Progress"], ["Playgrounds"], ["playsolve/", "Equation Solver"], ["playgraph/", "Equation Table Graph Description"], ["playdata/", "Data"], ["q/", "Question Bank"]];
+  function here(href) { try { var p = function (u) { return new URL(u, location.href).pathname.replace(/index\.html$/, "").replace(/\/?$/, "/"); }; return p(href) === p(location.href); } catch (e) { return false; } }
   function goTo() {   // the teacher's navigation window
     if (document.getElementById("anOutDlg")) return;
     var d = document.createElement("div"); d.id = "anOutDlg";
     d.innerHTML = "<div class=\"anD\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anGoT\"><div id=\"anGoT\" class=\"anDT\">Go to...</div><nav class=\"anGoL\">" +
-      GOTO.map(function (g) { return g.length < 2 ? "<div class=\"anGoH\">" + g[0] + "</div>" : "<a href=\"" + BASE + g[0] + "\">" + g[1] + "</a>"; }).join("") +
-      "</nav><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">Close</button></div></div>";
+      GOTO.map(function (g) { return g.length < 2 ? "<div class=\"anGoH\">" + g[0] + "</div>" : here(BASE + g[0]) ? "<span class=\"here\" aria-current=\"page\">" + g[1] + "</span>" : "<a href=\"" + BASE + g[0] + "\">" + g[1] + "</a>"; }).join("") +
+      "</nav></div>";   // (the page you are on is plain text; no Close button: a click outside the window or Escape closes it, 2026-12-11)
     var close = function () { d.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") close(); };
     d.addEventListener("click", function (e) { if (e.target === d || e.target.id === "anOutNo") close(); });
     document.addEventListener("keydown", esc); document.body.appendChild(d);
