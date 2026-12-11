@@ -185,7 +185,7 @@
       if (a.id === SEL) return true;
       if (f && (a.abbr + " " + a.title + " " + ((a.author || {}).n || "")).toLowerCase().indexOf(f) < 0) return false;
       if (vs && hidIn(a, primOf(fromRec(a)))) return false;
-      var CH = (window.AN && AN.cls && AN.cls()) || ""; if (CH && (a.classes || []).indexOf(CH) < 0) return false;   // (the class chosen next to the name: only its assignments)
+      var CH = (window.AN && AN.cls && AN.cls()) || ""; if (CH && (a.classes || []).length && a.classes.indexOf(CH) < 0) return false;   // (one with no section yet, like a fresh copy, shows under every class until it gets one, 2026-12-11)   // (the class chosen next to the name: only its assignments)
       return true;
     });
     if (rc) {   // Recent: assignments with a due date, due within 7 days of today (or made in the last 7 days); at least the 3 whose due dates are nearest today
@@ -211,7 +211,7 @@
       if (on) cells = "<input class=\"ab\" id=\"abbr\" value=\"" + esc(c.abbr) + "\" placeholder=\"2.4A\" aria-label=\"Abbreviation\"><input id=\"title\" value=\"" + esc(c.title) + "\" placeholder=\"Modeling with Quadratic Functions\" aria-label=\"Name\">" +
         "<span class=\"dueC\" id=\"dueCell\"></span>" +
         "<span class=\"c\" id=\"nQ\">" + c.items.length + "</span><input id=\"pts\" type=\"number\" min=\"1\" max=\"1000\" value=\"" + esc(c.points) + "\" aria-label=\"Points\" title=\"Its full stars are worth this many points in Google Classroom\">";
-      else cells = "<span class=\"ab\">" + esc(c.abbr || "New") + "</span><span>" + esc(c.title || "") + "</span><span class=\"c\">" + (d ? esc(fmtT(d)) : "–") + "</span><span class=\"c\">" + c.items.length + "</span><span class=\"c\">" + c.points + "</span>";
+      else cells = "<span class=\"ab\">" + esc(c.abbr || "New") + "</span><span>" + esc(c.title || "") + (a && !(a.classes || []).length ? " <span class=\"h\">(no section yet)</span>" : "") + "</span><span class=\"c\">" + (d ? esc(fmtT(d)) : "–") + "</span><span class=\"c\">" + c.items.length + "</span><span class=\"c\">" + c.points + "</span>";
       var pk = primOf(c), hd = a && hidIn(a, pk), pn = pk ? clsOf(pk).abbr || clsOf(pk).name : "";
       var show = a ? "<label class=\"shw\" title=\"" + esc(visTip(hd, pn)) + "\"><input type=\"checkbox\" data-show=\"" + esc(a.id) + "\" data-cls=\"" + esc(pk) + "\"" + (hd ? "" : " checked") + " aria-label=\"Visible to students" + (pn ? " in " + esc(pn) : "") + "?\"></label>" : "<span></span>";
       return "<div class=\"row" + (on ? " on" : "") + (hd ? " hid" : "") + "\" data-key=\"" + esc(key) + "\"><div class=\"rh\">" + cells + show + "</div>" + (on ? editorHTML(a) : "") + "</div>";
