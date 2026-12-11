@@ -162,7 +162,7 @@
       // a teacher: "Go to..." (a window of links: Home, Assignment Builder, Class Progress, the Playgrounds), then the name at the far right: it asks to sign out (2026-12-07)
       // (and, first, the class chosen: every teacher page shows only that class's students and assignments, 2026-12-07)
       // (a student: Home, their assignments, 2026-12-09)
-      c.innerHTML = (a.teacher ? "<a id=\"anCls\" href=\"#\" aria-haspopup=\"dialog\" title=\"Choose a class\"></a><a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "<a id=\"anHome\" href=\"" + BASE + "\" title=\"Your assignments\">Home</a>") + "<a id=\"anOut\" href=\"#\" aria-haspopup=\"dialog\" title=\"" + (a.teacher ? "Settings" : "Sign out") + "\"></a>";
+      c.innerHTML = (a.teacher ? "<a id=\"anCls\" href=\"#\" aria-haspopup=\"dialog\" title=\"Choose a section\"></a><a id=\"anGo\" href=\"#\" aria-haspopup=\"dialog\">Go to...</a>" : "<a id=\"anHome\" href=\"" + BASE + "\" title=\"Your assignments\">Home</a>") + "<a id=\"anOut\" href=\"#\" aria-haspopup=\"dialog\" title=\"" + (a.teacher ? "Settings" : "Sign out") + "\"></a>";
       if (a.teacher) { c.querySelector("#anGo").onclick = function (e) { e.preventDefault(); goTo(); }; c.querySelector("#anCls").onclick = function (e) { e.preventDefault(); pickCls(); }; }
       var me = c.querySelector("#anOut"); me.textContent = a.name || a.email;
       me.onclick = function (e) { e.preventDefault(); askOut(a); };
@@ -187,7 +187,7 @@
     if (document.getElementById("anOutDlg")) return;
     var d = document.createElement("div"); d.id = "anOutDlg";
     var body = function () { var cur = clsGet(), L = clsList(); return clsSorted().map(function (c) { return "<a href=\"#\" data-cls=\"" + String(c.id).replace(/"/g, "&quot;") + "\"" + (c.id === cur ? " class=\"on\" aria-current=\"true\"" : "") + ">" + (c.id === cur ? "✓ " : "") + clsName(c).replace(/[&<>]/g, function (x) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x]; }) + "</a>"; }).join("") + (L.length ? "" : "<div class=\"anGoH\" style=\"text-transform:none\">Loading your classes…</div>"); };
-    d.innerHTML = "<div class=\"anD\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anClsT\"><div id=\"anClsT\" class=\"anDT\">Choose a class</div><nav class=\"anGoL\">" + body() + "</nav><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">Close</button></div></div>";
+    d.innerHTML = "<div class=\"anD\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"anClsT\"><div id=\"anClsT\" class=\"anDT\">Choose a Section</div><nav class=\"anGoL\">" + body() + "</nav><div class=\"anDB\"><button type=\"button\" id=\"anOutNo\">Close</button></div></div>";
     var close = function () { d.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") close(); };
     d.addEventListener("click", function (e) { var t = e.target.closest("[data-cls]"); if (t) { e.preventDefault(); clsSet(t.getAttribute("data-cls")); close(); return; } if (e.target === d || e.target.id === "anOutNo") close(); });
     document.addEventListener("keydown", esc); document.body.appendChild(d);
