@@ -1787,7 +1787,7 @@
     eqE.addEventListener("click", function () { if (EXP.ask) return; if (!g.pop) { wrong(); return; } opPop(eqE, function (op, r) { if (op !== g.pop) { note("That is not the next step: " + st.why); return; } qfAmt(r, op, function (v) { var t = String(v).toLowerCase().replace(/\s+/g, "").replace(/²/g, "^2"); if (g.want.indexOf(t) < 0) { note("Larson's way: " + st.why); return; } qfStep(); }); }); });
     [].forEach.call(R.querySelectorAll(".qfT[data-q]"), function (el) {
       el.classList.add("grab"); el._eqEl = eqE;
-      el.addEventListener("pointerdown", function (e) { if (EXP.ask) return; var q = el.dataset.q; drag(e, el, null, function (t2) { if (g.cross === q && t2.dataset.drop === "eq=") qfStep(); else if (!g.up) wrong(); }, "eq=", function (dx, dy) { if (g.up && q === "sq" && dy < -Math.abs(dx)) qfStep(); }); });
+      el.addEventListener("pointerdown", function (e) { if (EXP.ask) return; var q = el.dataset.q; drag(e, el, null, function (t2) { if (g.cross === q && t2.dataset.drop === "eq=") qfStep(); else if (!g.up) wrong(); }, "eq=", function (dx, dy) { if (g.up && q === "sq" && dy < -Math.abs(dx)) { if (mode === "demo" && DM4.run && !DM4.paused) qfStep(); else qfPst(); } }); });
     });
     var ex = R.querySelector(".qfExp"); if (ex) { ex.classList.add("exExp", "grab"); ex._eqEl = eqE; ex._cross = function (on) { ex.textContent = on ? "±√" : "2"; }; ex.addEventListener("pointerdown", function (e) { if (EXP.ask) return; drag(e, ex, null, function (t2) { if (t2.dataset.drop === "eq=") qfStep(); }, "eq="); }); }
     var co = R.querySelector(".qfCo"); if (co) { co.classList.add("grab"); divCross(co, eqE); co.addEventListener("pointerdown", function (e) { if (EXP.ask) return; drag(e, co, null, function (t2) { if (t2.dataset.drop === "eq=") qfStep(); }, "eq="); }); }
@@ -1796,6 +1796,11 @@
     opPopClose(); var d = document.createElement("div"); d.id = "opPop"; d.className = "amt"; d.innerHTML = "<span class=\"sym\" aria-hidden=\"true\">" + OPS[op][0] + "</span><input autocomplete=\"off\" aria-label=\"" + OPS[op][1] + "\"><div class=\"opErr\" role=\"alert\"></div>";
     document.body.appendChild(d); var w = d.offsetWidth; d.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + "px"; d.style.top = r.top + "px";
     var inp = d.querySelector("input"); inp.addEventListener("keydown", function (e) { if (e.key !== "Enter") return; e.preventDefault(); e.stopPropagation(); var v = inp.value; opPopClose(); cb(v); }); opPopArm(d); inp.focus();
+  }
+  function qfPst() {   // dragging 4a²x² up opens the perfect square trinomial box: the student drags A = 2ax and B = b into it (2026-12-12); fmFinish then moves on to (2ax + b)² = b² − 4ac
+    if (FM || locked || busy) return; var T = function (k, v, n, s0) { var t = k === "x" ? { k: "x", v: v, n: mk(n) } : { k: "c", n: mk(n) }; t.s = s0; return t; };
+    EXP.L = [T("x", "x^2", 4, { a: 2 }), T("x", "x", 4, { a: 1, b: 1 }), T("c", "", 1, { b: 2 })]; EXP.R = [T("c", "", 1, { b: 2 }), T("c", "", -4, { a: 1, c: 1 })];
+    if (!fmShow("L")) { EXP.L = [{ k: "x", v: "x", n: mk(1) }]; EXP.R = [{ k: "c", n: mk(0) }]; qfStep(); }
   }
   function qfStep() {   // the gesture for this step was made
     if (locked || busy) return; var k = EXP.qf.k, nx = QFS[k + 1];
@@ -2329,6 +2334,7 @@
     var msg = (form === "dos" ? "A difference of squares: " : "A perfect square trinomial: ") + FMF[form].P + " = " + FMF[form].Fs + ", with A = " + V.A + " and B = " + V.B + ". " + exSay(its) + " = " + exSay([g]) + ".";
     FM.t.push(setTimeout(function () {
       if (demo) fmHide(); else { fmKeep(); FM = null; }
+      if (EXP.qf) { EXP.L = [{ k: "x", v: "x", n: mk(1) }]; EXP.R = [{ k: "c", n: mk(0) }]; closeAsk(false); qfGo(EXP.qf.k + 1); return; }   // (the quadratic formula's derivation: on to its next step)
       if (EXP.eq) {
         var O9 = S === "L" ? "R" : "L", zero = EXP[O9].length === 1 && EXP[O9][0].k === "c" && !EXP[O9][0].n.n;
         hist.push(JSON.stringify({ L: EXP.L, R: EXP.R, rel: EXP.rel || "=", z: null })); updUndo(); EXP[S] = [g];
