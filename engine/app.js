@@ -1779,6 +1779,243 @@
     { L: "<span class=\"qfCo\">2<i>a</i></span><i>x</i>", R: "−<i>b</i> ± <span class=\"exRad\"><span class=\"rsg\">√</span><span class=\"rbar\"><i>b</i><sup>2</sup> − 4<i>a</i><i>c</i></span></span>", t: "2ax = -b ± √(b^2 - 4ac)", go: { co: 1 }, cap: "Divide by 2a.", why: "Divide each side by 2a." },
     { L: "<i>x</i>", R: "<span class=\"fr\"><span>−<i>b</i> ± <span class=\"exRad\"><span class=\"rsg\">√</span><span class=\"rbar\"><i>b</i><sup>2</sup> − 4<i>a</i><i>c</i></span></span></span><span>2<i>a</i></span></span>", t: "x = (-b ± √(b^2 - 4ac))/(2a)" }
   ];
+  // ---- Deriving the quadratic formula freely (Sequence, 2026-12-12): any moves that follow the rules of algebra, in any order. The book's way (multiply by 4a,
+  // add b², subtract 4ac, write a square, ±√, subtract b, divide by 2a) or dividing by a first and completing the square with (b/2a)². A term is
+  // { co, p } (co times x^p), co a fraction in a, b, c whose denominator is a monomial ({ n: polynomial, k, e: [a, b, c powers] }); special terms:
+  // { sq: [terms] } (a square) and { co, rad, pm } (co · ±√rad). The scripted QFS steps stay for Demo and Calculate.
+  function qxOn() { return !!(EXP && EXP.qf && mode === "sequence"); }
+  function qmK(e) { return e.join(","); }
+  function qmE(k) { return k.split(",").map(Number); }
+  function qpKeys(p) { return Object.keys(p).filter(function (k) { return p[k]; }); }
+  function qpAdd(p, q, s) { var r = {}, k; for (k in p) r[k] = (r[k] || 0) + p[k]; for (k in q) r[k] = (r[k] || 0) + (s == null ? 1 : s) * q[k]; for (k in r) if (!r[k]) delete r[k]; return r; }
+  function qpMulM(p, c, e0) { var r = {}; for (var k in p) { var e = qmE(k); r[qmK(e.map(function (x, i) { return x + e0[i]; }))] = p[k] * c; } return r; }
+  function qpMul(p, q) { var r = {}; for (var k in q) r = qpAdd(r, qpMulM(p, q[k], qmE(k))); return r; }
+  function qpOne(c, e) { var r = {}; if (c) r[qmK(e || [0, 0, 0])] = c; return r; }
+  var Q0 = [0, 0, 0];
+  function qrS(r) {   // simplified: the common number and letters of the top and the bottom cancel
+    var ks = qpKeys(r.n); if (!ks.length) return { n: {}, k: 1, e: Q0.slice() };
+    var g = r.k, mn = r.e.slice(); ks.forEach(function (k) { g = gcd(g, r.n[k]); var e = qmE(k); mn = mn.map(function (m, i) { return Math.min(m, e[i]); }); });
+    var n = {}; ks.forEach(function (k) { n[qmK(qmE(k).map(function (x, i) { return x - mn[i]; }))] = r.n[k] / g; });
+    return { n: n, k: r.k / g, e: r.e.map(function (x, i) { return x - mn[i]; }) };
+  }
+  function qr(n, k, e) { return qrS({ n: n, k: k || 1, e: e || Q0.slice() }); }
+  function qrNum(c) { return qr(qpOne(c)); }
+  function qrAdd(x, y, s) {
+    var k = x.k * y.k / gcd(x.k, y.k), e = x.e.map(function (v, i) { return Math.max(v, y.e[i]); });
+    var fx = qpMulM(x.n, k / x.k, e.map(function (v, i) { return v - x.e[i]; })), fy = qpMulM(y.n, k / y.k, e.map(function (v, i) { return v - y.e[i]; }));
+    return qrS({ n: qpAdd(fx, fy, s == null ? 1 : s), k: k, e: e });
+  }
+  function qrMul(x, y) { return qrS({ n: qpMul(x.n, y.n), k: x.k * y.k, e: x.e.map(function (v, i) { return v + y.e[i]; }) }); }
+  function qrMono(x) { var ks = qpKeys(x.n); return ks.length === 1 ? { c: x.n[ks[0]], e: qmE(ks[0]) } : null; }
+  function qrInv(x) { var m = qrMono(x); return m ? qrS({ n: qpOne((m.c < 0 ? -1 : 1) * x.k, x.e), k: Math.abs(m.c), e: m.e }) : null; }
+  function qrZero(x) { return !qpKeys(x.n).length; }
+  function qrOne(x) { var m = qrMono(x); return !!m && m.c === 1 && x.k === 1 && !m.e.some(Boolean) && !x.e.some(Boolean); }
+  function qrNeg(x) { return qrS({ n: qpAdd({}, x.n, -1), k: x.k, e: x.e }); }
+  function qrNeg0(x) { var m = qrMono(x); return !!m && m.c < 0; }   // shown with a minus sign
+  function qrAbs(x) { return qrNeg0(x) ? qrNeg(x) : x; }
+  function qrSqrt(x) {   // the square root of a perfect square monomial fraction, or null
+    var m = qrMono(x); if (!m || m.c <= 0) return null; var rc = Math.round(Math.sqrt(m.c)), rk = Math.round(Math.sqrt(x.k)), odd = function (v) { return v % 2; }, h = function (v) { return v / 2; };
+    if (rc * rc !== m.c || rk * rk !== x.k || m.e.some(odd) || x.e.some(odd)) return null; return qr(qpOne(rc, m.e.map(h)), rk, x.e.map(h));
+  }
+  function qrEq(x, y) { return qrZero(qrAdd(x, y, -1)); }
+  function qrVal(x, v) { var t = 0, P = function (e) { return Math.pow(v.a, e[0]) * Math.pow(v.b, e[1]) * Math.pow(v.c, e[2]); }; for (var k in x.n) t += x.n[k] * P(qmE(k)); return t / (x.k * P(x.e)); }
+  // ---- writing it (html, or plain text when T)
+  function qmH(c, e, T) {   // a monomial: 4a²b, or a bare number
+    var L = e.map(function (p, i) { return p ? (T ? QV3[i] + (p > 1 ? "^" + p : "") : "<i>" + QV3[i] + "</i>" + (p > 1 ? "<sup>" + p + "</sup>" : "")) : ""; }).join("");
+    return (c === 1 && L ? "" : String(c)) + L;
+  }
+  var QV3 = ["a", "b", "c"];
+  function qpH(p, T) {   // a polynomial, its positive terms first: b² − 4ac
+    var ks = qpKeys(p).sort(function (u, v) { var a = p[u] > 0 ? 0 : 1, b = p[v] > 0 ? 0 : 1; if (a !== b) return a - b; var du = qmE(u).reduce(function (s, x) { return s + x; }, 0), dv = qmE(v).reduce(function (s, x) { return s + x; }, 0); return dv - du || (qmE(v)[1] - qmE(u)[1]); });
+    if (!ks.length) return "0";
+    return ks.map(function (k, i) { var c = p[k], s = c < 0 ? (i ? " − " : "−") : i ? " + " : ""; return s + qmH(Math.abs(c), qmE(k), T); }).join("");
+  }
+  function qfrH(top, bot, T) { return T ? (/[ +−]/.test(top) ? "(" + top + ")" : top) + "/" + (/[^0-9]/.test(bot) && bot.length > 1 ? "(" + bot + ")" : bot) : "<span class=\"fr\"><span>" + top + "</span><span>" + bot + "</span></span>"; }
+  function qrH(x, T) {   // a fraction without its sign (call with qrAbs for a term)
+    var top = qpH(x.n, T), one = x.k === 1 && !x.e.some(Boolean); if (one) return top; return qfrH(top, qmH(x.k, x.e, T), T);
+  }
+  function qxVar(p, T) { return p === 2 ? (T ? "x^2" : "<i>x</i><sup>2</sup>") : p === 1 ? (T ? "x" : "<i>x</i>") : ""; }
+  function qxCoH(co, p, T) {   // the number in front of x, without its sign
+    var a = qrAbs(co); if (!p) return qrH(a, T); if (qrOne(a)) return ""; var one = a.k === 1 && !a.e.some(Boolean), multi = qpKeys(a.n).length > 1;
+    return one ? (multi ? "(" + qpH(a.n, T) + ")" : qpH(a.n, T)) : qrH(a, T);
+  }
+  function qxRadH(t, T) {   // co · √rad (the ± is written by the caller)
+    var a = qrAbs(t.co), r = t.rad, inner = r.k === 1 && !r.e.some(Boolean) ? qpH(r.n, T) : qrH(r, T);
+    var root = T ? "√(" + inner + ")" : "<span class=\"exRad qxRad\" title=\"Click to simplify the square root\"><span class=\"rsg\">√</span><span class=\"rbar\">" + inner + "</span></span>";
+    var num = qpKeys(a.n).length === 1 && qrMono(a).c === 1 && !qrMono(a).e.some(Boolean) ? root : (qpKeys(a.n).length > 1 ? "(" + qpH(a.n, T) + ")" : qpH(a.n, T)) + root;
+    return a.k === 1 && !a.e.some(Boolean) ? num : qfrH(num, qmH(a.k, a.e, T), T);
+  }
+  function qxTermH(t, T, coSpan) {   // a term without its sign
+    if (t.sq) return "(" + qxSideH(t.sq, T) + ")" + (T ? "^2" : "<sup class=\"qxExp\" title=\"Drag the 2 across the = to take the square root of both sides\">2</sup>");
+    if (t.rad) return qxRadH(t, T);
+    var c = qxCoH(t.co, t.p, T); if (T && t.p && /\//.test(c)) c = "(" + c + ")"; return (coSpan && c ? coSpan(c) : c) + qxVar(t.p, T);
+  }
+  function qxNeg(t) { return !t.sq && !t.pm && qrNeg0(t.co); }
+  function qxSideH(ts, T) {
+    if (!ts.length) return "0";
+    return ts.map(function (t, i) { var s = t.pm ? (i ? " ± " : "±") : qxNeg(t) ? (i ? " − " : "−") : i ? " + " : ""; return s + qxTermH(t, T); }).join("");
+  }
+  function qxSay(ts) { return qxSideH(ts, true); }
+  function qxFinalH(ts) {   // x = (−b ± √(b² − 4ac))/2a: the terms over their common denominator
+    if (ts.length < 2 || ts.some(function (t) { return t.sq || (!t.rad && t.p); })) return qxSideH(ts);
+    var k = 1, e = Q0.slice(); ts.forEach(function (t) { k = k * t.co.k / gcd(k, t.co.k); e = e.map(function (v, i) { return Math.max(v, t.co.e[i]); }); });
+    if (k === 1 && !e.some(Boolean)) return qxSideH(ts);
+    var up = ts.map(function (t) { var f = qpMulM(t.co.n, k / t.co.k, e.map(function (v, i) { return v - t.co.e[i]; })), u = { co: { n: f, k: 1, e: Q0.slice() } }; if (t.rad) { u.rad = t.rad; u.pm = t.pm; } else u.p = 0; return u; });
+    return qfrH(qxSideH(up), qmH(k, e));
+  }
+  // ---- the equation
+  function qxStart() { var A = function (n, e) { return qr(qpOne(n, e)); }; return { L: [{ co: A(1, [1, 0, 0]), p: 2 }, { co: A(1, [0, 1, 0]), p: 1 }, { co: A(1, [0, 0, 1]), p: 0 }], R: [] }; }
+  function qxSt() { if (!EXP.qf.x) EXP.qf.x = qxStart(); return EXP.qf.x; }
+  function qxPush() { var Q = qxSt(); hist.push(JSON.stringify({ qx: { L: Q.L, R: Q.R } })); updUndo(); }
+  function qxClean(ts) { return ts.filter(function (t) { return t.sq || !qrZero(t.co); }); }
+  function qxSet(L, R, msg) { var Q = qxSt(); qxPush(); Q.L = qxClean(L); Q.R = qxClean(R); qxHide(); closeAsk(false); eqRender(); note(msg); qxCheckDone(); }
+  function qxCp(o) { return JSON.parse(JSON.stringify(o)); }
+  function qxLike(a, b) { return a && b && !a.sq && !b.sq && !a.rad && !b.rad && a.p === b.p; }
+  function qxNegT(t) { var u = qxCp(t); if (!u.pm && !u.sq) u.co = qrNeg(u.co); return u; }
+  function qxMove(S, i, S2, j) {   // a term dragged across the = (onto a like term there: they combine)
+    var Q = qxSt(), N = { L: qxCp(Q.L), R: qxCp(Q.R) }, t = N[S][i]; if (!t) return;
+    if (t.sq) { note("Take the square root of both sides first: drag the 2 across the =."); return; }
+    var f = qxNegT(t), w = qxSay([t]); N[S].splice(i, 1);
+    var msg = t.pm ? "Move " + w + " to the other side (± stays ±)." : (qxNeg(t) ? "Add " + qxSay([f]) + " to" : "Subtract " + w + " from") + " both sides.";
+    var tg = j >= 0 ? N[S2][j] : null, pmAt = N[S2].map(function (x) { return !!x.pm; }).indexOf(true);
+    if (tg && qxLike(f, tg)) { var sm = { co: qrAdd(tg.co, f.co), p: f.p }; msg += " " + qxSay([tg, f]) + " = " + qxSay([sm]) + "."; N[S2].splice(j, 1, sm); }
+    else if (pmAt >= 0 && !f.rad && !f.p) N[S2].splice(pmAt, 0, f);
+    else if (tg) N[S2].splice(j + 1, 0, f); else N[S2].push(f);
+    qxSet(N.L, N.R, msg);
+  }
+  function qxComb(S, i, j) {   // like terms on one side: the sum appears where the term was dropped
+    var Q = qxSt(), N = { L: qxCp(Q.L), R: qxCp(Q.R) }, a = N[S][i], b = N[S][j]; if (!qxLike(a, b)) { note("Only like terms combine: the same power of x."); return; }
+    var sm = { co: qrAdd(a.co, b.co), p: a.p }, lab = qxSay(i < j ? [a, b] : [b, a]); N[S][j] = sm; N[S].splice(i, 1);
+    qxSet(N.L, N.R, lab + " = " + (qrZero(sm.co) ? "0" : qxSay([sm])) + (qrZero(sm.co) ? "." : (sm.co.k > 1 || sm.co.e.some(Boolean) ? ": over a common denominator." : ".")));
+  }
+  function qxScale(f, how) {   // every term of both sides times f (a fraction): multiply, or divide by its reciprocal
+    var Q = qxSt(); if (Q.L.concat(Q.R).some(function (t) { return t.sq; })) { note("Take the square root first: a squared side cannot be " + how + " term by term here."); return null; }
+    var m = function (ts) { return ts.map(function (t) { var u = qxCp(t); u.co = qrMul(u.co, f); return u; }); }; return { L: m(Q.L), R: m(Q.R) };
+  }
+  function qxDiv(S, i) {   // the number in front of a term dragged across the =: divide every term on both sides by it
+    var Q = qxSt(), t = Q[S][i]; if (!t || t.sq || t.rad) return; var d = i === 0 ? t.co : qrAbs(t.co), iv = qrInv(d);
+    if (!iv) { note("Divide by one term at a time: " + qxSay([{ co: d, p: 0 }]) + " has more than one term."); return; }
+    var N = qxScale(iv, "divided"); if (!N) return; var w = qxCoH(d, 0, true); w = (qrNeg0(d) ? "−" : "") + w;
+    qxSet(N.L, N.R, "Divide both sides by " + w + ": every term on both sides is divided by " + w + "." + (qrNeg0(d) ? "" : ""));
+  }
+  function qxParse(s) {   // a typed amount: a polynomial in x with fraction coefficients, as { p: fraction }, or null (4a, b^2, (b/2a)^2, b^2/(4a^2), -c/a, 3x)
+    var t = String(s || "").replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/²/g, "^2").replace(/·|\*/g, "*").toLowerCase(), i = 0;
+    if (!t || /[^0-9abcx+\-*\/^()]/.test(t)) return null;
+    var one = function (r) { var o = {}; o[0] = r; return o; }, add = function (P, R, s0) { var o = qxCp(P); for (var k in R) o[k] = o[k] ? qrAdd(o[k], R[k], s0) : (s0 < 0 ? qrNeg(R[k]) : R[k]); return o; };
+    var mul = function (P, R) { var o = {}; for (var a in P) for (var b in R) { var k = +a + +b, v = qrMul(P[a], R[b]); o[k] = o[k] ? qrAdd(o[k], v) : v; } return o; };
+    var div = function (P, R) { var ks = Object.keys(R).filter(function (k) { return !qrZero(R[k]); }); if (ks.length !== 1 || +ks[0] !== 0) throw 0; var iv = qrInv(R[0]); if (!iv) throw 0; return mul(P, one(iv)); };
+    function expr() { var v = term(); while (t[i] === "+" || t[i] === "-") { var s0 = t[i++] === "+" ? 1 : -1; v = add(v, term(), s0); } return v; }
+    function term() { var v = fac(); for (;;) { if (t[i] === "*") { i++; v = mul(v, fac()); } else if (t[i] === "/") { i++; var dv = fac(); while (i < t.length && /[0-9abcx(]/.test(t[i])) dv = mul(dv, fac()); v = div(v, dv); } else if (i < t.length && /[0-9abcx(]/.test(t[i])) v = mul(v, fac()); else return v; } }
+    function fac() { var v = base(); while (t[i] === "^") { i++; var m = /^\d+/.exec(t.slice(i)); if (!m) throw 0; i += m[0].length; var n = +m[0], r = one(qrNum(1)); while (n--) r = mul(r, v); v = r; } return v; }
+    function base() {
+      var c = t[i]; if (c === "-") { i++; return mul(one(qrNum(-1)), fac()); }
+      if (c === "(") { i++; var v = expr(); if (t[i++] !== ")") throw 0; return v; }
+      var m = /^\d+/.exec(t.slice(i)); if (m) { i += m[0].length; return one(qrNum(+m[0])); }
+      if (c === "x") { i++; var o = {}; o[1] = qrNum(1); return o; }
+      var at = QV3.indexOf(c); if (at >= 0) { i++; var e = Q0.slice(); e[at] = 1; return one(qr(qpOne(1, e))); }
+      throw 0;
+    }
+    try { var v = expr(); if (i !== t.length) return null; Object.keys(v).forEach(function (k) { if (qrZero(v[k])) delete v[k]; }); return v; } catch (e) { return null; }
+  }
+  function qxOp(op, txt) {   // the = pop-up: the same thing done to both sides
+    var P = qxParse(txt); if (!P || !Object.keys(P).length) { note("Type an amount like 4a, b^2 or (b/2a)^2."); return; }
+    var Q = qxSt(), ks = Object.keys(P).sort(function (u, v) { return v - u; }), terms = ks.map(function (k) { return { co: P[k], p: +k }; }), w = qxSay(terms);
+    if (op === "add" || op === "sub") { var f = op === "sub" ? terms.map(qxNegT) : terms; qxSet(Q.L.concat(qxCp(f)), Q.R.concat(qxCp(f)), (op === "add" ? "Add " : "Subtract ") + w + (op === "add" ? " to" : " from") + " both sides."); return; }
+    if (ks.length !== 1 || +ks[0] !== 0) { note("Multiply or divide both sides by an amount without x, like 4a."); return; }
+    var f0 = op === "mul" ? P[0] : qrInv(P[0]); if (!f0) { note("Divide by one term at a time, like 2a."); return; }
+    var N = qxScale(f0, op === "mul" ? "multiplied" : "divided"); if (!N) return;
+    qxSet(N.L, N.R, (op === "mul" ? "Multiply both sides by " : "Divide both sides by ") + w + ".");
+  }
+  function qxRoot(S) {   // the exponent of the square dragged across the =: ± the square root of the other side
+    var Q = qxSt(), O = S === "L" ? "R" : "L", A = Q[S], B = Q[O];
+    if (A.length !== 1 || !A[0].sq) { note("Get the square alone on its side first."); return; }
+    if (B.some(function (t) { return t.sq || t.rad || t.p; })) { note("Get every term with x onto the side of the square first."); return; }
+    var sum = B.reduce(function (s, t) { return qrAdd(s, t.co); }, qrNum(0)), N = {}; N[S] = qxCp(A[0].sq); N[O] = qrZero(sum) ? [] : [{ co: qrNum(1), rad: sum, pm: true }];
+    qxSet(N.L, N.R, "Take the square root of both sides. A square root has two answers: ±." + (B.length > 1 ? " Everything on the other side goes under the root: " + qxSay([{ co: sum, p: 0 }]) + "." : ""));
+  }
+  function qxRadSimp(S, i) {   // click the root: √(stuff/4a²) is √(stuff)/2a (a > 0)
+    var Q = qxSt(), t = Q[S][i]; if (!t || !t.rad) return; var r = t.rad, d = qr(qpOne(r.k, r.e)), sd = qrSqrt(d);
+    if (!sd || qrOne(d)) { var sn = qrSqrt(r); if (sn) { var N0 = { L: qxCp(Q.L), R: qxCp(Q.R) }; N0[S][i] = { co: qrMul(t.co, sn), p: 0, pm: t.pm }; if (!t.pm) delete N0[S][i].pm; qxSet(N0.L, N0.R, "√(" + qpH(r.n, true) + ") = " + qxSay([{ co: sn, p: 0 }]) + "."); return; } note("That square root does not simplify."); return; }
+    var N = { L: qxCp(Q.L), R: qxCp(Q.R) }, u = N[S][i]; u.co = qrMul(u.co, qrInv(sd)); u.rad = { n: r.n, k: 1, e: Q0.slice() };
+    qxSet(N.L, N.R, "The square root of the denominator: √(" + qmH(r.k, r.e, true) + ") = " + qmH(sd.n[qpKeys(sd.n)[0]], qmE(qpKeys(sd.n)[0]), true) + " (a > 0).");
+  }
+  function qxPstOf(ts) {   // a perfect square trinomial: { A, B, sgn } (A with x, B a number), or null
+    if (ts.length !== 3 || ts.some(function (t) { return t.sq || t.rad; })) return null;
+    var t2 = ts.filter(function (t) { return t.p === 2; })[0], t1 = ts.filter(function (t) { return t.p === 1; })[0], t0 = ts.filter(function (t) { return t.p === 0; })[0]; if (!t2 || !t1 || !t0) return null;
+    var A = qrSqrt(t2.co), B = qrSqrt(t0.co); if (!A || !B) return null; var two = qrMul(qrNum(2), qrMul(A, B));
+    if (qrEq(t1.co, two)) return { A: A, B: B, sgn: 1 }; if (qrEq(t1.co, qrNeg(two))) return { A: A, B: B, sgn: -1 }; return null;
+  }
+  var QXB = null;
+  function qxHide() { QXB = null; var b = $("qxBox"); if (b) b.remove(); }
+  function qxBox(S) {   // the squared term dragged up: the formula box; drag A and B into it
+    var Q = qxSt(), f = qxPstOf(Q[S]);
+    if (!f) { var t2 = Q[S].filter(function (t) { return t.p === 2; })[0]; note(qxSay(Q[S]) + " is not a perfect square trinomial (A² " + "+ 2AB + B²)." + (t2 && qrSqrt(t2.co) ? " Complete the square: get the x² and x terms alone on one side, then add B² to both sides, where 2AB is the x term." : "")); return; }
+    qxHide(); var A = { co: f.A, p: 1 }, B = { co: f.B, p: 0 }, ch = [A, B].concat(Q[S].map(qxCp)), seen = {};
+    ch = ch.filter(function (t) { var k = qxSay([t]); if (seen[k]) return false; seen[k] = 1; return true; }).sort(function () { return rnd(3) - 1; });
+    QXB = { S: S, f: f, A: null, B: null, ch: ch };
+    var el = document.createElement("div"); el.id = "qxBox"; el.className = "qxBox"; (document.querySelector(".app") || document.body).appendChild(el); qxBoxDraw();
+  }
+  function qxBoxDraw() {
+    var el = $("qxBox"); if (!el || !QXB) return; var Q = qxSt(), f = QXB.f, sg = f.sgn < 0 ? " − " : " + ", slot = function (k) { return "<span class=\"fmSlot qxSlot\" data-drop=\"qs:" + k + "\">" + (QXB[k] ? qxTermH(QXB[k]) : "&nbsp;") + "</span>"; };
+    el.innerHTML = "<div class=\"qxBoxL\">" + qxSideH(Q[QXB.S]) + " &nbsp;=&nbsp; <i>A</i><sup>2</sup>" + sg + "2<i>A</i><i>B</i> + <i>B</i><sup>2</sup></div>" +
+      "<div class=\"qxBoxL\">= (" + slot("A") + sg + slot("B") + ")<sup>2</sup> &nbsp; <span class=\"h\">(<i>A</i>" + sg + "<i>B</i>)<sup>2</sup></span></div>" +
+      "<div class=\"qxBoxT\">Drag <i>A</i> and <i>B</i> into the blanks:</div><div class=\"qxChips\">" + QXB.ch.map(function (t, k) { return "<span class=\"fmChip qxChip\" data-k=\"" + k + "\">" + qxTermH(t) + "</span>"; }).join("") + "</div>";
+    var r = $("exRow").getBoundingClientRect(); el.style.left = Math.max(8, r.left + r.width / 2 - el.offsetWidth / 2) + "px"; el.style.top = Math.max(8, r.top - el.offsetHeight - 24) + "px";
+    [].forEach.call(el.querySelectorAll(".qxChip"), function (c) { c.addEventListener("pointerdown", function (e) { drag(e, c, null, function (t2) { var k = (t2.dataset.drop || "").slice(3), u = QXB.ch[+c.dataset.k], want = k === "A" ? { co: QXB.f.A, p: 1 } : { co: QXB.f.B, p: 0 };
+      if (u.p === want.p && qrEq(u.co, want.co)) { QXB[k] = u; if (QXB.A && QXB.B) qxBoxDone(); else qxBoxDraw(); }
+      else note(k === "A" ? "A² is the x² term, so A is its square root: " + qxSay([{ co: QXB.f.A, p: 1 }]) + " squared is " + qxSay([{ co: qrMul(QXB.f.A, QXB.f.A), p: 2 }]) + "." : "B² is the number term, so B is its square root."); }, "qs:"); }); });
+  }
+  function qxBoxDone() {
+    var Q = qxSt(), f = QXB.f, S = QXB.S, N = { L: qxCp(Q.L), R: qxCp(Q.R) }, B = { co: f.sgn < 0 ? qrNeg(f.B) : f.B, p: 0 }, sqT = { sq: [{ co: f.A, p: 1 }, B] }, was = qxSay(Q[S]);
+    N[S] = [sqT]; qxBoxDraw(); setTimeout(function () { qxSet(N.L, N.R, "A perfect square trinomial: A² " + (f.sgn < 0 ? "−" : "+") + " 2AB + B² = (A " + (f.sgn < 0 ? "−" : "+") + " B)², with A = " + qxSay([{ co: f.A, p: 1 }]) + " and B = " + qxSay([{ co: f.B, p: 0 }]) + ". " + was + " = " + qxSay([sqT]) + "."); }, 700);
+  }
+  var QX_ENV = [{ a: 2, b: 7, c: 3 }, { a: 3, b: -8, c: 2 }, { a: 1, b: 5, c: -6 }, { a: 5, b: 1, c: -2 }];
+  function qxVals(ts, v) {   // the values of a side without x (two when it has ±)
+    var base = 0, rad = 0; ts.forEach(function (t) { if (t.rad) rad += qrVal(t.co, v) * Math.sqrt(qrVal(t.rad, v)); else base += qrVal(t.co, v); }); return [base + rad, base - rad].sort(function (p, q) { return p - q; });
+  }
+  function qxXSide(Q) { var isX = function (ts) { return ts.length === 1 && !ts[0].sq && !ts[0].rad && ts[0].p === 1 && qrOne(ts[0].co); }, noX = function (ts) { return ts.every(function (t) { return !t.sq && (t.rad || !t.p); }); }; return isX(Q.L) && noX(Q.R) ? "L" : isX(Q.R) && noX(Q.L) ? "R" : null; }
+  function qxCheckDone() {
+    var Q = qxSt(), S = qxXSide(Q); if (!S || Q.done) return; var O = S === "L" ? "R" : "L";
+    var ok = QX_ENV.every(function (v) { var D = Math.sqrt(v.b * v.b - 4 * v.a * v.c), w = [(-v.b - D) / (2 * v.a), (-v.b + D) / (2 * v.a)], g = qxVals(Q[O], v); return Math.abs(g[0] - w[0]) < 1e-6 && Math.abs(g[1] - w[1]) < 1e-6; });
+    if (!ok) return; Q.done = true; Q.fin = O; EXP.qf.k = QFS.length - 1; qfEnd();
+  }
+  function qxHint() {   // the next move, in words (Demo next step)
+    var Q = qxSt(), S = ["L", "R"].filter(function (s) { return Q[s].some(function (t) { return t.sq || (!t.rad && t.p); }); })[0] || "L", O = S === "L" ? "R" : "L", A = Q[S];
+    if (A.length === 1 && A[0].sq) return "Drag the 2 of the square across the = to take the square root of both sides.";
+    if (Q[O].some(function (t) { return t.rad && (t.rad.k > 1 || t.rad.e.some(Boolean)); })) return "Click the square root to simplify it.";
+    var t2 = A.filter(function (t) { return t.p === 2; })[0], t1 = A.filter(function (t) { return t.p === 1; })[0], c0 = A.filter(function (t) { return !t.p && !t.rad; });
+    if (!t2) { if (c0.length) return "Move " + qxSay([c0[0]]) + " across the =."; var x1 = A.filter(function (t) { return t.p === 1; })[0]; if (x1 && !qrOne(x1.co)) return "Drag " + qxCoH(x1.co, 0, true) + " across the = to divide both sides by it."; return "Combine the terms over a common denominator."; }
+    if (qxPstOf(A)) return "Drag the x² term up: the left side is a perfect square trinomial.";
+    if (!qrSqrt(t2.co)) return "Make the x² term a perfect square: multiply both sides by 4a, or divide both sides by a (drag the a across the =).";
+    if (c0.length) return "Move " + qxSay([c0[0]]) + " across the =, so x² and x are alone.";
+    if (t1) { var B = qrMul(t1.co, qrInv(qrMul(qrNum(2), qrSqrt(t2.co)))); return "Complete the square: click the = and add B² = " + qxSay([{ co: qrMul(B, B), p: 0 }]) + " to both sides."; }
+    return "Keep going.";
+  }
+  function qxRender(R) {
+    var Q = qxSt(), live = !locked, eqE;
+    var side = function (S) {
+      var ts = Q[S]; if (!ts.length) return "<span class=\"exT\" data-s=\"" + S + "\" data-i=\"-1\" data-drop=\"qx:" + S + ":-1\">0</span>";
+      if (Q.done && Q.fin === S) return "<span class=\"exT\">" + qxFinalH(ts) + "</span>";
+      return ts.map(function (t, i) {
+        var op = t.pm ? "" : i ? "<span class=\"exOp" + (live && qxLike(ts[i - 1], t) ? " exOpc\" title=\"Click to combine like terms" : "") + "\" data-qop=\"" + S + i + "\">" + (qxNeg(t) ? "−" : "+") + "</span>" : qxNeg(t) && !(live && t.p && !t.sq) ? "<span class=\"exOp\">−</span>" : "";
+        var body = t.pm ? "<span class=\"exPm\">±</span>" + qxTermH(t) : live && t.p && !t.sq && !qrOne(t.co) && !(i && qrOne(qrAbs(t.co))) ? qxTermH(t, false, function (c) { return "<span class=\"exCo exCoA qxCo\" title=\"Drag me across the = to divide both sides by it\">" + (i === 0 && qxNeg(t) ? "−" : "") + c + "</span>"; }) : (i === 0 && live && t.p && qxNeg(t) && qrOne(qrAbs(t.co)) ? "<span class=\"exCo exCoA qxCo\" title=\"Drag me across the = to divide both sides by −1\">−</span>" : "") + qxTermH(t);
+        return op + "<span class=\"exT" + (live ? " grab" : "") + "\" data-s=\"" + S + "\" data-i=\"" + i + "\" data-drop=\"qx:" + S + ":" + i + "\">" + body + "</span>";
+      }).join("");
+    };
+    R.innerHTML = side("L") + "<span class=\"exEq" + (live ? " grab" : "") + "\" data-drop=\"eq=\" title=\"Click to do the same to both sides\">=</span>" + side("R");
+    if (!live) return; eqE = R.querySelector(".exEq");
+    eqE.addEventListener("click", function () { if (EXP.ask) return; opPop(eqE, function (op, r) { qfAmt(r, op, function (v) { qxOp(op, v); }); }); });
+    [].forEach.call(R.querySelectorAll(".exOpc"), function (el) { el.addEventListener("click", function () { var S = el.dataset.qop[0], k = +el.dataset.qop.slice(1); qxComb(S, k - 1, k); }); });
+    [].forEach.call(R.querySelectorAll(".exT[data-i]"), function (el) {
+      var S = el.dataset.s, i = +el.dataset.i; if (i < 0) return; var t = Q[S][i]; el._eqEl = eqE;
+      var co = el.querySelector(".qxCo"); if (co) { divCross(co, eqE); co.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; drag(e, co, null, function (t2) { var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("qx:") === 0 && dd.split(":")[1] !== S)) qxDiv(S, i); }, ["qx:", "eq="]); }); }
+      var ex = el.querySelector(".qxExp"); if (ex) { ex.classList.add("exExp", "grab"); ex._eqEl = eqE; ex._cross = function (on) { ex.textContent = on ? "±√" : "2"; }; ex.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; drag(e, ex, null, function (t2) { var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("qx:") === 0 && dd.split(":")[1] !== S)) qxRoot(S); }, ["qx:", "eq="]); }); }
+      var rd = el.querySelector(".qxRad"); if (rd) { rd.classList.add("grab"); rd.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); rd.addEventListener("click", function () { qxRadSimp(S, i); }); }
+      el.addEventListener("pointerdown", function (e) { if (EXP.ask || (e.target.closest && e.target.closest(".qxCo, .qxExp, .qxRad"))) return;
+        drag(e, el, null, function (t2) { var dd = (t2.dataset.drop || "").split(":"); if (t2.dataset.drop === "eq=") qxMove(S, i, S === "L" ? "R" : "L", -1); else if (dd[0] === "qx") { if (dd[1] !== S) qxMove(S, i, dd[1], +dd[2]); else if (+dd[2] !== i && +dd[2] >= 0) qxComb(S, i, +dd[2]); } }, ["qx:", "eq="],
+          function (dx, dy) { if (t && t.p === 2 && dy < -Math.abs(dx)) qxBox(S); }); });
+    });
+  }
   function qfRender(R) {
     var st = QFS[EXP.qf.k], live = (mode === "sequence" || mode === "calculate" || mode === "demo") && !locked;
     R.innerHTML = "<span class=\"qdS\">" + st.L + "</span><span class=\"exEq qfEq" + (live && st.go && st.go.pop ? " grab" : "") + "\" data-drop=\"eq=\">=</span><span class=\"qdS\">" + st.R + "</span>";
@@ -2913,7 +3150,7 @@
     $("exBox").classList.toggle("solved", !!locked && !SIM);
     sfOn(); quBtnUpd(); zpPaint(); exDnUpd();
     if (EXP.c3) { cmpRender($("exRow")); return; }
-    if (EXP.qf) { qfRender($("exRow")); return; }
+    if (EXP.qf) { if (qxOn()) qxRender($("exRow")); else qfRender($("exRow")); return; }   // (Sequence: the free derivation)
     if (EXP.qu) { quRender($("exRow")); return; }
     var z = EXP.zp; eqRenderRow($("exRow"), hot, z ? z.act : -1, !!(z && z.done[z.act]));
   }
@@ -3343,7 +3580,7 @@
   function eqUndo() {
     nlHide();
     distHide();
-    hideKind(); var h = JSON.parse(hist.pop()); EXP.L = h.L; EXP.R = h.R; EXP.rel = h.rel || "="; EXP.zp = h.z || null; EXP.c3 = h.c3 || null; if (EXP.cmp) EXP.zpq = !!EXP.zp; if (EXP.qf && h.qk != null) EXP.qf.k = h.qk; if ("qu" in h) EXP.qu = h.qu || null; if (EXP.grq) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R)); else if (EXP.sq || EXP.av) EXP.zpq = !!EXP.zp; else if (!EXP.cmp) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R) || zpOf(EXP.R, EXP.L)); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo();   // (zpq: any other problem's split mode follows the screen; it used to stay on after undoing a ± split)
+    hideKind(); var h = JSON.parse(hist.pop()); if (h.qx) { var Qx = qxSt(); Qx.L = h.qx.L; Qx.R = h.qx.R; Qx.done = false; Qx.fin = null; qxHide(); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo(); return; } EXP.L = h.L; EXP.R = h.R; EXP.rel = h.rel || "="; EXP.zp = h.z || null; EXP.c3 = h.c3 || null; if (EXP.cmp) EXP.zpq = !!EXP.zp; if (EXP.qf && h.qk != null) EXP.qf.k = h.qk; if ("qu" in h) EXP.qu = h.qu || null; if (EXP.grq) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R)); else if (EXP.sq || EXP.av) EXP.zpq = !!EXP.zp; else if (!EXP.cmp) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R) || zpOf(EXP.R, EXP.L)); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo();   // (zpq: any other problem's split mode follows the screen; it used to stay on after undoing a ± split)
   }
   function eqCheckSolo() {
     if (EXP.cmp) {   // a compound inequality: -2 < x ≤ 3, x < -1 or x > 4, no solution, all real numbers
@@ -3430,7 +3667,7 @@
   }
   function eqNextStep() {
     for (var cq = 0; cq < 2; cq++) { var cS = cq ? "R" : "L", cI = EXP[cS].findIndex(function (t) { return t.ce; }); if (cI >= 0) { var cst = ceNext(EXP[cS][cI]); if (cst) return (function (S2, I2) { return { tap: '.exT[data-s="' + S2 + '"][data-i="' + I2 + '"] .ceF', cap: cst.cap, run: function () { ceClick(S2, I2); } }; })(cS, cI); } }   // (a(0 − 20)²: the order of operations first)
-    if (EXP.qf) return qfDemoStep();
+    if (EXP.qf) return qxOn() ? { cap: qxHint() } : qfDemoStep();
     if (EXP.qu) return quDemoStep();
     var sides = ["L", "R"], q, i, j, S;
     var sg0 = !EXP.zp ? sqgOf(EXP.L, EXP.R) : null;
