@@ -715,7 +715,7 @@
     }
     return null;
   }
-  function exLike(a, b) { return a.k !== "g" && b.k !== "g" && exKey(a) === exKey(b); }
+  function exLike(a, b) { return a.k !== "g" && b.k !== "g" && !a.pm && !b.pm && exKey(a) === exKey(b); }   // (a ± term is never combined: 5 + (±3) stays 5 ± 3, 2026-12-12)
   function exSum(a, b) {
     if (a.k === "x" && (hasS(a) || hasS(b)) && !(EXP && !EXP.eq && sSig(a.s) === sSig(b.s))) {   // ax + cx = (a + c)x (2x/a + 3x/a is just 5x/a)
       var P = pNorm(effP(a).concat(effP(b))), c0 = { k: "x", v: a.v || "x" };
@@ -845,7 +845,7 @@
     return t.k === "x" ? (a.n === 1 && a.d === 1 ? "" : a.d === 1 ? "<span class=\"exK\" title=\"Drag me onto another term to factor out a number they share\">" + a.n + "</span>" : exFr(a)) + exVarHtml(t.v || "x") : exFr(a);
   }
   function exHtml(its) {
-    return its.map(function (t, i) { var ng = tNeg(t); return (i ? "<span class=\"exOp\">" + (ng ? "−" : "+") + "</span>" : ng ? "<span class=\"exOp\">−</span>" : "") + exTerm(t); }).join("");
+    return its.map(function (t, i) { var ng = tNeg(t); return (i && t.pm && t.k !== "g" ? "" : i ? "<span class=\"exOp\">" + (ng ? "−" : "+") + "</span>" : ng ? "<span class=\"exOp\">−</span>" : "") + exTerm(t); }).join("");   // (5 ± 3: the ± is the sign, 2026-12-12)
   }
   function exSay(its) {   // plain text, for the log and the prompts
     if (its.length === 1 && its[0].k !== "g" && its[0].n.n === 0) return "0";
@@ -2362,7 +2362,7 @@
     [].forEach.call(R.querySelectorAll(".exCoA"), function (co) {   // the number in front of a term can still be dragged across the = to divide every term on both sides
       var el = co.closest(".exT"), S = el.dataset.s, i = +el.dataset.i;
       co.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; var t = EXP[S][i]; if (!t) return; divCross(co, R.querySelector(".exEq")); co._hotAll = function (on) { [].forEach.call(R.querySelectorAll(".exT, .exEq, .exOp"), function (x) { x.classList.toggle("drop", on); }); };
-        zdr(-1, e, co, null, function (t2) { var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("et:") === 0 && dd.split(":")[1] !== S)) { if (GRP && !GRP.done) grHide(); if (FM) fmHide(); eqDivAll(S, i, mk(Math.abs(t.n.n))); } }, ["et:", "eq="]); });
+        zdr(-1, e, co, null, function (t2) { var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("et:") === 0 && dd.split(":")[1] !== S)) { if (GRP && !GRP.done) grHide(); if (FM) fmHide(); eqDivAll(S, i, co.dataset.neg ? mk(t.n.n) : mk(Math.abs(t.n.n))); } }, ["et:", "eq="]); });
     });   // like terms can always be combined (a click on the + or − between them, or one dropped on the other)
     [].forEach.call(R.querySelectorAll(".exT[data-s=\"L\"]"), function (el) {
       var i = +el.dataset.i;
@@ -2888,8 +2888,9 @@
     if (locked && EXP.lit && its.length > 1) { var gr = litGroup(its); if (gr) return "<span class=\"exT\" data-s=\"" + S + "\" data-i=\"0\"><span class=\"fr\"><span>" + exHtml(gr.nums) + "</span><span>" + litHtml(gr.den) + "</span></span></span>"; }
     return its.map(function (t, i) {
       var ng = tNeg(t);
-      var op = i ? "<span class=\"exOp" + (live && exLike(its[i - 1], t) && !its[i - 1].lc && !t.lc ? " exOpc\" title=\"Click to combine like terms" : "") + "\" data-op=\"" + S + i + "\">" + (ng ? "−" : "+") + "</span>" : ng && !(dv && dv.S === S) ? "<span class=\"exOp\">−</span>" : "";   // the minus sign of the term being divided by belongs to its handle, so the whole −1 lights up and moves
-      var body = live && !(dv && dv.S === S) && dvHandle(t) ? "<span class=\"exCo exCoA\" title=\"Drag me across the = to divide both sides\">" + Math.abs(t.n.n) + "</span>" + exVarHtml(t.v || "x") : dv && dv.S === S && !t.u ? (function () { var a = mk(Math.abs(t.n.n), t.n.d); return "<span class=\"exCo\" title=\"Drag me to the other side to divide\">" + (ng && !i ? "−" : "") + (hasS(t) ? litHtml(t, true) : a.n === 1 && a.d === 1 && ng && !i ? "" : exFr(a)) + "</span>" + exVarHtml(t.v || "x"); })() : exTerm(t);
+      var nh = live && !(dv && dv.S === S) && negHandle(t, i);
+      var op = nh ? "" : i && t.pm && t.k !== "g" ? "" : i ? "<span class=\"exOp" + (live && exLike(its[i - 1], t) && !its[i - 1].lc && !t.lc ? " exOpc\" title=\"Click to combine like terms" : "") + "\" data-op=\"" + S + i + "\">" + (ng ? "−" : "+") + "</span>" : ng && !(dv && dv.S === S) ? "<span class=\"exOp\">−</span>" : "";   // the minus sign of the term being divided by belongs to its handle, so the whole −1 lights up and moves
+      var body = nh ? "<span class=\"exCo exCoA\" data-neg=\"1\" title=\"Drag me across the = to divide both sides by " + (t.n.n === -1 ? "−1" : "−" + Math.abs(t.n.n)) + "\">−" + (t.n.n === -1 ? "" : Math.abs(t.n.n)) + "</span>" + exVarHtml(t.v || "x") : live && !(dv && dv.S === S) && dvHandle(t) ? "<span class=\"exCo exCoA\" title=\"Drag me across the = to divide both sides\">" + Math.abs(t.n.n) + "</span>" + exVarHtml(t.v || "x") : dv && dv.S === S && !t.u ? (function () { var a = mk(Math.abs(t.n.n), t.n.d); return "<span class=\"exCo\" title=\"Drag me to the other side to divide\">" + (ng && !i ? "−" : "") + (hasS(t) ? litHtml(t, true) : a.n === 1 && a.d === 1 && ng && !i ? "" : exFr(a)) + "</span>" + exVarHtml(t.v || "x"); })() : exTerm(t);
       return op + "<span class=\"exT" + (live ? " grab" : "") + (t.k === "g" && !t.abs && live && !EXP.zpq ? " pend" : "") + (hot && hot.indexOf(S + i) >= 0 ? " hot" : "") + "\" data-s=\"" + S + "\" data-i=\"" + i + "\" data-drop=\"et:" + S + ":" + i + "\">" + body + "</span>";
     }).join("");
   }
@@ -2973,7 +2974,7 @@
       if (kEl) kEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; zdr(idx, e, kEl, null, function (t2) { var p = t2.dataset.drop.split(":"); if (p[0] === "et") eqFactor(S, i, p[1], +p[2]); else eqFactor(S, i, eqOther(S), -1); }, ["et:", "eq="]); });
       var co = el.querySelector(".exCo");
       if (co) co.addEventListener("pointerdown", function (e) { if (EXP.ask) return; divCross(co, R.querySelector(".exEq")); co._hotAll = function (on) { [].forEach.call(R.querySelectorAll(".exT, .exEq, .exOp"), function (x) { x.classList.toggle("drop", on); }); };
-        var all = co.classList.contains("exCoA"); zdr(idx, e, co, null, function (t2, ev) { var dg = t2.dataset.drop || ""; if (dg.indexOf("gb:") === 0) { if (S === "L") grPlace(+dg.slice(3), i); return; } if (grDown(S, i, ev)) return; if (!all) { eqDivide(); return; } var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("et:") === 0 && dd.split(":")[1] !== S)) eqDivAll(S, i, mk(Math.abs(t.n.n))); }, ["et:", "eq=", "gb:"], function () { if (S === "L" && EXP.grq && !GRP && !FM && grAvail()) grShow(); }, function (t2, ev) { if (!t2) grDown(S, i, ev); if (GRP && !GRP.done && !GRP.cells.some(Boolean) && !(t2 && (t2.dataset.drop || "").indexOf("gb:") === 0)) grHide(); }); });   // (factoring: the number in front carries its term into the box too)   // dividing acts on every term of both sides, so they all light up
+        var all = co.classList.contains("exCoA"); zdr(idx, e, co, null, function (t2, ev) { var dg = t2.dataset.drop || ""; if (dg.indexOf("gb:") === 0) { if (S === "L") grPlace(+dg.slice(3), i); return; } if (grDown(S, i, ev)) return; if (!all) { eqDivide(); return; } var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("et:") === 0 && dd.split(":")[1] !== S)) eqDivAll(S, i, co.dataset.neg ? mk(t.n.n) : mk(Math.abs(t.n.n))); }, ["et:", "eq=", "gb:"], function () { if (S === "L" && EXP.grq && !GRP && !FM && grAvail()) grShow(); }, function (t2, ev) { if (!t2) grDown(S, i, ev); if (GRP && !GRP.done && !GRP.cells.some(Boolean) && !(t2 && (t2.dataset.drop || "").indexOf("gb:") === 0)) grHide(); }); });   // (factoring: the number in front carries its term into the box too)   // dividing acts on every term of both sides, so they all light up
     });
   }
   function eqBuild(S, i, S2, j) {
@@ -2989,7 +2990,9 @@
       var f = JSON.parse(JSON.stringify(t)); f.n = neg(t.n); var ab2 = JSON.parse(JSON.stringify(t)); ab2.n = mk(Math.abs(t.n.n), t.n.d);
       msg = (t.n.n > 0 ? "Subtract " : "Add ") + exSay([ab2]) + (t.n.n > 0 ? " from" : " to") + " both sides.";
       N[S].splice(i, 1);
+      var pmAt = N[S2].map(function (x) { return !!x.pm; }).indexOf(true);   // (a number joining a ± term goes in front of it: p = 5 ± 3, 2026-12-12)
       if (tg && exLike(f, tg)) { want = exSum(tg, f); label = exSay([tg, f]); msg += " " + label + " = " + exSay([want]); N[S2].splice(j, 1, want); }
+      else if (pmAt >= 0 && !f.pm && f.k === "c" && (!tg || tg.pm)) N[S2].splice(pmAt, 0, f);
       else if (tg) N[S2].splice(j + 1, 0, f); else N[S2].push(f);
     }
     N.L = eqNorm(N.L); N.R = eqNorm(N.R);
@@ -3011,6 +3014,7 @@
     if (b.want && mode === "calculate") { b.anim = anim; eqAsk({ kind: "term", b: b }, b.label + " ="); return; }
     eqGo(b.N, b.msg, anim);
   }
+  function negHandle(t, i) { return i === 0 && t.k === "x" && t.n.n < 0 && t.n.d === 1 && !t.u && !t.ce && !hasS(t) && !t.co && !t.ov && !t.lc && !t.w && !t.pm && (deOn() || !EXP.lit); }   // the first term's negative coefficient (−3x, or just − in −x²) is one handle with its sign: dragged across the =, every term is divided by it (−1 for −x²), 2026-12-12
   function dvHandle(t) { return t.k === "x" && !t.u && !t.ce && !hasS(t) && !t.co && !t.ov && !t.lc && !t.w && !t.pm && t.n.d === 1 && Math.abs(t.n.n) > 1 && (deOn() || !EXP.lit); }   // a whole-number coefficient that can be dragged across the =
   // The Multiplication (Division) Property of Equality: divide every term on both sides by a. Whole numbers become fractions the student simplifies by clicking them
   // (ca + b = p - q becomes a + b/c = p/c - q/c). The same as clicking the = and choosing ÷. S, i: the term whose coefficient was dragged (its coefficient becomes 1), or -1.
