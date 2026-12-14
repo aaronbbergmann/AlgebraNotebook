@@ -1568,8 +1568,8 @@
   // the bank question the student is on, and the method it asks for (method: "factoring" in its bank file: "Solve for x by factoring", no Quadratic Formula)
   function curQid() { var it = rev && BUILT[rev] && BUILT[rev].items && BUILT[rev].items[revI]; if (it && it.qid) return it.qid; if (QID) return QID; for (var id in QPLACE) if (QPLACE[id].some(function (p) { return p[0] === act && +p[1] === +lesson && !p[2] === !subx; })) return id; return null; }
   function qMethod() { var id = svL() ? curQid() : null; return id && AN_BANK[id] && AN_BANK[id].method || ""; }
-  var Q_METHOD = { factoring: "by factoring", formula: "using a formula" };   // (method: "formula": "Solve for x using a formula", the special-product formulas, e.g. 3.1F Special Products)
-  function qNoQF() { if (EXP && /^[fsc]$/.test(EXP.psm || "") && BUILT[act] && BUILT[act].solver && !svL()) return true; var id = svL() ? curQid() : null, q = id && AN_BANK[id]; return !!q && (q.method === "factoring" || q.method === "formula" || !!q.noQF); }   // (noQF: true in a bank file hides the Quadratic Formula button without retitling)
+  var Q_METHOD = { factoring: "by factoring", formula: "using a formula", square: "by completing the square" };   // (method: "square": "Solve for x by completing the square", no Quadratic Formula button, 3.3A)   // (method: "formula": "Solve for x using a formula", the special-product formulas, e.g. 3.1F Special Products)
+  function qNoQF() { if (EXP && /^[fsc]$/.test(EXP.psm || "") && BUILT[act] && BUILT[act].solver && !svL()) return true; var id = svL() ? curQid() : null, q = id && AN_BANK[id]; return !!q && (q.method === "factoring" || q.method === "formula" || q.method === "square" || !!q.noQF); }   // (noQF: true in a bank file hides the Quadratic Formula button without retitling)
   // Play Solve (not an exercise): a quadratic equation to solve (no instructions, or factor, or the quadratic formula) is solved by factoring when its
   // answers are rational (b² − 4ac a perfect square, fractions cleared first), and with the quadratic formula when they are not: "f" or "q" ("" otherwise)
   function psMeth(E) {
