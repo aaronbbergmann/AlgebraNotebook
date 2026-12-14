@@ -3992,7 +3992,7 @@
   function deCancel() { clearTimeout(DM4.t); handHide(); if (DE_WP) { DE_WP.cls.forEach(function (c) { document.body.classList.add(c); }); if (DE_WP.fr) document.querySelector(".frame").hidden = true; if (DE_WP.pg) $("pg").hidden = false; if (DE_WP.pc) $("pgCtl").hidden = false; } DE_WP = null; DE_SYS = null; EXP = null; sysCtxHide(); exHide(); $("exNote").textContent = ""; document.body.classList.remove("svEx"); }
   function dePat(id, rows) {   // a bank question's own pattern string (step 7b): a problem for the main solver, or (rows) a system's row equations
     var d = AN_BANK[id]; if (!deOn() || !d || !d.pattern) return null;
-    var t = dePattern(d.pattern), r = deParse(t, rows ? null : { main: true });
+    var t = dePattern(mode === "demo" && d.demoPattern || d.pattern), r = deParse(t, rows ? null : { main: true });   // (demoPattern: the Demo's simpler kind; letters: a random letter, not always x)
     if (rows) { if (!r.rows) return null; var parts = t.replace(/\s*;.*$/, "").split(/\s*,\s*/); r.rows.forEach(function (q, i) { if (/^\s*y\s*=/.test(parts[i] || "")) q.sol = "y"; else if (/^\s*x\s*=/.test(parts[i] || "")) q.sol = "x"; }); return r.rows; }   // (Substitution: an equation already solved for y)
     if (!r.exp) return null; r.exp.goal = r.goal || null; return r.exp;
   }
@@ -4412,7 +4412,7 @@
       EXP = { eq: true, ask: null, vk: "x", L: L4, R: R4, rel: "=", cmp: null, c3: null, qf: null, qu: null, grUser: false, quq: false, lit: false, quad: false, av: false, sq: false, dvq: false, zpq: false, grq: false, qd: false, sf: false, zp: null, src: "", svk: lesson };
       EXP.orig = { L: cl(L4), R: cl(R4), rel: "=" }; return true;
     }
-    if (c.pat) { var pq0 = dePat(c.pat); if (pq0) { SV = "x"; EXP = pq0; EXP.svk = lesson; return true; } }   // (a bank question with its own pattern string: 3.1D Factoring Out the GCF)
+    if (c.pat) { var pq0 = dePat(c.pat); if (pq0) { SV = AN_BANK[c.pat].letters ? svRand() : "x"; EXP = pq0; EXP.svk = lesson; return true; } }   // (a bank question with its own pattern string: 3.1D Factoring Out the GCF)
     if (c.ex && deOn() && AN_BANK["play-solve"]) { var lv0 = mode === "demo" ? c.ex[0] : c.ex[rnd(c.ex.length)], ep0 = EXLAD.indexOf(lv0), pe = ep0 >= 0 ? deParse(dePattern(AN_BANK["play-solve"].expr[ep0]), { main: true }) : {}; if (pe.exp) { SV = "x"; EXP = pe.exp; EXP.goal = pe.goal || null; EXP.svk = lesson; return true; } }   // (the Drag Equation: the expression level's pattern string)
     if (c.ex) { var lv = mode === "demo" ? c.ex[0] : c.ex[rnd(c.ex.length)], it = exGen(lv); SV = "x"; EXP = { src: "", orig: cl(it), items: it, ask: null, fac: lv === 5 || lv === 6, lit: lv === 6, grp: lv === 10 || lv >= 13, rad: false, svk: lesson }; return true; }
     var f = mode === "demo" ? c.eq[0] : c.eq[rnd(c.eq.length)], st = LADDER[rung("eq", f)]; SV = svRand();
