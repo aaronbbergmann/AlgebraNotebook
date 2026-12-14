@@ -2379,9 +2379,14 @@
     var ic = its.findIndex(function (t) { return t.k === "c"; });
     if (ic >= 0) { var oc = ot.findIndex(function (t) { return t.k === "c"; }); return { mv: [tsel(S, ic), oc >= 0 ? tsel(O, oc) : "#exRow .exEq"], cap: "Move the number to the other side, away from the x terms.", run: function () { var b = eqBuild(S, ic, O, oc); eqSet(b.N, b.msg); } }; }
     var x2 = its.filter(function (t) { return /\^2$/.test(t.v || ""); })[0], x1 = its.filter(function (t) { return t.k === "x" && !/\^2$/.test(t.v || ""); })[0];
+    if (!same(x2.n, mk(1)) && x1 && fmSq({ n: x2.n, L: {} }) && !qdEven(x2.n, x1, ot)) { var a2 = x2.n, b2 = x1.n, sq2 = mul(mul(b2, b2), inv(mul(mk(4), a2))), hb = mul(b2, mk(1, 2));   // (a perfect square a, 9x^2 - 24x = 4, that does not divide evenly: keep it, add (b/2)^2/a to both sides and factor 9x^2 - 24x + 16 as a perfect square)
+      return { tap: "#exRow .exEq", cap: "Complete the square: " + sg(a2) + " is a perfect square, so keep it. (" + sg(hb) + ")² ÷ " + sg(a2) + " = " + sg(sq2) + ". Add " + sg(sq2) + " to both sides.", run: function () { eqAddAll(sq2, true); } }; }
     if (!same(x2.n, mk(1))) { var a = x2.n; return { tap: "#exRow .exEq", cap: "Divide both sides by " + sg(a) + ", the number in front of x².", run: function () { eqMul(inv(a), true, a); } }; }
     if (x1) { var h = mul(x1.n, mk(1, 2)), h2 = mul(h, h); return { tap: "#exRow .exEq", cap: "Complete the square: half of " + sg(x1.n) + " is " + sg(h) + ", and (" + sg(h) + ")² = " + sg(h2) + ". Add " + sg(h2) + " to both sides.", run: function () { eqAddAll(h2, true); } }; }
     return null;
+  }
+  function qdEven(a, x1, ot) {   // every term divides evenly by a (4x^2 + 16x = 20): dividing by a leaves whole numbers
+    var w = function (q) { var r = mul(q, inv(a)); return r.d === 1; }; return w(x1.n) && ot.every(function (t) { return t.k !== "c" || w(t.n); });
   }
   function qdGen(n) {   // 1: x^2 + 6x = 7; 2: x^2 - 4x - 12 = 0 (the number moves first); 3: a number in front of x^2, 2x^2 + 8x = 10
     for (;;) {
@@ -3123,7 +3128,7 @@
       }
       return null;
     }
-    for (var q = 0; q < 2; q++) { var t0 = EXP[sd[q]], o0 = EXP[sd[1 - q]]; if (t0.length === 1 && t0[0].k === "x" && !same(t0[0].n, mk(1)) && o0.every(function (u) { return u.k === "c" || u.k === "x"; })) return { S: sd[q], O: sd[1 - q] }; }
+    for (var q = 0; q < 2; q++) { var t0 = EXP[sd[q]], o0 = EXP[sd[1 - q]]; if (t0.length === 1 && t0[0].k === "x" && !same(t0[0].n, mk(1)) && o0.every(function (u) { return u.k === "c" || u.k === "x" || (u.k === "r" && !u.pm); })) return { S: sd[q], O: sd[1 - q] }; }
     return null;
   }
   function eqSideHtml(S, hot, live, dv) {
@@ -3534,6 +3539,8 @@
   }
   function simSq() {   // completing the square: the perfect square trinomial side is written as (x + h)^2 (the formula's result)
     for (var q = 0; q < 2; q++) { var S = q ? "R" : "L", its = EXP[S]; if (its.length < 2 || !its.some(function (t) { return t.k === "x" && /\^2$/.test(t.v || ""); })) continue;
+      var ff = fmFits(its); if (ff && ff.kind === "pst" && !same(exTot(its)["x^2"] || mk(1), mk(1))) {   // (a perfect square in front, 9x^2 - 24x + 16: written (3x - 4)^2)
+        var A1 = fmTerm(ff.A), B1 = ff.sgn < 0 ? fmTerm(ff.B, true) : fmTerm(ff.B); EXP[S] = [{ k: "g", m: mk(1), items: [A1, B1], b: [JSON.parse(JSON.stringify(A1)), JSON.parse(JSON.stringify(B1))], pw: true }]; EXP.zpq = !!zpOf(EXP.L, EXP.R); eqRender(); return true; }
       var rq = qdRoots(its, [{ k: "c", n: mk(0) }]), A = exTot(its)["x^2"]; if (!rq || rq.length !== 1 || rq[0].terms || !A || !same(A, mk(1))) continue;
       EXP[S] = [{ k: "g", m: mk(1), items: [{ k: "x", v: "x", n: mk(1) }, { k: "c", n: neg(rq[0]) }], b: [{ k: "x", v: "x", n: mk(1) }, { k: "c", n: neg(rq[0]) }], pw: true }]; EXP.zpq = !!zpOf(EXP.L, EXP.R); eqRender(); return true; }
     return false;
