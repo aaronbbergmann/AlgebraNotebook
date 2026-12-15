@@ -16710,8 +16710,14 @@ var ESPIC = {
       for (var li = 0; li < localStorage.length; li++) {
         var lk = localStorage.key(li); if (!lk || lk.indexOf("algebraProgress:A:") !== 0) continue;
         var aid = lk.slice(18); if (aid === me) continue;
+        var add = function (j) { if (!seenK[lk + "|" + j]) { seenK[lk + "|" + j] = 1; out.push({ key: lk, k: j }); } };
+        var P0 = null; try { P0 = JSON.parse(localStorage.getItem(lk) || "{}") || {}; } catch (e) { P0 = {}; }
+        if (Array.isArray(P0._ord) && P0._ord.length) {   // (the progress names its own questions, place by place: it counts even when that assignment's record is not on this device, or the teacher hid it)
+          P0._ord.forEach(function (sg, j) { var f = String(sg).split(":"); if ((qd && f[0] === qd) || (f[1] === String(A) && f[2] === String(l) && (f[3] === "1") === sx)) add(j); });
+          continue;
+        }
         var rc = asgRecOf(aid); if (!rc || !rc.items) continue;
-        asgItems(rc).forEach(function (o, j) { if (((qd && o.qid === qd) || (o.act === A && o.lesson === l && !!o.subx === sx)) && !seenK[lk + "|" + j]) { seenK[lk + "|" + j] = 1; out.push({ key: lk, k: j }); } });
+        asgItems(rc).forEach(function (o, j) { if ((qd && o.qid === qd) || (o.act === A && o.lesson === l && !!o.subx === sx)) add(j); });
       }
     } catch (e) { }
     COPYG.forEach(function (g) {   // the same exercise under another section's number (CLAUDE.md, Copies log): its subsections count too
@@ -16757,10 +16763,16 @@ var ESPIC = {
   // a mode finished in a copy of this exercise (the same question met before, in another assignment or section) opens the starting mode here, and its Progress
   // levels come along too: each finished mode's first level (and every level below it) is marked done in this copy, so the Progress window and stars agree
   var ccBusy = false;
+  function copyBest() {   // the most rounds finished in each mode in any copy of this exercise
+    var out = {}, ms = ladder();
+    try { copyCtxs().forEach(function (c) { var P; try { P = JSON.parse(localStorage.getItem(c.key) || "{}") || {}; } catch (e) { P = {}; } ms.forEach(function (m) { var v = P[c.k + ":" + m]; if (typeof v === "number" && v > (out[m] || 0)) out[m] = v; }); }); } catch (e) { }
+    return out;
+  }
   function copyCarry() {
     if (ccBusy || !ladOn() || progK !== progKey()) return false;
     var ch = false, k = LK();
     ladder().forEach(function (m) { if (!lvDone([k, m, 0, "", 1]) && copyModeFin(m)) { prog[k + ":" + m + ":p"] = 1; ch = true; } });
+    var best = copyBest(); Object.keys(best).forEach(function (m) { if (best[m] > (prog[k + ":" + m] || 0)) { prog[k + ":" + m] = best[m]; ch = true; } });   // (the rounds finished there come along too: Write's later levels, so the Progress window reads as it did the last time)
     if (!ch) return false;
     try { localStorage.setItem(progKey(), JSON.stringify(prog)); } catch (e) { }   // (quietly, like loadProg: not new work, so no "last worked on" time and no celebration)
     lvMark(); ccBusy = true; try { starsSeen[progKey()] = stars10(); updProg(); } finally { ccBusy = false; }
