@@ -884,7 +884,8 @@
   }
   function exRender(hot) { exRender0(hot); if (BX && !BX.done && EXP && !EXP.eq) bxRow(); exWork(); exDnUpd(); }
   function exRender0(hot) {
-    $("exBox").classList.toggle("solved", !!locked); if ($("exSoloRt")) $("exSoloRt").hidden = !(EXP && ((EXP.rad && !EXP.eq) || (EXP.eq && svWr() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {}))))); if ($("exSoloPm")) $("exSoloPm").hidden = $("exSoloCm").hidden = !(EXP && EXP.eq && svWr() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {})));   /* (a quadratic equation's two answers: 5 ± 4√2, or 5 + 4√2, 5 − 4√2) */   /* (a √ key: square roots to simplify, and quadratic equations in Write, whose answers may have square roots) */ var bxk = !!(BUILT[act] && BUILT[act].solver && EXP && !EXP.rad && (svL() ? !EXP.eq : JSON.stringify(EXP).indexOf('"b":') >= 0 || /x\^2/.test(JSON.stringify(EXP)))); $("exSoloP2").hidden = $("exSoloP").hidden = !(bxk && mode === "solo"); $("exSoloX2").hidden = $("exSoloX").hidden = true;   /* (Write: two keys, ( ) and ²; x and x² are typed) */ $("askX2").hidden = $("askX").hidden = !(bxk && mode === "calculate");   /* (x and x² keys) */   // (2.4A Box Method: an x² key wherever an answer is typed)   // (a square root to simplify: a √ key beside the Write box)
+    $("exBox").classList.toggle("solved", !!locked); if ($("exSoloRt")) $("exSoloRt").hidden = !(EXP && ((EXP.rad && !EXP.eq) || (EXP.eq && svWr() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {}))))); if ($("exSoloPm")) $("exSoloPm").hidden = $("exSoloCm").hidden = !(EXP && EXP.eq && svWr() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {})));   /* (a quadratic equation's two answers: 5 ± 4√2, or 5 + 4√2, 5 − 4√2) */   /* (a √ key: square roots to simplify, and quadratic equations in Write, whose answers may have square roots) */ var bxk = !!(BUILT[act] && BUILT[act].solver && EXP && !EXP.rad && (svL() ? !EXP.eq : JSON.stringify(EXP).indexOf('"b":') >= 0 || /x\^2/.test(JSON.stringify(EXP)))); var vfW = !!(EXP && EXP.eq && svWr() && vfOn()); if (vfW) { $("exSoloRt").hidden = $("exSoloPm").hidden = $("exSoloCm").hidden = true; }   // (vertex form typed: ( ) and ² keys, no √, ± or comma)
+    $("exSoloP2").hidden = $("exSoloP").hidden = !((bxk && mode === "solo") || vfW); $("exSoloX2").hidden = $("exSoloX").hidden = true;   /* (Write: two keys, ( ) and ²; x and x² are typed) */ $("askX2").hidden = $("askX").hidden = !(bxk && mode === "calculate");   /* (x and x² keys) */   // (2.4A Box Method: an x² key wherever an answer is typed)   // (a square root to simplify: a √ key beside the Write box)
     if (!EXP) return;
     if (EXP.eq) { eqRender(hot); return; }
     zpPaint();
@@ -3570,7 +3571,7 @@
       if (kEl) kEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; zdr(idx, e, kEl, null, function (t2) { var p = t2.dataset.drop.split(":"); if (p[0] === "et") eqFactor(S, i, p[1], +p[2]); else eqFactor(S, i, eqOther(S), -1); }, ["et:", "eq="]); });
       var co = el.querySelector(".exCo");
       if (co) co.addEventListener("pointerdown", function (e) { if (EXP.ask) return; divCross(co, R.querySelector(".exEq")); co._hotAll = function (on) { [].forEach.call(R.querySelectorAll(".exT, .exEq, .exOp"), function (x) { x.classList.toggle("drop", on); }); };
-        var all = co.classList.contains("exCoA"); zdr(idx, e, co, null, function (t2, ev) { var dg = t2.dataset.drop || ""; if (dg.indexOf("gb:") === 0) { if (S === "L") grPlace(+dg.slice(3), i); return; } if (dg.indexOf("cb:") === 0) { cbPlace(+dg.slice(3), S, i); return; } if (grDown(S, i, ev)) return; if (!all) { eqDivide(); return; } var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("et:") === 0 && dd.split(":")[1] !== S)) eqDivAll(S, i, co.dataset.neg ? mk(t.n.n) : mk(Math.abs(t.n.n))); }, ["et:", "eq=", "gb:", "cb:"], function () { if (S === "L" && EXP.grq && !GRP && !FM && grAvail()) grShow(); }, function (t2, ev) { if (!t2) grDown(S, i, ev); if (GRP && !GRP.done && !GRP.cells.some(Boolean) && !(t2 && (t2.dataset.drop || "").indexOf("gb:") === 0)) grHide(); }); });   // (factoring: the number in front carries its term into the box too)   // dividing acts on every term of both sides, so they all light up
+        var all = co.classList.contains("exCoA"); zdr(idx, e, co, null, function (t2, ev) { var dg = t2.dataset.drop || ""; if (dg.indexOf("gb:") === 0) { if (S === "L") grPlace(+dg.slice(3), i); return; } if (dg.indexOf("cb:") === 0) { cbPlace(+dg.slice(3), S, i); return; } if (!ctsCtx() && grDown(S, i, ev)) return; if (!all) { eqDivide(); return; } var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("et:") === 0 && dd.split(":")[1] !== S)) eqDivAll(S, i, co.dataset.neg ? mk(t.n.n) : mk(Math.abs(t.n.n))); }, ["et:", "eq=", "gb:", "cb:"], function () { if (S === "L" && EXP.grq && !GRP && !FM && grAvail()) grShow(); }, function (t2, ev) { if (!t2 && !ctsCtx()) grDown(S, i, ev); if (GRP && !GRP.done && !GRP.cells.some(Boolean) && !(t2 && (t2.dataset.drop || "").indexOf("gb:") === 0)) grHide(); }); });   // (factoring: the number in front carries its term into the box too; completing the square: a number dragged across divides, wherever it is let go)   // dividing acts on every term of both sides, so they all light up
     });
   }
   function eqBuild(S, i, S2, j) {
@@ -3636,7 +3637,7 @@
     if (locked || busy || EXP.ask) return;
     var g = EXP[S][i]; if (!g || g.k !== "g" || g.pm || zpOf(EXP.L, EXP.R)) return;
     if (g.ov && !g.b && ((!EXP.lit && !litAny(EXP.L.concat(EXP.R))) || vfOn())) {   // (x − 2)/3: the 3 crosses the = and multiplies both sides by 3
-      var f = inv(g.m), N0 = eqClone(), others = EXP.L.length + EXP.R.length > 2, gs = exSay([g]).replace(/^\u2212/, "");
+      var f = inv(g.m), N0 = eqClone(), others = EXP.L.length + EXP.R.length > 2, gs = exSay([g]).replace(/^\u2212/, "").replace(/^\(([^()+\u2212\- ]+)\)\//, "$1/");
       [N0.L, N0.R].forEach(function (its) { its.forEach(function (u) { if (u.k === "g") { u.m = mul(u.m, f); if (same(u.m, mk(1)) || same(u.m, mk(-1))) delete u.ov; } else { u.n = mul(u.n, f); delete u.u; delete u.ov; } }); });
       var at0 = N0[S][i]; if (same(at0.m, mk(1))) N0[S].splice.apply(N0[S], [i, 1].concat(at0.items));
       N0.L = eqNorm(N0.L); N0.R = eqNorm(N0.R); var fl0 = f.n < 0 && N0.rel !== "="; if (fl0) N0.rel = relRev(N0.rel);
@@ -3784,6 +3785,7 @@
       if ((t.k !== "c" && t.k !== "x") || (hasS(t) && !deOn()) || t.co || t.pm) return;
       if (t.k === "c" && t.n.d === 1 && Math.abs(fac.n) === 1 && fac.d > 1 && gcd(Math.abs(t.n.n), fac.d) === 1) return;   // (−1 ÷ 2 is just −1/2, a fraction already simplified: nothing to work out, so it is not asked)
       var w = { k: t.k, n: mul(t.n, fac) }; if (t.k === "x") w.v = t.v || "x"; if (hasS(t)) w.s = JSON.parse(JSON.stringify(t.s)); if (same(w.n, t.n)) return;   // (decision 14: letters are asked one term at a time too)
+      if (t.k === "x" && !hasS(t) && ctsCtx() && /^\u00f7/.test(sym)) { qs.push({ label: cqN(t.n) + " " + sym + " =", want: { k: "c", n: w.n }, also: w }); return; }   // (completing the square: the number in front, 4 ÷ 4 = then 16 ÷ 4 =)
       qs.push({ label: exSay([t]) + " " + sym + " =", want: w });
     });
     return qs;
@@ -3812,7 +3814,7 @@
     }); });
     if (vfOn() && !k.s) ["L", "R"].forEach(function (Sd) {   // (vertex form: the y side divided is one fraction, (y − 25)/2, as the lesson writes it; multiplied back, the fraction goes)
       var E0 = EXP[Sd], N0 = N[Sd]; if (!E0.some(vfY)) return;
-      if (k.d > 1 && k.n === 1 && E0.length > 1 && !E0.some(function (t) { return t.k === "g"; })) { N[Sd] = [{ k: "g", m: mk(1, k.d), ov: true, items: JSON.parse(JSON.stringify(E0)) }]; return; }
+      if (k.d > 1 && k.n === 1 && (E0.length > 1 || (E0.length === 1 && E0[0].k === "c" && same(E0[0].n, mk(1)))) && !E0.some(function (t) { return t.k === "g"; })) { N[Sd] = [{ k: "g", m: mk(1, k.d), ov: true, items: JSON.parse(JSON.stringify(E0)) }]; return; }
       for (var j0 = N0.length - 1; j0 >= 0; j0--) { var g0 = N0[j0]; if (g0.k === "g" && g0.ov && same(g0.m, mk(1))) N0.splice.apply(N0, [j0, 1].concat(g0.items)); }
     });
     N.L = eqNorm(N.L); N.R = eqNorm(N.R);
