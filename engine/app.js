@@ -807,7 +807,7 @@
     if (rs.m === 1) return { terms: [{ k: "c", n: add(base, c2) }], f: f };
     return { terms: (base.n ? [{ k: "c", n: base }] : []).concat([{ k: "r", n: c2, r: mk(rs.m) }]), f: f };
   }
-  function radDone(t) { return t.k === "r" && !t.f && !t.mf && t.r.d === 1 && radSq(t.r.n).s === 1 && t.r.n > 1; }   // already in simplest form
+  function radDone(t) { return t.k === "r" && !t.rs && !t.f && !t.mf && t.r.d === 1 && radSq(t.r.n).s === 1 && t.r.n > 1; }   // already in simplest form
   function radF(t) { return t.k === "r" ? t.n.n / t.n.d * Math.sqrt(t.r.n / t.r.d) : t.n.n / t.n.d; }
   function numVal(str) {   // a typed answer like 5 + 3√2, -1/2, 5 ± 3sqrt(2), 7/2: its values, or null
     var t = String(str).toLowerCase().replace(/\s+/g, "").replace(/−/g, "-").replace(/sqrt/g, "√").replace(/\+\/-|\+-/g, "±"); if (!t || /[^0-9+\-*\/().√±]/.test(t)) return null;
@@ -822,7 +822,7 @@
     var pm = t.pm ? "<span class=\"exPm\" title=\"Click \u00b1 to split it into two equations\">\u00b1</span>" : "";
     var mfH = t.mf ? "<span class=\"exMfG\">" + t.mf.map(function (q) { return exFr(q); }).join("<span class=\"exMf\" title=\"Click to multiply\"> \u00b7 </span>") + "</span>" : "";   // 3 · 10 (a product still to be worked out)
     if (t.k !== "r") return pm + (t.mf ? mfH : exFr(mk(Math.abs(t.n.n), t.n.d)));
-    var a = Math.abs(t.n.n), d = t.n.d, root = t.f ? t.f.map(function (f, k) { return "<span class=\"exRad\" data-rf=\"" + k + "\" title=\"Click to simplify this square root\"><span class=\"rsg\">\u221a</span><span class=\"rbar\">" + f + "</span></span>"; }).join("<span class=\"exRfDot\"> \u00b7 </span>") : "<span class=\"exRad\" title=\"Click to simplify the square root\"><span class=\"rsg\">\u221a</span><span class=\"rbar\">" + exFr(t.r) + "</span></span>";   // (split: √100 · √2)
+    var a = Math.abs(t.n.n), d = t.n.d, root = t.f ? t.f.map(function (f, k) { return "<span class=\"exRad\" data-rf=\"" + k + "\" title=\"Click to simplify this square root\"><span class=\"rsg\">\u221a</span><span class=\"rbar\">" + f + "</span></span>"; }).join("<span class=\"exRfDot\"> \u00b7 </span>") : "<span class=\"exRad\" title=\"" + (t.rs ? "Click to add the numbers inside the root" : "Click to simplify the square root") + "\"><span class=\"rsg\">\u221a</span><span class=\"rbar\">" + (t.rs ? "(" + t.rs.map(function (q, j) { return (j ? (q.n < 0 ? " \u2212 " : " + ") : q.n < 0 ? "\u2212" : "") + exFr(mk(Math.abs(q.n), q.d)); }).join("") + ")" : exFr(t.r)) + "</span></span>";   // (split: √100 · √2; a sum still to add: √(14 + 4))
     var top = (t.mf ? mfH + "<span class=\"exRfDot\"> \u00b7 </span>" : a === 1 ? "" : a) + root; return pm + (d > 1 && !t.mf ? "<span class=\"fr\"><span>" + top + "</span><span>" + d + "</span></span>" : top);
   }
   function exTerm(t, inner) {   // the term without its sign
@@ -1508,6 +1508,14 @@
   }
   function eqRootG(S, i) {   // the exponent of the squared binomial crossed the =
     if (locked || busy || EXP.ask) return; var s0 = sqgOf(EXP.L, EXP.R);
+    if (!s0) {   // a sum of numbers on the other side, (z + 2)² = 14 + 4: the root takes the whole sum, ±√(14 + 4), to be added inside the root (since 2026-12-15)
+      var O1 = eqOther(S), A1 = EXP[S], B1 = EXP[O1];
+      if (A1.length === 1 && A1[0].k === "g" && zpSquare(A1[0]) && B1.length > 1 && B1.every(function (t) { return t.k === "c" && !hasS(t) && !t.pm && !t.u && !t.co; })) {
+        var tot = B1.reduce(function (a, t) { return add(a, t.n); }, mk(0)), N1 = eqClone(), line1 = exSay(EXP.L) + " = " + exSay(EXP.R);
+        N1[S] = JSON.parse(JSON.stringify(A1[0].items)); N1[O1] = [{ k: "r", n: mk(1), r: tot.n > 0 ? tot : mk(1), rs: B1.map(function (t) { return t.n; }), pm: true }];
+        eqSet(N1, "The exponent crosses the = and becomes a square root of the whole other side: " + line1 + " becomes " + exSay(N1.L) + " = " + exSay(N1.R) + ". Add the numbers inside the root next."); return;
+      }
+    }
     if (!s0 || s0.S !== S) { note("Get the squared parentheses by themselves first, with just a number on the other side."); return; }
     if (s0.c.n < 0) { EXP.negSq = true; eqEnd("none"); return; }
     var N = eqClone(), line = exSay(EXP.L) + " = " + exSay(EXP.R); N[S] = JSON.parse(JSON.stringify(s0.g.items)); N[s0.O] = s0.c.n ? [{ k: "r", n: mk(1), r: s0.c, pm: true }] : [{ k: "c", n: mk(0) }];
@@ -3090,28 +3098,15 @@
   function isSq(n) { var r = Math.round(Math.sqrt(n)); return n > 1 && r * r === n; }
   function radPairOK(pr) { return isSq(pr[0]) ? pr[0] : isSq(pr[1]) ? pr[1] : 0; }   // the perfect square in the pair, or 0
   function radWheelHide() { var w = $("radWheel"); if (w) w.remove(); }
-  function radWheel(n, el, done) {   // the factor pairs of n on a wheel, turned like the AC method's (drag the list or the dial, or click the triangles; click the circle
-    // or the middle row to choose): done(square, pair) once a pair with a perfect square in it is chosen
-    radWheelHide(); var P = radPairs(n), w = document.createElement("div"), si = 0, dragged = false; w.id = "radWheel"; w.setAttribute("aria-label", "Factor pairs of " + n);
-    w.innerHTML = "<div class=\"rwT\">√" + n + " = √( ? · ? )</div><div class=\"rwB\"><div class=\"gsWin\"><div class=\"gsList\"></div><div class=\"gsMid\"></div></div>" +
-      "<div class=\"gsDial\" title=\"Drag up or down, or click the triangles; click the circle to choose\"><svg viewBox=\"0 0 18 44\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linejoin=\"round\"><path data-g=\"up\" d=\"M9 1.8 16.3 12.6H1.7Z\"/><circle data-g=\"go\" cx=\"9\" cy=\"22\" r=\"5.4\"/><path data-g=\"dn\" d=\"M1.7 31.4H16.3L9 42.2Z\"/></svg></div></div>" +
-      "<div class=\"rwM\">Find a pair with a perfect square in it.</div>";
+  function radWheel(n, el, done) {   // the factor pairs of n, all listed (since 2026-12-15: no wheel); click the pair with a perfect square: done(square, pair)
+    radWheelHide(); var P = radPairs(n), w = document.createElement("div"); w.id = "radWheel"; w.setAttribute("aria-label", "Factor pairs of " + n);
+    w.innerHTML = "<div class=\"rwT\">\u221a" + n + " = \u221a( ? \u00b7 ? )</div><div class=\"rwList\">" + P.map(function (q, k) { return "<button type=\"button\" class=\"rwP\" data-k=\"" + k + "\">" + q[0] + " \u00b7 " + q[1] + "</button>"; }).join("") + "</div>" +
+      "<div class=\"rwM\">Click the pair with a perfect square.</div>";
     document.body.appendChild(w); var r = el.getBoundingClientRect(); w.style.left = Math.max(8, Math.min(window.innerWidth - w.offsetWidth - 8, r.left + r.width / 2 - w.offsetWidth / 2)) + "px"; w.style.top = Math.max(8, r.top - w.offsetHeight - 14) + "px";
-    var win = w.querySelector(".gsWin"), dial = w.querySelector(".gsDial"), L = w.querySelector(".gsList"), m = w.querySelector(".rwM");
-    var rowH = function () { return L.firstChild ? L.firstChild.getBoundingClientRect().height || 20 : 20; };
-    var draw = function () { L.innerHTML = P.map(function (q, k) { return "<div class=\"gsRow" + (k === si ? " cur" : "") + "\"><span>" + q[0] + "</span><span>·</span><span>" + q[1] + "</span></div>"; }).join(""); L.style.transform = "translateY(" + (2 * rowH() - si * rowH()) + "px)"; };
-    var judge = function () { var pr = P[si], sq = radPairOK(pr); if (sq) { radWheelHide(); done(sq, pr); return; } m.textContent = pr[0] + " · " + pr[1] + ": " + (pr[0] === 1 ? "1 is a perfect square, but taking it out changes nothing." : "neither " + pr[0] + " nor " + pr[1] + " is a perfect square."); m.className = "rwM no"; };
-    var move = function (d) { si = Math.max(0, Math.min(P.length - 1, si + d)); m.className = "rwM"; m.textContent = " "; draw(); };
-    dial.addEventListener("click", function (e) { var g = e.target.closest("[data-g]"); if (!g || dragged) return; var k = g.getAttribute("data-g"); if (k === "go") judge(); else move(k === "up" ? -1 : 1); });
-    [win, dial].forEach(function (h) { h.addEventListener("pointerdown", function (e) {   // drag the list or the dial up or down: one row per row height
-      if (e.button > 0) return; e.preventDefault(); var y0 = e.clientY, i0 = si, rh = rowH(); dragged = false;
-      function mv(ev) { var dy = ev.clientY - y0; if (Math.abs(dy) > 5) dragged = true; var ni = Math.max(0, Math.min(P.length - 1, i0 - Math.round(dy / rh))); if (h === dial) dial.style.transform = "translateY(" + Math.max(-30, Math.min(30, dy)) + "px)"; if (ni !== si) move(ni - si); }
-      function up() { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); dial.style.transform = ""; setTimeout(function () { dragged = false; }, 0); }
-      document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
-    }); });
-    win.addEventListener("click", function () { if (!dragged) judge(); });
-    w.addEventListener("wheel", function (e) { e.preventDefault(); move(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-    draw();
+    var m = w.querySelector(".rwM");
+    w.addEventListener("click", function (e) { var bt = e.target.closest(".rwP"); if (!bt) return; var pr = P[+bt.dataset.k], sq = radPairOK(pr);
+      if (sq) { radWheelHide(); done(sq, pr); return; }
+      taErr(); bt.classList.add("no"); m.textContent = pr[0] + " \u00b7 " + pr[1] + ": " + (pr[0] === 1 ? "1 is a perfect square, but taking it out changes nothing." : "neither " + pr[0] + " nor " + pr[1] + " is a perfect square."); m.className = "rwM no"; });
     setTimeout(function () { document.addEventListener("pointerdown", function off(e) { if (!$("radWheel")) { document.removeEventListener("pointerdown", off, true); return; } if (!w.contains(e.target)) { radWheelHide(); document.removeEventListener("pointerdown", off, true); } }, true); }, 0);
   }
   // ---- the Product Property of Square Roots, one step at a time.  √200 is first split into a product, the larger factor first: √100 · √2 (or √50 · √4).
@@ -3166,6 +3161,7 @@
   function rfDemo(S, i) {   // the equation's next square root step, for the demo
     var t0 = EXP[S][i]; if (t0.mf) return { tap: '.exT[data-s="' + S + '"][data-i="' + i + '"] .exMf', cap: "Multiply: " + t0.mf.map(function (q) { return exFr(q); }).join(" \u00b7 ") + ".", run: function () { eqMfDo(S, i); } };
     var t = EXP[S][i], k = t.f ? Math.max(0, rfNext(t.f)) : 0, f = t.f ? t.f[k] : t.r.n;
+    if (t.rs) return { tap: '.exT[data-s="' + S + '"][data-i="' + i + '"] .exRad', cap: "Add the numbers inside the square root.", run: function () { eqSimp(S, i); } };
     return { tap: '.exT[data-s="' + S + '"][data-i="' + i + '"] .exRad' + (t.f ? '[data-rf="' + k + '"]' : ""), cap: t.r.d !== 1 ? "Find the square root of " + exFr(t.r) + "." : isSq(f) ? "√" + f + " = " + Math.round(Math.sqrt(f)) + "." : "The biggest perfect square that divides " + f + " is " + rfBig(f) + ": split √" + f + ".", run: function () { eqSimp(S, i, null, k); } };
   }
   function radParse(v, n) {   // a typed pair, "4*50", "4·50", "4 50" or "4, 50": [a, b] with a·b = n
@@ -3176,6 +3172,12 @@
   function eqSimp(S, i, pick, k) {   // click a square root: simplify it (√9 = 3; √12 = √4 · √3 = 2√3, a step at a time; √(49/4) = 7/2)
     if (locked || busy || EXP.ask) return;
     var t = EXP[S][i]; if (!t || t.k !== "r") return;
+    if (t.rs) {   // √(14 + 4): add inside the root first (Calculate asks the sum)
+      var sum = t.rs.reduce(function (a, q) { return add(a, q); }, mk(0)), lab = t.rs.map(function (q, j) { return (j ? (q.n < 0 ? " \u2212 " : " + ") : q.n < 0 ? "\u2212" : "") + exFr(mk(Math.abs(q.n), q.d)); }).join("");
+      var go = function () { if (sum.n < 0) { EXP.negSq = true; eqEnd("none"); return; } var N = eqClone(), u = JSON.parse(JSON.stringify(t)); delete u.rs; if (!sum.n) u = { k: "c", n: mk(0) }; else u.r = sum; N[S][i] = u; eqSet(N, lab + " = " + exFr(sum) + "."); };
+      if (mode === "calculate" && !SIM) { eqAsk({ kind: "cq", want: { k: "c", n: sum }, go: go }, lab + " ="); $("askT").textContent = lab + " ="; $("askIn").placeholder = "e.g. 18"; return; }
+      go(); return;
+    }
     if (t.r.d === 1) { k = t.f ? (k == null || isNaN(k) || !t.f[k] ? Math.max(0, rfNext(t.f)) : k) : 0;
       rfClick(t, k, pick, function () { return document.querySelector('#exRow .exT[data-s="' + S + '"][data-i="' + i + '"] .exRad' + (t.f ? '[data-rf="' + k + '"]' : "")); }, function (u, msg) { var N = eqClone(); N[S][i] = u; eqSet(N, msg); }); return; }
     if (t.r.d === 1 && !isSq(t.r.n) && t.r.n > 1) {   // not a perfect square: choose a factor pair with a perfect square in it
