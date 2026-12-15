@@ -838,6 +838,7 @@
     if ((t.lc || t.w) && fdOK(t)) { var fv = t.k === "x" ? exVarHtml(t.v || "x") : ""; return (t.w ? Math.abs(t.w.n) + "/" + t.w.d : exFr(mk(Math.abs(t.n.n), t.n.d))) + fv + (t.lc ? "<span class=\"exLc\" title=\"Click to multiply\">\u22c5</span>" + t.lc + "/" + t.lc : ""); }   // 1/2 ⋅ 3/3, then 3/6
     if (t.k === "q") return "<span class=\"fr\"><span>" + exHtml(t.num) + "</span><span>" + exHtml(t.den) + "</span></span>";
     if (t.k === "g" && zpSquare(t) && t.pw) return "<span class=\"exG\">" + parW(exHtml(t.items)) + "<sup class=\"exPw\" title=\"Click to write it as a product; in an equation, drag it across the = to take the square root\">2</sup></span>";   // (2x + 3)(2x + 3) in an expression reads (2x + 3)²
+    if (t.k === "g" && t.pw && !same(t.m, mk(1)) && !(t.m.s && sSig(t.m.s)) && zpSquare(Object.assign({}, t, { m: mk(1) }))) return "<span class=\"exM\">" + exFr(mk(Math.abs(t.m.n), t.m.d)) + "</span><span class=\"exG\">" + parW(exHtml(t.items)) + "<sup class=\"exPw\">2</sup></span>";   // 2(x + 6)²: a number in front of a square (vertex form)
     if (t.k === "g" && t.ov && !t.b && !t.abs && !t.pm && Math.abs(t.m.n) === 1 && t.m.d > 1) return "<span class=\"fr exOvF\"><span><span class=\"exG exOvG\">" + exHtml(t.items) + "</span></span><span><span class=\"exM exOvD\" title=\"Drag me across the = to multiply both sides by " + t.m.d + "\">" + t.m.d + "</span></span></span>";   // (x − 2)/3
     if (t.k === "g") { var m = mk(Math.abs(t.m.n), t.m.d), ms = t.m.s && sSig(t.m.s); return (m.n === 1 && m.d === 1 && !ms ? "" : "<span class=\"exM\">" + (ms ? litHtml({ k: "c", n: m, s: t.m.s }, false) : exFr(m)) + "</span>") + "<span class=\"exG\">" + exPar(t, t.items) + "</span>" + (t.b ? "<span class=\"exH\">" + exPar(t, t.b) + "</span>" : "") + (t.c ? "<span class=\"exH exJ\">" + exPar(t, t.c) + "</span>" : ""); }
     if (hasS(t)) return litHtml(t, false);
@@ -1297,6 +1298,7 @@
     var two = !deOn() && !!(EXP.eq && !eqIneq() && svWr() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {})));   // (the Drag Equation, decision 15: one box everywhere, which takes "3, -2")   // (a quadratic equation: up to two solutions, a box for each)
     $("exSolo2").hidden = !two; if (two) { $("exSolo2").firstElementChild.textContent = (EXP.vk || "x") + " ="; $("exSoloIn2").value = ""; $("exSoloIn2").placeholder = "the other, if any"; }
     $("exSolo").firstElementChild.textContent = EXP.eq ? (eqIneq() ? "Answer:" : (EXP.vk || "x") + " =") : EXP.fac || EXP.goal === "factor" ? "Factored:" : EXP.grp ? "Answer:" : "Simplified:"; $("exSoloIn").placeholder = EXP.eq ? (EXP.cmp ? (EXP.cmp.join === "or" ? "e.g. x < -1 or x > 4" : "e.g. -2 < x <= 3") : EXP.av && eqIneq() ? "e.g. -2 < x < 4 or x < -2 or x > 4" : EXP.zpq || EXP.grq || (deOn() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {}))) ? "e.g. 3, -2" : EXP.lit ? "e.g. b/a" : eqIneq() ? "e.g. x < 3 or no solution" : "e.g. 3 or no solution") : "";
+    if (vfOn()) { $("exSolo").firstElementChild.textContent = "Vertex form:"; $("exSoloIn").placeholder = "e.g. y = 2(x - 3)^2 + 1"; }
     exRender(); updUndo();
     if (EXP.eq) {
       if (mode === "demo") { dmUI("idle"); dmCap(BUILT[act].solver ? "" : "Press Start Demo to watch this equation solved."); }
@@ -1619,7 +1621,7 @@
   }
   function quBtnUpd() {
     var b = $("quBtn"); if (!b) return;
-    b.hidden = qNoQF() || !(EXP && EXP.eq && (deOn() ? deQuad() : (EXP.qd || EXP.grq)) && !EXP.qu && !EXP.qf && !EXP.zp && !EXP.zpq && !locked && (mode === "sequence" || mode === "calculate" || mode === "demo"));
+    b.hidden = qNoQF() || vfOn() || !(EXP && EXP.eq && (deOn() ? deQuad() : (EXP.qd || EXP.grq)) && !EXP.qu && !EXP.qf && !EXP.zp && !EXP.zpq && !locked && (mode === "sequence" || mode === "calculate" || mode === "demo"));
   }
   function quNs(n) { return (n < 0 ? "−" : "") + Math.abs(n); }
   function quPn(n) { return n < 0 ? "(" + quNs(n) + ")" : quNs(n); }
@@ -2369,6 +2371,66 @@
     var den = inv(mul(mk(2), A)), base = mul(neg(B), den); if (!Dn.n) return [base];
     var r1 = rootT(base, den, Dn, 1), r2 = rootT(base, den, Dn, -1); return [r1.terms.length === 1 && r1.terms[0].k === "c" ? r1.terms[0].n : r1, r2.terms.length === 1 && r2.terms[0].k === "c" ? r2.terms[0].n : r2];
   }
+  // ---- vertex form by completing the square (3.3B; Play Solve's vf levels): y = ax² + bx + c becomes y = a(x − h)² + k, in the order the lesson's table uses:
+  // isolate x² + bx (move c to the y side, then divide by a: (y − 25)/2 = x² + 12x), add (b ÷ 2)² to both sides, factor the perfect square trinomial,
+  // then isolate y (move the number, multiply by a, move the number again). y is a letter the engine keeps as a number (EXP.lit); EXP.vf marks the job.
+  function vfY(t) { return !!t && ((t.s && t.s.y) || (t.k === "g" && (t.items || []).some(vfY))); }
+  function vfShape(L, R) {   // y alone on one side, a quadratic in x (whole numbers, no parentheses) on the other
+    var one = function (A, B) { return A.length === 1 && A[0].k === "c" && A[0].s && A[0].s.y === 1 && Object.keys(A[0].s).length === 1 && same(A[0].n, mk(1))
+      && B.length >= 2 && B.every(function (t) { return (t.k === "x" && (t.v === "x" || t.v === "x^2") && !t.s) || (t.k === "c" && !t.s); }) && B.some(function (t) { return t.k === "x" && t.v === "x^2"; }) && B.some(function (t) { return t.k === "x" && t.v === "x"; }); };
+    return one(L, R) || one(R, L);
+  }
+  function vfOn() { if (!EXP || !EXP.eq) return false; if (EXP.vf === undefined) EXP.vf = !!(EXP.orig && EXP.orig.L && EXP.orig.R && vfShape(EXP.orig.L, EXP.orig.R)); return !!EXP.vf; }   // (worked out once from the problem as given)
+  function vfSides() { var Y = EXP.L.some(vfY) ? "L" : "R"; return { Y: Y, X: eqOther(Y) }; }
+  function vfDone() {   // y = a(x − h)² + k (k may be 0)
+    var sd = vfSides(), A = EXP[sd.Y], B = EXP[sd.X];
+    if (A.length !== 1 || A[0].k !== "c" || !A[0].s || A[0].s.y !== 1 || !same(A[0].n, mk(1))) return false;
+    var gs = B.filter(function (t) { return t.k === "g"; }), cs = B.filter(function (t) { return t.k === "c" && !t.s; });
+    return gs.length === 1 && gs[0].pw && !gs[0].ov && !gs[0].m.s && cs.length <= 1 && gs.length + cs.length === B.length;
+  }
+  function vfSay() {   // the vertex, read from y = a(x − h)² + k
+    var sd = vfSides(), B = EXP[sd.X], g = B.filter(function (t) { return t.k === "g"; })[0], c = B.filter(function (t) { return t.k === "c"; })[0];
+    if (!g) return ""; var xt = (g.items || []).filter(function (t) { return t.k === "x"; })[0], ct = (g.items || []).filter(function (t) { return t.k === "c"; })[0]; if (!xt || !same(xt.n, mk(1))) return "";
+    return " The vertex is (" + sg(ct ? neg(ct.n) : mk(0)) + ", " + sg(c ? c.n : mk(0)) + ").";
+  }
+  function vfABC() {   // y = ax² + bx + c from the problem as given: { a, b, c } as fractions
+    var o = EXP.orig, Y = o.L.some(vfY) ? "L" : "R", T = exTot(o[Y === "L" ? "R" : "L"]); return { a: T["x^2"] || mk(0), b: T.x || mk(0), c: T[""] || mk(0) };
+  }
+  function vfFinal() {   // the answer as terms: a(x − h)² + k
+    var q = vfABC(), h = mul(q.b, inv(mul(mk(-2), q.a))), k = add(q.c, neg(mul(mul(q.a, h), h))), it = [{ k: "x", v: "x", n: mk(1) }]; if (h.n) it.push({ k: "c", n: neg(h) });
+    var R = [{ k: "g", m: q.a, items: it, b: JSON.parse(JSON.stringify(it)), pw: true }]; if (k.n) R.push({ k: "c", n: k }); return R;
+  }
+  function vfCheckSolo() {   // Write: the vertex form typed, y = a(x - h)^2 + k, equal to the problem for every x
+    var m = $("exMsg"), raw = $("exSoloIn").value.toLowerCase().replace(/[\u2212\u2013]/g, "-").replace(/\u00b2/g, "^2").replace(/\s+/g, ""); ansTouched = true;
+    var body = raw.replace(/^y=/, ""), num = "\\d+(?:\\/\\d+)?", shape = new RegExp("^-?(?:" + num + ")?(?:\\(x(?:[+-]" + num + ")?\\)|x)\\^2(?:[+-]" + num + ")?$");
+    if (!shape.test(body)) { m.className = "bad"; m.textContent = "Type it in vertex form, like y = 2(x − 3)² + 1."; return; }
+    var f = eqFn(body), q = vfABC(), F = function (x) { return (q.a.n / q.a.d) * x * x + (q.b.n / q.b.d) * x + q.c.n / q.c.d; }, ok = !!f;
+    if (ok) for (var x = -3; x <= 3; x++) { var v; try { v = f(x); } catch (e) { v = NaN; } if (!(Math.abs(v - F(x)) < 1e-6)) { ok = false; break; } }
+    if (!ok) { taErr(); m.className = "bad"; m.textContent = "Not quite. Check your work and try again."; return; }
+    var Y = EXP.orig.L.some(vfY) ? "L" : "R"; EXP[Y] = [{ k: "c", n: mk(1), s: { y: 1 } }]; EXP[eqOther(Y)] = vfFinal(); eqEnd("one"); $("exSolo").hidden = true;
+  }
+  function vfStep() {   // the next step, for the demo, Demo next step and Show work
+    var sd = vfSides(), Y = sd.Y, X = sd.X, ys = EXP[Y], xs = EXP[X], tsel = function (q, i) { return '#exRow .exT[data-s="' + q + '"][data-i="' + i + '"]'; };
+    var cOf = function (its) { return its.findIndex(function (t) { return t.k === "c" && !t.s; }); };
+    var grp = xs.findIndex(function (t) { return t.k === "g" && t.pw; }), x2 = xs.filter(function (t) { return t.k === "x" && t.v === "x^2"; })[0], x1 = xs.filter(function (t) { return t.k === "x" && t.v === "x"; })[0];
+    var like = function (Q) { var A = EXP[Q]; for (var i = 0; i < A.length; i++) for (var j = i + 1; j < A.length; j++) if (exLike(A[i], A[j])) return [i, j]; return null; };
+    if (grp < 0) {
+      var lx = like(X); if (lx) return { mv: [tsel(X, lx[1]), tsel(X, lx[0])], cap: "Combine like terms.", run: function () { var b = eqBuild(X, lx[1], X, lx[0]); eqSet(b.N, b.msg); } };
+      var pst = fmFits(xs) && fmFits(xs).kind === "pst", ly0 = like(Y);
+      if (pst && ly0) return { mv: [tsel(Y, ly0[1]), tsel(Y, ly0[0])], cap: "Combine like terms.", run: function () { var b = eqBuild(Y, ly0[1], Y, ly0[0]); eqSet(b.N, b.msg); } };
+      if (pst) return { fm: X, cap: "Factor the perfect square trinomial." };   // (x² + 12x + 36 = (x + 6)²)
+      var ic = cOf(xs);
+      if (ic >= 0 && x2) { var oc = ys.some(function (t) { return t.k === "g"; }) ? -1 : cOf(ys); return { mv: [tsel(X, ic), oc >= 0 ? tsel(Y, oc) : "#exRow .exEq"], cap: "Isolate x² + bx: move the number to the y side.", run: function () { var b = eqBuild(X, ic, Y, oc); eqSet(b.N, b.msg); } }; }
+      if (x2 && !same(x2.n, mk(1))) { var a = x2.n; return { tap: "#exRow .exEq", cap: "Isolate x² + bx: divide both sides by " + sg(a) + ".", run: function () { eqMul(inv(a), true, a); } }; }
+      if (x2 && x1 && xs.length === 2) { var h = mul(x1.n, mk(1, 2)), h2 = mul(h, h); return { tap: "#exRow .exEq", cap: "(b ÷ 2)² = (" + sg(x1.n) + " ÷ 2)² = (" + sg(h) + ")² = " + sg(h2) + ". Add " + sg(h2) + " to both sides.", run: function () { eqAddAll(h2, true); } }; }
+      return null;
+    }
+    var lx2 = like(X); if (lx2) return { mv: [tsel(X, lx2[1]), tsel(X, lx2[0])], cap: "Combine like terms.", run: function () { var b = eqBuild(X, lx2[1], X, lx2[0]); eqSet(b.N, b.msg); } };
+    var yc = ys.findIndex(function (t) { return t.k === "c" && !t.s; });
+    if (yc >= 0) { var xc = cOf(xs); return { mv: [tsel(Y, yc), xc >= 0 ? tsel(X, xc) : "#exRow .exEq"], cap: "Isolate y: move the number to the other side.", run: function () { var b = eqBuild(Y, yc, X, xc); eqSet(b.N, b.msg); } }; }
+    if (ys.length === 1 && ys[0].k === "g" && ys[0].ov) return { mv: [tsel(Y, 0) + " .exOvD", "#exRow .exEq"], cap: "Isolate y: multiply both sides by " + sg(inv(ys[0].m)) + ".", run: function () { eqDivGroup(Y, 0); } };
+    return null;
+  }
   function qdStep() {   // the next step of completing the square, for the demo
     var sd = ["L", "R"], S = sd.filter(function (q) { return EXP[q].some(function (t) { return t.k === "x" && /\^2$/.test(t.v || ""); }); })[0]; if (!S) return null; var O = eqOther(S);
     var tsel = function (q, i) { return '#exRow .exT[data-s="' + q + '"][data-i="' + i + '"]'; }, its = EXP[S], ot = EXP[O];
@@ -2730,6 +2792,7 @@
     if (EXP.c3) return "";
     if (EXP.qf || EXP.qu) return "";
     if (EXP.L.concat(EXP.R).some(function (t) { return t.mf; })) return "";   // (3 · 10 · √2: the multiplication is still to do)
+    if (vfOn()) return vfDone() ? "one" : "";   // (y = a(x − h)² + k)
     if (EXP.lit) return litAlone(EXP.L, EXP.R) || litAlone(EXP.R, EXP.L) ? "one" : "";
     for (var q0 = 0; q0 < 2; q0++) { var A0 = q0 ? EXP.R : EXP.L, B0 = q0 ? EXP.L : EXP.R; if (A0.length === 1 && A0[0].k === "x" && (A0[0].v || "x") === "x" && same(A0[0].n, mk(1)) && !hasS(A0[0]) && B0.length > 1 && B0.some(function (t) { return t.k === "r"; }) && B0.every(function (t) { return (t.k === "c" || radDone(t)) && !t.pm && !t.u && !hasS(t); }) && exFin(B0)) return "one"; }   // x = 5 + 3√2
     if (EXP.L.length !== 1 || EXP.R.length !== 1) return "";
@@ -3286,7 +3349,7 @@
   function eqDivGroup(S, i) {   // the number in front of the parentheses dragged to the other side: every term on both sides is divided by it
     if (locked || busy || EXP.ask) return;
     var g = EXP[S][i]; if (!g || g.k !== "g" || g.pm || zpOf(EXP.L, EXP.R)) return;
-    if (g.ov && !g.b && !EXP.lit && !litAny(EXP.L.concat(EXP.R))) {   // (x − 2)/3: the 3 crosses the = and multiplies both sides by 3
+    if (g.ov && !g.b && ((!EXP.lit && !litAny(EXP.L.concat(EXP.R))) || vfOn())) {   // (x − 2)/3: the 3 crosses the = and multiplies both sides by 3
       var f = inv(g.m), N0 = eqClone(), others = EXP.L.length + EXP.R.length > 2, gs = exSay([g]).replace(/^\u2212/, "");
       [N0.L, N0.R].forEach(function (its) { its.forEach(function (u) { if (u.k === "g") { u.m = mul(u.m, f); if (same(u.m, mk(1)) || same(u.m, mk(-1))) delete u.ov; } else { u.n = mul(u.n, f); delete u.u; delete u.ov; } }); });
       var at0 = N0[S][i]; if (same(at0.m, mk(1))) N0[S].splice.apply(N0[S], [i, 1].concat(at0.items));
@@ -3461,10 +3524,15 @@
       if (t.k === "g") { var ms = sMul(t.m.s || {}, k.s || {}, 1), mm = mul(t.m, k); if (sSig(ms)) mm.s = ms; t.m = mm; }
       else { t.n = mul(t.n, k); if (k.s) { if (t.co) t.co = t.co.map(function (u) { return { n: u.n, s: sMul(u.s || {}, k.s, 1) }; }); else { var ns = sMul(t.s || {}, k.s, 1); if (sSig(ns)) t.s = ns; else delete t.s; } } }
     }); });
+    if (vfOn() && !k.s) ["L", "R"].forEach(function (Sd) {   // (vertex form: the y side divided is one fraction, (y − 25)/2, as the lesson writes it; multiplied back, the fraction goes)
+      var E0 = EXP[Sd], N0 = N[Sd]; if (!E0.some(vfY)) return;
+      if (k.d > 1 && k.n === 1 && E0.length > 1 && !E0.some(function (t) { return t.k === "g"; })) { N[Sd] = [{ k: "g", m: mk(1, k.d), ov: true, items: JSON.parse(JSON.stringify(E0)) }]; return; }
+      for (var j0 = N0.length - 1; j0 >= 0; j0--) { var g0 = N0[j0]; if (g0.k === "g" && g0.ov && same(g0.m, mk(1))) N0.splice.apply(N0, [j0, 1].concat(g0.items)); }
+    });
     N.L = eqNorm(N.L); N.R = eqNorm(N.R);
     var msg = dv ? "Divide both sides by " + kSay(dv) + "." : "Multiply both sides by " + kSay(k) + ".";
     if (k.n < 0 && N.rel !== "=") { N.rel = relRev(N.rel); msg += " A negative number turns the sign around: " + EXP.rel + " becomes " + N.rel + "."; }
-    if (mode === "calculate" && !ready && (deOn() || !cqLit()) && !k.s) { cqRun(cqScale(k, dv ? "\u00f7 " + cqN(dv) : "\u00b7 " + cqN(k)), N, msg); return; }
+    if (mode === "calculate" && !ready && (deOn() || !cqLit()) && !k.s) { var vY = vfOn() ? vfSides().Y : null, vK = vY ? EXP[vY] : null; if (vY) EXP[vY] = []; var cqs = cqScale(k, dv ? "\u00f7 " + cqN(dv) : "\u00b7 " + cqN(k)); if (vY) EXP[vY] = vK; cqRun(cqs, N, msg); return; }   // (vertex form: the y side is written as one fraction, so only the x side is worked out)
     if (mode === "calculate" && !ready) { eqAsk({ kind: "mulq", b: { N: N, msg: msg } }, msg.replace(/\.$/, "") + ". Type the new equation:"); $("askIn").placeholder = "e.g. 6x = 3x + 12"; return; }
     eqSet(N, msg);
   }
@@ -3578,8 +3646,8 @@
     }
     if (SIM) { SIM.done = true; eqRender(); return; }
     locked = true; eqRender(); closeAsk(false); nlEq(kind); sgShow(kind);
-    var iq = eqIneq(), txt = kind === "one" ? "Solved: " + (EXP.zp ? zpSay() : exSay(EXP.L) + " " + (EXP.rel || "=") + " " + (EXP.lit ? litSay(EXP.R) : exSay(EXP.R))) + "." : kind === "none" ? (iq ? "No solution: the inequality is never true." : EXP.negSq ? "No real solution: no number squares to a negative number." : EXP.av ? "No solution: an absolute value is a distance from 0, so it can never be negative." : "No solution: the two sides can never be equal.") : (iq ? "Every number is a solution: the inequality is always true." : "Infinitely many solutions: the two sides are always equal.");
-    workAns(txt.replace(/^Solved: /, "").replace(/\.$/, ""));
+    var iq = eqIneq(), txt = kind === "one" ? (vfOn() ? "Vertex form: " : "Solved: ") + (EXP.zp ? zpSay() : exSay(EXP.L) + " " + (EXP.rel || "=") + " " + (EXP.lit && !vfOn() ? litSay(EXP.R) : exSay(EXP.R))) + "." + (vfOn() ? vfSay() : "") : kind === "none" ? (iq ? "No solution: the inequality is never true." : EXP.negSq ? "No real solution: no number squares to a negative number." : EXP.av ? "No solution: an absolute value is a distance from 0, so it can never be negative." : "No solution: the two sides can never be equal.") : (iq ? "Every number is a solution: the inequality is always true." : "Infinitely many solutions: the two sides are always equal.");
+    workAns(txt.replace(/^(Solved|Vertex form): /, "").replace(/ The vertex is .*$/, "").replace(/\.$/, ""));
     if (mode === "solo") { var m = $("exMsg"); m.className = "ok"; m.textContent = cheer(); } else note(txt);
     if (mode === "demo") { handHide(); onSolved(); DM4.run = DM4.paused = false; dmUI("idle"); dmCap(kind === "one" ? "Solved!" : kind === "none" ? "No solution" : iq ? "Every number" : "Infinitely many"); solverFinish(); }
     else { tally(); nxShow(); }
@@ -3590,6 +3658,7 @@
     hideKind(); var h = JSON.parse(hist.pop()); if (h.qx) { var Qx = qxSt(); Qx.L = h.qx.L; Qx.R = h.qx.R; Qx.done = false; Qx.fin = null; qxHide(); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo(); return; } EXP.L = h.L; EXP.R = h.R; EXP.rel = h.rel || "="; EXP.zp = h.z || null; EXP.c3 = h.c3 || null; if (EXP.cmp) EXP.zpq = !!EXP.zp; if (EXP.qf && h.qk != null) EXP.qf.k = h.qk; if ("qu" in h) EXP.qu = h.qu || null; if (EXP.grq) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R)); else if (EXP.sq || EXP.av) EXP.zpq = !!EXP.zp; else if (!EXP.cmp) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R) || zpOf(EXP.R, EXP.L)); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo();   // (zpq: any other problem's split mode follows the screen; it used to stay on after undoing a ± split)
   }
   function eqCheckSolo() {
+    if (vfOn()) { vfCheckSolo(); return; }   // (vertex form: y = a(x − h)² + k)
     if (EXP.cmp) {   // a compound inequality: -2 < x ≤ 3, x < -1 or x > 4, no solution, all real numbers
       var mc = $("exMsg"), wc = cmpWant(), gc = cmpRead($("exSoloIn").value, EXP.vk || "x");
       if (!gc) { mc.className = "bad"; mc.textContent = EXP.cmp.join === "or" ? "Type your answer like x < −1 or x > 4." : "Type your answer like −2 < x ≤ 3."; return; }
@@ -3676,6 +3745,7 @@
     for (var cq = 0; cq < 2; cq++) { var cS = cq ? "R" : "L", cI = EXP[cS].findIndex(function (t) { return t.ce; }); if (cI >= 0) { var cst = ceNext(EXP[cS][cI]); if (cst) return (function (S2, I2) { return { tap: '.exT[data-s="' + S2 + '"][data-i="' + I2 + '"] .ceF', cap: cst.cap, run: function () { ceClick(S2, I2); } }; })(cS, cI); } }   // (a(0 − 20)²: the order of operations first)
     if (EXP.qf) return qxOn() ? { cap: qxHint() } : qfDemoStep();
     if (EXP.qu) return quDemoStep();
+    if (vfOn() && !EXP.zp) { var vfs = vfStep(); if (vfs) return vfs; }   // (vertex form by completing the square)
     var sides = ["L", "R"], q, i, j, S;
     var sg0 = !EXP.zp ? sqgOf(EXP.L, EXP.R) : null;
     if (sg0 && EXP.psm === "f" && EXP.goal === "factor") sg0 = null;   // (Play Solve factoring (p + 5)² = 49: multiply out, never ±√)
@@ -3849,7 +3919,7 @@
     var keep = EXP; EXP = { eq: true, lit: true, L: L, R: R, rel: "=", ask: null }; var k = eqKind();
     if (k) { EXP = keep; err.textContent = "That one is already solved. Type an equation that still needs work."; return; }
     EXP = { eq: true, lit: true, quad: quad, src: crSrc(), orig: { L: JSON.parse(JSON.stringify(L)), R: JSON.parse(JSON.stringify(R)), rel: "=" }, L: L, R: R, rel: "=", ask: null, vk: "x" };
-    SOL.lvl = quad ? SOL.lvl : ladderEq(L, R, "="); SOL.fresh = false;
+    SOL.lvl = quad && !vfShape(L, R) ? SOL.lvl : ladderEq(L, R, "="); SOL.fresh = false;   // (y = ax² + bx + c has its own vertex form levels)
     if (DE_DRY) return; $("creator").hidden = true; $("answer").hidden = true; showPick($("creator").parentNode); note("Your equation is in. Choose how you want to work on it.");
   }
   function eqWanted(s) {   // is this typed equation one for this module? (the variable on both sides, or a variable inside parentheses)
@@ -3885,6 +3955,7 @@
       if (parts.length > 1) { parts.forEach(function (q) { DE_SRC = q; if (!DE_ERR.textContent) crAdd0(); }); }
       else { DE_SRC = body; if (!hasRelCh(body)) exCreate(); else if (eqWanted(body) || (opt && opt.main)) eqCreate(); else crAdd0(); }
       if (EXP && EXP.eq && cn.notes.length) ceAttach(EXP, cn.notes);
+      if (EXP && EXP.eq && vfShape(EXP.L, EXP.R)) EXP.vf = true;   // (y = ax² + bx + c: written in vertex form by completing the square)
       out = DE_ERR.textContent ? { error: DE_ERR.textContent } : EXP ? { exp: EXP, lvl: SOL.lvl, goal: goal } : DE_ROWS.length ? { rows: DE_ROWS.slice(), goal: goal } : { error: "Nothing was read." };
     } catch (e) { out = { error: String(e && e.message || e) }; }
     finally { EXP = keep.EXP; SOL.lvl = keep.lvl; SOL.fresh = keep.fresh; DE_SRC = null; DE_DRY = false; DE_ROWS = []; }
@@ -3901,7 +3972,7 @@
     return E.fac || E.grp ? "factor" : E.rad ? "" : "simplify";
   }
   // the instructions a problem can carry (after ";" in its string): they steer Demo and Hint. Create offers them in a menu, set to the question's own
-  var DE_INS = [["", "Solve"], ["factor", "Factor"], ["complete the square", "Complete the square"], ["quadratic formula", "Quadratic formula"], ["square root", "Square root"], ["divide first", "Divide first"], ["standard form", "Standard form"], ["simplify", "Simplify"]];
+  var DE_INS = [["", "Solve"], ["factor", "Factor"], ["complete the square", "Complete the square"], ["quadratic formula", "Quadratic formula"], ["square root", "Square root"], ["divide first", "Divide first"], ["standard form", "Standard form"], ["vertex form", "Vertex form"], ["simplify", "Simplify"]];
   var CR_INS = null, CR_NOW = false, DE_LASTG = "";   // (the instructions chosen for a typed problem; the last question's own)
   function crInsShow() {
     var on = !!(BUILT[act] && BUILT[act].solver && lesson === 1 && deOn()); $("crInsRow").hidden = !on; if (!on) return;
@@ -4008,7 +4079,7 @@
     var i = ex ? Math.max(0, Math.min(EXLAD.length - 1, Math.max(0, EXLAD.indexOf(SOL.lvl)) + dl)) : SOL.lvl, pat = ex ? B.expr[i] : B.ladder[i]; if (!pat) return false;
     var r = deParse(dePattern(pat), { main: true }); if (!r.exp) return false;
     if (ex) SOL.lvl = EXLAD[i];
-    EXP = r.exp; EXP.goal = r.goal || null; useCustom = null; SV = ex || (LADDER[SOL.lvl] || {}).lit || EXP.orig.qf ? "x" : svRand(); return true;
+    EXP = r.exp; EXP.goal = r.goal || null; useCustom = null; SV = ex || (LADDER[SOL.lvl] || {}).lit || EXP.orig.qf || EXP.vf ? "x" : svRand(); return true;
   }
   function crAdd0() { var r = parseAny(crSrc()); if (typeof r === "string") DE_ERR.textContent = r; else DE_ROWS.push(r); }   // (a row equation)
   function deText(E, rows) {   // the problem as its instance string: the main solver's problem E (EXP), or rows (the row equations)
@@ -4208,7 +4279,8 @@
     { e: "eq", grp: 1 }, { e: "eq", grp: 2 }, { e: "eq", sf: 1 }, { e: "eq", sf: 2 }, { e: "eq", sf: 3 },                                                                                                 // 7.8 factoring by grouping
     { e: "eq", sq: 1 }, { e: "eq", sq: 2 }, { e: "eq", sq: 3 }, { e: "eq", sqg: 1 },
     { e: "eq", cs: 1 }, { e: "eq", cs: 2 }, { e: "eq", cs: 3 },
-    { e: "eq", qu: 1 }, { e: "eq", qu: 2 }, { e: "eq", qu: 3 },                                                                               // 9.5 solving with the quadratic formula
+    { e: "eq", qu: 1 }, { e: "eq", qu: 2 }, { e: "eq", qu: 3 },
+    { e: "eq", vf: 1 }, { e: "eq", vf: 2 },                                                                                                    // vertex form by completing the square (Algebra 2, 3.3): y = x² + bx + c, then y = ax² + bx + c                                                                               // 9.5 solving with the quadratic formula
     { e: "eq", qf: 1 }   /* 9.5 deriving the quadratic formula: always the top rung, the last one Level Up reaches */                                                                                  // 9.4 completing the square                                                                                  // 9.3 solving quadratic equations using square roots
   ];
   var EXLAD = [0, 1, 2, 3, 4, 11, 12, 7, 8, 9, 5, 6, 13, 14, 15, 16, 17, 10];   // 15, 16, 17: special products (7.7), 17 with fractions or letters   // 15, 16: special products (7.7)   // expressions, in the same book's order: like terms and the distributive property, fractions, multiplying polynomials (7.2), factoring out the GCF (7.4), trinomials (7.5, 7.6), grouping (7.8)
@@ -4219,6 +4291,7 @@
   }
   function ladderPane(q) { if (!q.ks.length || (q.a.n === 1 && q.a.d === 1 && q.ks.length === 1)) return rung("pane", function (r) { return r.one && !r.ineq === !isIneq(q); }); if (!isIneq(q) && paneUnred(q)) return rung("pane", function (r) { return r.lv === 6; }); if (isIneq(q)) { var n = Math.min(4, eqLevel(q)); if (q.a.n < 0 && n < 2) n = 2; return rung("pane", function (r) { return r.ineq && !r.one && r.lv === n; }); } return rung("pane", function (r) { return !r.ineq && !r.one && r.lv === eqLevel(q); }); }
   function ladderEq(L, R, rel) {
+    if (vfShape(L, R)) { var vfa = exTot(L.concat(R))["x^2"] || mk(1); return rung("eq", function (r) { return r.vf === (same(vfa, mk(1)) ? 1 : 2); }); }   // (y = ax² + bx + c: vertex form)
     if (L.concat(R).some(function (t) { return t.k === "g" && t.ov; })) return rung("eq", function (r) { return r.ov === 1 && !r.ineq; });   // (x − 2)/3 + 2 = 10
     if (rel === "=" && !zpOf(L, R) && !sqgOf(L, R) && L.concat(R).some(function (t) { return t.k === "g" && t.b && !t.c; })) { var sfa = L.concat(R).filter(function (t) { return t.k === "g" && t.b; })[0]; return rung("eq", function (r) { return r.sf === (sfa.pw || zpSquare(sfa) ? 3 : sfa.items.length === 1 ? 1 : 2); }); }
     if (sqgOf(L, R)) return rung("eq", function (r) { return r.sqg === 1; });
@@ -4385,6 +4458,7 @@
     8: AN_BANK["3.1F-special-products"].solve,   // 3.1F Special Products: bank/3.1F-special-products.js
     9: AN_BANK["3.1G-factor-ac"].solve,   // 3.1G Factor ax^2 + bx + c: bank/3.1G-factor-ac.js
     10: AN_BANK["3.3A-complete-square"].solve,   // 3.3A Complete the Square: bank/3.3A-complete-square.js
+    11: AN_BANK["3.3B-vertex-form"].solve,   // 3.3B Vertex Form by Completing the Square: bank/3.3B-vertex-form.js (a Drag Equation question since 2026-12-15, was a word problem)
     12: AN_BANK["3.4A-quadratic-formula"].solve,   // 3.4A Quadratic Formula: bank/3.4A-quadratic-formula.js
     14: AN_BANK["3.1A-4step-equations"].solve,   // 3.1A 4-Step Equations: bank/3.1A-4step-equations.js
     15: { bin: 1 },
@@ -6393,7 +6467,8 @@
   var SV = "x", SVL = ["x", "y", "z", "m", "n", "p", "t", "u", "v", "w"];
   function svRand() { return window.__SV || SVL[Math.floor(RNG() * SVL.length)]; }
   function svOn() { return SV !== "x" && !!BUILT[act] && !!BUILT[act].solver; }
-  function svTitle() { var pm = EXP && EXP.eq && EXP.psm && BUILT[act] && BUILT[act].solver && !svL() ? ({ f: "by factoring", q: "by using the quadratic formula", s: "by taking the square root", c: "by completing the square" }[EXP.psm] || "") : "";
+  function svTitle() { if (vfOn()) return "Write in vertex form by completing the square"; return svTitle0(); }
+  function svTitle0() { var pm = EXP && EXP.eq && EXP.psm && BUILT[act] && BUILT[act].solver && !svL() ? ({ f: "by factoring", q: "by using the quadratic formula", s: "by taking the square root", c: "by completing the square" }[EXP.psm] || "") : "";
     return !(EXP && !EXP.eq) ? "Solve for " + SV + (pm ? " " + pm : qMethod() ? " " + (Q_METHOD[qMethod()] || "by " + qMethod()) : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
     var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = "#sysCtx,.ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
@@ -7089,7 +7164,7 @@
   // Create: after the student's own question is in, ask which mode to work on it in (every mode the exercise has except Create)
   var MPTIP = { demo: "Watch it solved", sequence: "Practice the order of the steps", calculate: "Order the steps and do the calculations", solo: "Solve it yourself" };
   function showPick(host, title) {
-    var B = BUILT[act], ms = (B.modesFor ? B.modesFor(lesson) : B.modes || ["demo", "sequence", "calculate", "solo", "create"]).filter(function (m) { return m !== "create" && !(m === "solo" && EXP && EXP.quad); }), el = $("modePick");
+    var B = BUILT[act], ms = (B.modesFor ? B.modesFor(lesson) : B.modes || ["demo", "sequence", "calculate", "solo", "create"]).filter(function (m) { return m !== "create" && !(m === "solo" && EXP && EXP.quad && !vfOn()); }), el = $("modePick");
     el.innerHTML = "<div class=\"mpT\"></div><div class=\"mpRow\">" + ms.map(function (m) { return "<button class=\"btn\" data-m=\"" + m + "\" title=\"" + MPTIP[m] + "\">" + MODES[m] + "</button>"; }).join("") + "</div>";
     el.firstChild.textContent = title || "How would you like to work on it?";
     host.appendChild(el); el.hidden = false;
@@ -14945,7 +15020,7 @@ var ESPIC = {
     return pb;
   }
   function c2Make0(tier) {
-    var pb = act === "3.1" ? c3Nums(({ 1: bankGen("3.1A-graphing"), 4: bankGen("3.1C-real-life"), 11: bankGen("3.3B-vertex-form"), 13: bankGen("3.4B-discriminant"), 16: bankGen("3.1B-simplify-roots"), 18: bankGen("2.4A-vertex-point"), 19: bankGen("3.1C-real-life-desmos"), 24: bankGen("3.1F-match-dos"), 26: bankGen("3.1F-big-dos"), 28: bankGen("3.1F-match-square"), 30: bankGen("3.1F-big-pst"), 31: bankGen("3.1F-match-method"), 33: bankGen("3.1F-factor-formulas") }[lesson] || bankGen("3.4B-discriminant"))(tier)) : act === "2.1" ? bankGen("2.1B-real-life")(tier) : act === "2.2" ? [bankGen("2.2A-vertex-form"), bankGen("2.2A-standard-form"), bankGen("2.2C-min-max"), bankGen("2.2C-intercept-form"), bankGen("2.2C-compare"), bankGen("2.2B-interval-notation"), bankGen("2.2B-domain"), bankGen("2.2B-range"), bankGen("2.2B-increasing"), bankGen("2.2B-decreasing"), bankGen("2.2C-memorize"), bankGen("2.2C-characteristics")][lesson - 1](tier)
+    var pb = act === "3.1" ? c3Nums(({ 1: bankGen("3.1A-graphing"), 4: bankGen("3.1C-real-life"), 13: bankGen("3.4B-discriminant"), 16: bankGen("3.1B-simplify-roots"), 18: bankGen("2.4A-vertex-point"), 19: bankGen("3.1C-real-life-desmos"), 24: bankGen("3.1F-match-dos"), 26: bankGen("3.1F-big-dos"), 28: bankGen("3.1F-match-square"), 30: bankGen("3.1F-big-pst"), 31: bankGen("3.1F-match-method"), 33: bankGen("3.1F-factor-formulas") }[lesson] || bankGen("3.4B-discriminant"))(tier)) : act === "2.1" ? bankGen("2.1B-real-life")(tier) : act === "2.2" ? [bankGen("2.2A-vertex-form"), bankGen("2.2A-standard-form"), bankGen("2.2C-min-max"), bankGen("2.2C-intercept-form"), bankGen("2.2C-compare"), bankGen("2.2B-interval-notation"), bankGen("2.2B-domain"), bankGen("2.2B-range"), bankGen("2.2B-increasing"), bankGen("2.2B-decreasing"), bankGen("2.2C-memorize"), bankGen("2.2C-characteristics")][lesson - 1](tier)
       : ([bankGen("2.4A-vertex-point"), bankGen("2.4A-point-intercepts"), null, bankGen("2.4B-quadratic-regression")][lesson - 1] || bankGen("2.4B-quadratic-regression"))(tier);   // (2.4 exercise 3, Three Points with first and second differences, was taken out)
     return pb;
   }
