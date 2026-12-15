@@ -2691,8 +2691,8 @@
   }
   function vfCheckSolo() {   // Write: the vertex form typed, y = a(x - h)^2 + k, equal to the problem for every x
     var m = $("exMsg"), raw = $("exSoloIn").value.toLowerCase().replace(/[\u2212\u2013]/g, "-").replace(/\u00b2/g, "^2").replace(/\s+/g, ""); ansTouched = true;
-    var body = raw.replace(/^y=/, ""), num = "\\d+(?:\\/\\d+)?", shape = new RegExp("^-?(?:" + num + ")?(?:\\(x(?:[+-]" + num + ")?\\)|x)\\^2(?:[+-]" + num + ")?$");
-    if (!shape.test(body)) { m.className = "bad"; m.textContent = "Type it in vertex form, like y = 2(x − 3)² + 1."; return; }
+    var body = raw.replace(/^y=/, ""), num = "\\d+(?:\\/\\d+)?", shape = new RegExp("^-?(?:" + num + ")?(?:\\(x(?:[+-]" + num + ")?\\)|x)\\^2(?:[+-]" + num + ")?$"), first = new RegExp("^-?" + num + "[+-](?:" + num + ")?(?:\\(x(?:[+-]" + num + ")?\\)|x)\\^2$");   // (k first, y = -4 + (x - 8)^2, is taken too)
+    if (!shape.test(body) && !first.test(body)) { m.className = "bad"; m.textContent = "Type it in vertex form, like y = 2(x − 3)² + 1."; return; }
     var f = eqFn(body), q = vfABC(), F = function (x) { return (q.a.n / q.a.d) * x * x + (q.b.n / q.b.d) * x + q.c.n / q.c.d; }, ok = !!f;
     if (ok) for (var x = -3; x <= 3; x++) { var v; try { v = f(x); } catch (e) { v = NaN; } if (!(Math.abs(v - F(x)) < 1e-6)) { ok = false; break; } }
     if (!ok) { taErr(); m.className = "bad"; m.textContent = "Not quite. Check your work and try again."; return; }
@@ -3089,6 +3089,7 @@
     for (var q0 = 0; q0 < 2; q0++) { var A0 = q0 ? EXP.R : EXP.L, B0 = q0 ? EXP.L : EXP.R; if (A0.length === 1 && A0[0].k === "x" && (A0[0].v || "x") === "x" && same(A0[0].n, mk(1)) && !hasS(A0[0]) && B0.length > 1 && B0.some(function (t) { return t.k === "r"; }) && B0.every(function (t) { return (t.k === "c" || radDone(t)) && !t.pm && !t.u && !hasS(t); }) && exFin(B0)) return "one"; }   // x = 5 + 3√2
     if (EXP.L.length !== 1 || EXP.R.length !== 1) return "";
     var a = EXP.L[0], b = EXP.R[0];
+    for (var q1 = 0; q1 < 2; q1++) { var xa = q1 ? b : a, ga = q1 ? a : b; if (xa.k === "x" && (xa.v || "x") === "x" && same(xa.n, mk(1)) && !hasS(xa) && ga.k === "g" && ga.ov && !ga.pw && ga.items.length > 1 && ga.items.some(function (t) { return t.k === "r"; }) && ga.items.every(function (t) { return (t.k === "c" || (t.k === "r" && radDone(t))) && !t.pm; })) return "one"; }   // x = (√5 + 1)/3
     if ((a.k === "r" && !a.pm && radDone(a)) || (b.k === "r" && !b.pm && radDone(b))) { var xx = a.k === "x" ? a : b; if (xx.k === "x" && same(xx.n, mk(1)) && (xx.v || "x") === "x") return "one"; }   // x = √7
     if (a.k === "g" || b.k === "g" || a.k === "r" || b.k === "r" || a.pm || b.pm || a.u || b.u || a.lc || b.lc || a.w || b.w) return "";
     if (a.k === "c" && b.k === "c") return relHolds(EXP.rel || "=", cmpF(a.n, b.n)) ? "inf" : "none";
@@ -3707,7 +3708,13 @@
       eqSet(N2, msg2); return;
     }
     if (EXP[s.O].length > 1 || EXP[s.O][0].k !== "c") {   // several terms (or terms with x) on the other side: every one of them is divided
-      var N3 = eqClone(), a3 = N3[s.S][0].n; N3[s.S][0].n = mk(1); N3[s.O].forEach(function (u) { u.n = mul(u.n, inv(a3)); });
+      var N3 = eqClone(), a3 = N3[s.S][0].n; N3[s.S][0].n = mk(1);
+      if (N3.rel === "=" && N3[s.O].some(function (u) { return u.k === "r"; }) && !N3[s.O].some(function (u) { return u.pm; }) && N3[s.O].every(function (u) { return u.k === "r" || u.k === "c"; }) && N3[s.O].some(function (u) { var q = mul(u.n, inv(a3)); return q.d !== 1; })) {   // (a square root on the other side, 3t = √5 + 1: one fraction over 3, (√5 + 1)/3; only 3t/3 simplifies)
+        N3[s.O] = [{ k: "g", m: inv(a3), ov: true, items: N3[s.O] }];
+        var msg4 = "Divide both sides by " + sg(a3) + ": the other side is one fraction over " + sg(a3) + ".";
+        eqSet(N3, msg4); return;
+      }
+      N3[s.O].forEach(function (u) { u.n = mul(u.n, inv(a3)); });
       var msg3 = "Divide both sides by " + sg(a3) + ": every term on the other side is divided by " + sg(a3) + ".";
       if (a3.n < 0 && N3.rel !== "=") { N3.rel = relRev(N3.rel); msg3 += " Dividing by a negative number turns the sign around: " + EXP.rel + " becomes " + N3.rel + "."; }
       if (mode === "calculate") { eqAsk({ kind: "mulq", b: { N: N3, msg: msg3 } }, "Divide both sides by " + sg(a3) + ". Type the new equation:"); $("askIn").placeholder = "e.g. x = 2/3x + 2"; return; }
@@ -3867,6 +3874,7 @@
       ok = r.every(function (t) { return t.k !== "g"; }) && JSON.stringify(r.map(key).sort()) === JSON.stringify(k.d.map(key).sort());
     }
     if (!ok) { taErr(); m.textContent = "Not quite. Check your work and try again."; $("askIn").select(); return; }
+    if (k.used) return; k.used = true;   // (taken as it was typed: a Return pressed during the slide must not take it a second time, which left the page busy)
     eqGo(k.b.N, k.b.msg, k.b.anim, k.b.g);
   }
   function eqSet(N, msg, dg) {
@@ -5600,14 +5608,15 @@
   function slideInto(els, opEl, then) {
     els = els.filter(function (e) { return e && e.isConnected; });
     if (!els.length || !opEl || !opEl.isConnected) { then(); return; }
-    var oc = ctr(opEl), was = busy; busy = true;
+    var oc = ctr(opEl); if (!SLD.n++) SLD.was = busy; busy = true;   // (two slides at once: the page is let go when the last one ends, as it was before the first)
     els.forEach(function (e) {
       var c = ctr(e); if (e.classList.contains("exT")) e.style.display = "inline-block";
       e.style.position = "relative"; e.style.zIndex = 3; e.style.transition = "transform .4s cubic-bezier(.5,0,.8,.6), opacity .4s ease-in";
       e.style.transform = "translate(" + (oc.x - c.x) + "px," + (oc.y - c.y) + "px) scale(.3)"; e.style.opacity = ".1";
     });
-    setTimeout(function () { busy = was; then(); }, 430);
+    setTimeout(function () { if (!--SLD.n) busy = SLD.was; then(); }, 430);
   }
+  var SLD = { n: 0, was: false };
   function absorbEl(el) { if (!el) return; el.classList.remove("absorb"); void el.offsetWidth; el.classList.add("absorb"); setTimeout(function () { el.classList.remove("absorb"); }, 750); }
   function absorbNow(root, sel) {   // after a render: the new sum swells (a re-render during the swell carries on from where it was)
     if (!ABS || Date.now() - ABS.t > 700) return; var e = root.querySelector(sel); if (!e) return;
