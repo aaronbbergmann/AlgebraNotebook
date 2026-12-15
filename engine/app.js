@@ -763,6 +763,8 @@
   function facDone(its) {   // one group, and nothing more (number or letter) to take out of it
     if (its.length !== 1 || its[0].k !== "g") return false;
     if (facNeg(its)) return false;   // (the negative still to take out)
+    if (fmWrap(its)) return false;   // (the GCF is out, but what is left is a special product, 2(25x² − 4): factor it with the formula next)
+    if (its[0].b && !its[0].c && !facDone([{ k: "g", m: mk(1), items: its[0].b }])) return false;   // (a typed product, (5x + 2)(10x − 4): the second set of parentheses checked too)
     var g = 0, ms = its[0].items.map(function (t) { return facMono(t); }); if (ms.some(function (m) { return !m; })) { its[0].items.forEach(function (t) { g = gcd(g, t.n.d === 1 ? t.n.n : 1); }); return g <= 1; }
     ms.forEach(function (m) { g = gcd(g, m.n); });
     return g <= 1 && !Object.keys(ms[0].s).some(function (l) { return ms.every(function (m) { return m.s[l] > 0; }); });
@@ -1371,7 +1373,7 @@
           if (pass === 0 ? (sg0 || !tg0) : pass === 1 ? (sg0 || tg0) : !sg0) continue;
           var fb = facBuild(its[ii], its[jj], ii < jj); if (!fb.err) bs = { i: ii, j: jj, f: fb };
         }
-        if (!bs) return;
+        if (!bs) { if (FM || fmWrap(its)) { exRender(); if (!FM) dmCap("Factor " + exSay(fmWrap(its).items) + " with a formula."); fmDemoStep(300); } return; }   // (factoring completely: what is left in the parentheses is a special product)
         var sm = its[bs.i].k === "g" ? facWhole(its[bs.i]) : facCoef(its[bs.i]);
         exRender(); dmCap("Factor out " + facSay(sm) + ".");
         exMoveDemo('.exT[data-i="' + bs.i + '"] > ' + (its[bs.i].k === "g" ? ".exM" : ".exK"), '.exT[data-i="' + bs.j + '"]', function () { var nn = its.slice(); nn[bs.j] = bs.f.group; nn.splice(bs.i, 1); exSet(nn, bs.f.msg, bs.f.show); }, function () { if (!locked) exDemoStep(900); });
@@ -2748,9 +2750,12 @@
     }
   }
   function fmSideOf(S) {   // the terms being factored: an expression, or the side of an equation whose other side is 0
-    if (!EXP) return null; if (!EXP.eq) return EXP.items;
+    if (!EXP) return null; if (!EXP.eq) { var w = fmWrap(EXP.items); return w ? w.items : EXP.items; }
     return EXP[S] || null;
   }
+  // factoring completely (since 2026-12-15): the GCF taken out with the factor box, 50x² − 8 = 2(25x² − 4), leaves a special product inside the parentheses;
+  // the formula box then factors what is inside, and the GCF stays in front: 2(5x + 2)(5x − 2). The one group, or null
+  function fmWrap(its) { var g = its && its.length === 1 && its[0]; return g && g.k === "g" && !g.b && !g.c && !g.pw && g.items && fmFits(g.items) ? g : null; }
   function fmMono(t) {   // a term as { n: a fraction, L: { letter: power } } (letters are variables in an expression; letters as coefficients count too), or null
     if (!t || t.k === "g" || t.k === "q" || t.k === "r" || t.co || t.pm || t.abs) return null; var L = {};
     if (t.k === "x") (t.v || "x").replace(/([a-z])(?:\^(\d+))?/g, function (_, l, e) { L[l] = (L[l] || 0) + (e ? +e : 1); });
@@ -2937,7 +2942,7 @@
         if (zero) { EXP.rel = "="; EXP.zpq = true; EXP.sq = false; EXP.grq = true; EXP.zp = null; closeAsk(false); eqRender(); note(msg + " Now split it into equations."); }
         else { closeAsk(false); eqRender(); note(msg + (sqgOf(EXP.L, EXP.R) ? " Now take the square root of both sides." : "")); }
       }
-      else { EXP.grp = true; exSet([g], msg); }
+      else { var wr = fmWrap(EXP.items); if (wr) { g.m = JSON.parse(JSON.stringify(wr.m)); msg += " So " + exSay([wr]) + " = " + exSay([g]) + "."; } EXP.grp = true; exSet([g], msg); }   // (factoring completely: the GCF stays in front)
       if (demo && !locked) (EXP.eq ? eqDemoStep : exDemoStep)(900);
     }, 1200));
   }
@@ -2946,7 +2951,7 @@
     clearTimeout(DM4.t);
     DM4.t = setTimeout(function () {
       if (!EXP || !DM4.run || DM4.paused || locked) return;
-      var S = EXP.eq ? (fmFits(EXP.L) ? "L" : fmFits(EXP.R) ? "R" : "L") : null, its = fmSideOf(S || "L"), f = fmFits(its), sel = function (i) { return (EXP.eq ? "#exRow .exT[data-s=\"" + S + "\"]" : "#exRow .exT") + "[data-i=\"" + i + "\"]"; }, more = function () { fmDemoStep(700); };
+      var S = EXP.eq ? (fmFits(EXP.L) ? "L" : fmFits(EXP.R) ? "R" : "L") : null, its = fmSideOf(S || "L"), f = fmFits(its), sel = function (i) { if (!EXP.eq && fmWrap(EXP.items)) return "#exRow .exT[data-i=\"0\"]"; return (EXP.eq ? "#exRow .exT[data-s=\"" + S + "\"]" : "#exRow .exT") + "[data-i=\"" + i + "\"]"; }, more = function () { fmDemoStep(700); };
       if (!f) return; if (FM && FM.done) return;
       if (dnOne()) return;   // (Demo next step: one move, then the work goes back)
       if (!FM) { exMoveDemo(sel(f.ia), fmAnchor(), function () { fmShow(S); }, more, true); return; }
@@ -4587,7 +4592,7 @@
     { e: "eq", vf: 1 }, { e: "eq", vf: 2 },                                                                                                    // vertex form by completing the square (Algebra 2, 3.3): y = x² + bx + c, then y = ax² + bx + c                                                                               // 9.5 solving with the quadratic formula
     { e: "eq", qf: 1 }   /* 9.5 deriving the quadratic formula: always the top rung, the last one Level Up reaches */                                                                                  // 9.4 completing the square                                                                                  // 9.3 solving quadratic equations using square roots
   ];
-  var EXLAD = [0, 1, 2, 3, 4, 11, 12, 7, 8, 9, 5, 6, 13, 14, 15, 16, 17, 10];   // 15, 16, 17: special products (7.7), 17 with fractions or letters   // 15, 16: special products (7.7)   // expressions, in the same book's order: like terms and the distributive property, fractions, multiplying polynomials (7.2), factoring out the GCF (7.4), trinomials (7.5, 7.6), grouping (7.8)
+  var EXLAD = [0, 1, 2, 3, 4, 11, 12, 7, 8, 9, 5, 6, 13, 14, 15, 16, 17, 18, 10];   // 18: factoring completely, the GCF and then a special product (7.8, since 2026-12-15)   // 15, 16, 17: special products (7.7), 17 with fractions or letters   // 15, 16: special products (7.7)   // expressions, in the same book's order: like terms and the distributive property, fractions, multiplying polynomials (7.2), factoring out the GCF (7.4), trinomials (7.5, 7.6), grouping (7.8)
   function rung(e, f) { for (var i = 0; i < LADDER.length; i++) if (LADDER[i].e === e && f(LADDER[i])) return i; return 0; }
   function paneUnred(q) {   // the last step divides a whole number by a whole number that shares a factor with it, and the answer is not a whole number
     var sm = q.ks.reduce(function (t, k) { return add(t, k.k); }, mk(0)), c = add(q.c, neg(sm));
@@ -4747,7 +4752,7 @@
     if (grOf(its)) return 10;
     var fm0 = fmFits(its); if (fm0) return fm0.A.n.d > 1 || fm0.B.n.d > 1 || Object.keys(fm0.B.L).length || Object.keys(fm0.A.L).length > 1 ? 17 : fm0.kind === "dos" ? 15 : 16;
     var gt0 = grTri(its); if (gt0) return gt0.a === 1 ? 13 : 14;
-    if (!g && exFin(its) && facAll(its) >= 2) return 5;
+    if (!g && exFin(its) && facAll(its) >= 2) { var G18 = facAll(its); if (fmFits(its.map(function (t) { var c = JSON.parse(JSON.stringify(t)); c.n = mul(c.n, inv(mk(G18))); return c; }))) return 18; return 5; }   // (18: factoring completely, the GCF and then a special product, 50x² − 8 = 2(5x + 2)(5x − 2))
     return Math.max(0, Math.min(4, g ? (fr ? 4 : ng ? 3 : 2) : ng ? 1 : 0));
   }
   // ---- 2.4A exercises 5 to 7, in the format of Play Solve: one kind of problem each, no Level Up ----
@@ -4777,7 +4782,8 @@
     32: AN_BANK["3.1F-factor-special"].solve,   // 3.1F Factor Special Products: bank/3.1F-factor-special.js
     34: AN_BANK["3.1G-solve-zero"].solve,   // 3.1G Solve ax² + bx + c = 0 by Setting Equal to Zero: bank/3.1G-solve-zero.js
     35: AN_BANK["3.1G-solve-factored-form"].solve,   // 3.1G Solve Factored Form (ax + b)(cx + d) = 0: bank/3.1G-solve-factored-form.js
-    36: AN_BANK["3.1G-factor-trinomial"].solve   // 3.1G Factor ax² + bx + c: bank/3.1G-factor-trinomial.js
+    36: AN_BANK["3.1G-factor-trinomial"].solve,   // 3.1G Factor ax² + bx + c: bank/3.1G-factor-trinomial.js
+    37: AN_BANK["3.1F-factor-gcf-dos"].solve   // 3.1F Factor Completely: GCF, then Difference of Squares: bank/3.1F-factor-gcf-dos.js (the GCF box, then the formula box)
   };
   function svL() { return (act === "2.4" && lesson >= 5) || (act === "3.1" && !!C3SV[lesson]) || (act === "1.4D" && lesson === 1 && !subx && deOn()) || !!DE_SYS || !!DE_WP; }   // (and a system's one-variable equation, or a word problem's equation, while the Drag Equation solves it)   // (1.4 One Variable: the Drag Equation, step 5)
   function svAct() { return act === "2.4" || act === "3.1" || (act === "1.4D" && deOn()); }   // (a section whose exercises switch between the quiz engine and the Play Solve engine)
@@ -6059,9 +6065,9 @@
     "2.1": c2Built("2.1", ["Translations", "Reflections and Stretches", "Writing a Transformed Quadratic", "Using a Transformed Quadratic"], ["Translations", "Reflect & Stretch", "Write g", "Real Life"], function (l) { return l <= 3 ? ["demo", "sequence", "calculate", "solo", "create"] : ["demo", "sequence", "calculate", "solo"]; }, 3),
     "2.2": c2Built("2.2", ["Graphing Vertex Form", "Graphing Standard Form", "Minimum and Maximum Values", "Graphing Intercept Form", "Comparing Different Forms", "Interval Notation", "Domain", "Range", "Increasing", "Decreasing", "Memorize", "Characteristics of a Parabola"], ["Vertex Form", "Standard Form", "Min & Max", "Intercept Form", "Compare", "Interval", "Domain", "Range", "Increasing", "Decreasing", "Memorize", "Characteristics"], function (l) { return l === 11 ? ["demo", "sequence", "calculate"] : l === 1 ? ["demo", "sequence", "calculate", "solo", "create"] : ["demo", "sequence", "calculate", "solo"]; }),
     "3.1": c2Built("3.1", ["Solving by Graphing", "Simplifying Square Roots", "Solving with Square Roots", "Real Life", "Multiplying (Box Method)", "Factoring", "Solving by Factoring", "Solve with Special Products", "Solve ax\u00b2 + bx + c = 0 by Factoring", "Completing the Square", "Vertex Form by Completing the Square", "The Quadratic Formula", "The Discriminant", "4-Step Linear Equations", "Multiplying Binomials (Box Method)", "Simplifying Square Roots", "Solving with Square Roots (Simplify)", "Vertex and a Point", "Real Life Desmos", "Factoring Out the GCF", "Solve Factored Form", "Solve by Setting Equal to Zero",
-      "FOIL a Difference of Squares", "Match: FOIL a Difference of Squares", "Factor a Difference of Squares", "Big Idea: Difference of Squares", "FOIL a Perfect Square", "Match: FOIL a Perfect Square", "Factor a Perfect Square Trinomial", "Big Idea: Perfect Square Trinomials", "Match Each Equation with a Method", "Factor Special Products", "Memorize and Recognize Factoring Formulas", "Solve ax\u00b2 + bx + c = 0 by Setting Equal to Zero", "Solve Factored Form (ax + b)(cx + d) = 0", "Factor ax\u00b2 + bx + c"],
+      "FOIL a Difference of Squares", "Match: FOIL a Difference of Squares", "Factor a Difference of Squares", "Big Idea: Difference of Squares", "FOIL a Perfect Square", "Match: FOIL a Perfect Square", "Factor a Perfect Square Trinomial", "Big Idea: Perfect Square Trinomials", "Match Each Equation with a Method", "Factor Special Products", "Memorize and Recognize Factoring Formulas", "Solve ax\u00b2 + bx + c = 0 by Setting Equal to Zero", "Solve Factored Form (ax + b)(cx + d) = 0", "Factor ax\u00b2 + bx + c", "Factor Completely: GCF, then Difference of Squares"],
       ["Graphing", "Simplify Roots", "Square Roots", "Real Life", "Box Method", "Factoring", "Solve by Factoring", "Solve Special Products", "Solve ax\u00b2 + bx + c", "Complete the Square", "Vertex Form", "Quadratic Formula", "Discriminant", "4-Step Equations", "Binomials", "Simplify Roots", "Square Roots: Simplify", "Vertex & Point", "Real Life Desmos", "Factor the GCF", "Solve Factored Form", "Set Equal to Zero",
-      "FOIL DoS", "Match DoS", "Factor DoS", "Big Idea DoS", "FOIL Square", "Match Squares", "Factor PST", "Big Idea PST", "Match Methods", "Factor Special Products", "Factoring Formulas", "Set ax\u00b2 Equal to Zero", "Factored Form (ax + b)", "Factor ax\u00b2 + bx + c"]),
+      "FOIL DoS", "Match DoS", "Factor DoS", "Big Idea DoS", "FOIL Square", "Match Squares", "Factor PST", "Big Idea PST", "Match Methods", "Factor Special Products", "Factoring Formulas", "Set ax\u00b2 Equal to Zero", "Factored Form (ax + b)", "Factor ax\u00b2 + bx + c", "Factor GCF + DoS"]),
     "2.4": c2Built("2.4", ["Vertex and a Point", "Point and x-Intercepts", "Three Points", "Quadratic Regression", "3-Step Linear Equations", "Multiplying Binomials (Box Method)", "Simplifying Square Roots", "Distributing"], ["Vertex & Point", "Intercepts", "Three Points", "Regression", "3-Step Equations", "Box Method", "Square Roots", "Distributing"]),
     "Play Solve": { solver: true, title: "Solve", top: 1, modes: ["demo", "sequence", "calculate", "solo", "create"], key: "algebraProgress:PlaySolver", levels: [] },   // a Playground whose pane is the equation pane of 1.4 > One Variable > Create
     "Play Graph": { play: true, top: 1, key: "algebraProgress:Playground", levels: [] },

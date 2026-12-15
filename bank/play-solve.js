@@ -3,7 +3,7 @@
 // The notation is described above dePattern() in engine/app.js. Checked by tools/de_patterns.js: every problem a pattern makes is read by the
 // Drag Equation and classified by Play Solve onto its own rung. (Play Solve still uses its old generators until step 4 switches it over.)
 (window.AN_BANK || (window.AN_BANK = {}))["play-solve"] = {
-  id: "play-solve", version: 4, title: "Play Solve", engine: "drag",
+  id: "play-solve", version: 5, title: "Play Solve", engine: "drag",
   author: "Aaron Bergmann",
   ladder: [
     "{x=±1..9}{k=±1..9}{a=±2..6}{d=2..5}{q=±1..4}{? x+k!=0}[x + {k} = {x+k}|{k} + x = {x+k}|{a}x = {a*x}|1/{d}x = {q}|x + {k} = {x+k}|{k} + x = {x+k}|{a}x = {a*x}|1/{d}x = {q}|{x+k} = x + {k}|{x+k} = {k} + x|{a*x} = {a}x|{q} = 1/{d}x]",   // 0 {e:"pane",one:1}: x + 5 = 9, 3x = -12, 1/4x = 2 (a third with x on the right)
@@ -102,13 +102,14 @@
     "{m=1,1,1,1,-1}{a=1,1,1,2,3}{c=1,1,2}{b=±1..6}{d=±1..6}{m}({a}x + {b})({c}x + {d}) ; simplify",   // e7 exGen(7): (3x - 4)(x + 3), -(y - 2)(y - 4)
     "{p=1,1,1,2,2,2,-1,-2,3}{q=1,1,1,2,2,2,-1,-2,3}{m=±2..4}{a=±1..4}{b=±1..4}{c=±1..4}{e=±1..4}{f=±1..4}{g=±1..4}{i=±1..3}{j=±1..3}{k=±1..3}{l=±1..3}{n=±1..3}{o=±1..3}[{m}({p}x^2 + {a}x + {b})|{m}({p}x^3 + {a}x^2 + {b}x + {c})|({p}x + {a})({q}x^2 + {e}x + {f})|({p}x^2 + {a}x + {b})({q}x + {e})|({p}x^2 + {a}x + {b})({q}x^2 + {e}x + {f})|({p}x + {a})({q}x^3 + {e}x^2 + {f}x + {g})|({p}x^3 + {a}x^2 + {b}x + {c})({q}x + {e})|({p}x^2 + {i}x + {j})({q}x^3 + {l}x^2 + {n}x + {o})|({p}x^3 + {i}x^2 + {j}x + {k})({q}x^2 + {l}x + {n})|({p}x^3 + {i}x^2 + {j}x + {k})({q}x^3 + {l}x^2 + {n}x + {o})] ; simplify",   // e8 exGen(8): (x + 4)(2x^3 + x^2 + 3x + 2), -3(2x^3 + x^2 + x + 1)
     "{m=1,1,1,1,1,-1}{a=1,1,1,1,1,2}{c=1,1,1,1,1,2}{e=1,1,1,1,1,2}{b=±1..5}{d=±1..5}{f=±1..5}{? (a>1)+(c>1)+(e>1)<=1}{m}[x|({a}x + {b})|({a}x + {b})|({a}x + {b})|({a}x + {b})]({c}x + {d})({e}x + {f}) ; simplify",   // e9 exGen(9): (2x - 1)(x - 1)(x - 4), x(x + 2)(x - 5)
-    "{g=2..6}{a=±1..5}{b=±1..5}{c=±1..5}{? gcd(a,c)=1}[{g*a}x + {g*c}|{g*c} + {g*a}x|{g*a}x^2 + {g*c}|{g*c} + {g*a}x^2|{g*a}x + {g*c}|{g*c} + {g*a}x|{g*a}x^2 + {g*c}|{g*c} + {g*a}x^2|{g*a}x^2 + {g*b}x + {g*c}|{g*a}x^2 + {g*c} + {g*b}x|{g*b}x + {g*a}x^2 + {g*c}|{g*b}x + {g*c} + {g*a}x^2|{g*c} + {g*a}x^2 + {g*b}x|{g*c} + {g*b}x + {g*a}x^2] ; factor",   // e10 exGen(5): 4x^2 - 20 + 8x, -20x - 25
+    "{g=2..6}{a=±1..5}{b=±1..5}{c=±1..5}{? gcd(a,c)=1 && !(a*c<0 && sq(abs(a)) && sq(abs(c))) && b*b!=4*a*c}[{g*a}x + {g*c}|{g*c} + {g*a}x|{g*a}x^2 + {g*c}|{g*c} + {g*a}x^2|{g*a}x + {g*c}|{g*c} + {g*a}x|{g*a}x^2 + {g*c}|{g*c} + {g*a}x^2|{g*a}x^2 + {g*b}x + {g*c}|{g*a}x^2 + {g*c} + {g*b}x|{g*b}x + {g*a}x^2 + {g*c}|{g*b}x + {g*c} + {g*a}x^2|{g*c} + {g*a}x^2 + {g*b}x|{g*c} + {g*b}x + {g*a}x^2] ; factor",   // e10 exGen(5): 4x^2 - 20 + 8x, -20x - 25 (never a special product left inside, like 4(x^2 - 9): that is e17, factoring completely)
     "{g=1,1,1,2,3}{k=1,1,2}{j=±1..4}{i=±1..3}{? gcd(k,j)=1}[{g*k}hx + {g*j}hm|{g*j}bk + {g*k}bx|{g*k}px + {g*j}p|{g*j}c + {g*k}cx|{g*k}kx + {g*j}ak + {g*i}kn|{g*j}ma + {g*k}ax|{g*i}ch + {g*k}cx + {g*j}cp|{g*k}nx + {g*j}n] ; factor",   // e11 exGen(6): 2hx - 2hm, -2ak + 8kn + 2kx
     "{b=±1..7}{d=±1..7}{? b+d!=0 && b!=d}[x^2 + {b+d}x + {b*d}|x^2 + {b+d}x + {b*d}|x^2 + {b+d}x + {b*d}|{b*d} + {b+d}x + x^2] ; factor",   // e12 exGen(13): x^2 + 7x + 12
     "{a=1..3}{c=1..3}{b=±1..7}{d=±1..7}{? a*c!=1 && gcd(a,b)=1 && gcd(c,d)=1 && a*d+b*c!=0 && !(a=c && b=d)}[{a*c}x^2 + {a*d+b*c}x + {b*d}|{a*c}x^2 + {a*d+b*c}x + {b*d}|{a*c}x^2 + {a*d+b*c}x + {b*d}|{b*d} + {a*d+b*c}x + {a*c}x^2] ; factor",   // e13 exGen(14): 6x^2 - 13x - 5
     "{a=1,1,1,2,3,4}{b=1..9}[{a*a}x^2 - {b*b}|{a*a}x^2 - {b*b}|{a*a}x^2 - {b*b}|-{b*b} + {a*a}x^2] ; factor",   // e14 exGen(15): 9x^2 - 49
     "{a=1,1,1,2,3,4}{b=1..9}{s=±1..1}{a*a}x^2 + {s*2*a*b}x + {b*b} ; factor",   // e15 exGen(16): 16x^2 - 40x + 25
     "{a=1,1,1,1,2,3}{n=1..4}{d=2..5}{p=1..3}{q=1..4}{s=±1..1}{? !int(n/d) && gcd(p,q)=1}[{a*a}x^2 - {n*n/(d*d)}|{a*a}x^2 + {s*2*a*n/d}x + {n*n/(d*d)}|{p*p}x^2 - {q*q}y^2|{p*p}a^2 + {s*2*p*q}ab + {q*q}b^2|{p*p}a^2 - {q*q}b^2|{p*p}x^2 + {s*2*p*q}xy + {q*q}y^2] ; factor",   // e16 exGen(17): x^2 - 1/4, x^2 + 4/3x + 4/9, 9a^2 - 12ab + 4b^2, x^2 - 6xy + 9y^2
-    "{a=1,1,1,1,1,2,3}{c=1,1,1,1,1,2,3}{b=±1..6}{d=±1..6}{? gcd(a,b)=1 && gcd(c,d)=1}{a*c}x^2 + {a*d}x + {b*c}x + {b*d} ; factor",   // e17 exGen(10): 2x^2 + x - 8x - 4
+    "{g=2..6}{a=1,1,2,3,4,5}{b=1..7}{? gcd(a,b)=1 && g*a*a<=150 && g*b*b<=150}{g*a*a}x^2 - {g*b*b} ; factor",   // e17 level 18 (since 2026-12-15): factor completely, the GCF with the factor box, then the difference of squares with the formula: 50x^2 - 8 = 2(5x + 2)(5x - 2)
+    "{a=1,1,1,1,1,2,3}{c=1,1,1,1,1,2,3}{b=±1..6}{d=±1..6}{? gcd(a,b)=1 && gcd(c,d)=1}{a*c}x^2 + {a*d}x + {b*c}x + {b*d} ; factor",   // e18 exGen(10): 2x^2 + x - 8x - 4
   ]
 };
