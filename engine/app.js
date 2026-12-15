@@ -2615,13 +2615,13 @@
   function cbSel() {   // the wheel (Demo, Sequence) or the question (Calculate) that splits the x term
     var el = $("cbBox"), S = el && el.querySelector(".gsel"); if (!S) return; var on = cbSplitOn(); el.classList.toggle("withSel", on);
     if (!on) { S.innerHTML = ""; return; }
-    if (mode === "calculate") {
+    if (mode === "calculate") {   // Calculate: just b ÷ 2 = (the half goes in both boxes)
       if (S.querySelector(".gsAsk")) return;
-      S.innerHTML = "<div class=\"gsAsk\"><div class=\"gsQ\">Split " + exSay([cbTerm("lin")]) + " into two x terms for the square:</div><div class=\"gsIn\"><input autocomplete=\"off\" aria-label=\"First\" data-n=\"0\"><span>x +</span><input autocomplete=\"off\" aria-label=\"Second\" data-n=\"1\"><span>x</span></div></div>";
-      var ins = S.querySelectorAll(".gsIn input"), num = function (v) { return parse(String(v).replace(/−/g, "-").replace(/\s+/g, "")); };
-      var judge = function (enter) { var p = num(ins[0].value), q = num(ins[1].value); if (!p || !q) return; if (!same(add(p, q), CB.b)) { if (enter) cbMsg(ctsSay(p) + " + " + ctsSay(q) + " is not " + ctsSay(CB.b) + ".", true); return; } if (!same(p, q) && !enter) return; cbSplitPick([p, q]); };
-      [].forEach.call(ins, function (inp) { inp.addEventListener("input", function () { judge(false); }); inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") judge(true); }); inp.addEventListener("click", function (e) { e.stopPropagation(); }); });
-      setTimeout(function () { if (ins[0].isConnected && !SIM) ins[0].focus(); }, 40); return;
+      S.innerHTML = "<div class=\"gsAsk\"><div class=\"gsIn\"><span>" + ctsSay(CB.b) + " \u00f7 2 =</span><input autocomplete=\"off\" aria-label=\"Half of b\"></div></div>";
+      var inp = S.querySelector(".gsIn input"), h = mul(CB.b, mk(1, 2));
+      var judge = function (enter) { var q = parse(String(inp.value).replace(/\u2212/g, "-").replace(/\s+/g, "")); if (q && same(q, h)) { cbSplitPick([h, h]); return; } if (enter && inp.value.trim()) { cbMsg("Not quite: " + ctsSay(CB.b) + " \u00f7 2 is not " + inp.value.trim() + ".", true); inp.select(); } };
+      inp.addEventListener("input", function () { judge(false); }); inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") judge(true); }); inp.addEventListener("click", function (e) { e.stopPropagation(); });
+      setTimeout(function () { if (inp.isConnected && !SIM) inp.focus(); }, 40); return;
     }
     var P = cbPairs(); if (CB.si == null) CB.si = 0; CB.si = Math.max(0, Math.min(P.length - 1, CB.si));
     if (!S.firstChild || S.querySelector(".gsAsk")) {
@@ -2648,7 +2648,8 @@
     CB.done = true; CB.msg = ""; cbFill();
     var it = [{ k: "x", v: "x", n: CB.A }]; if (CB.B.n) it.push({ k: "c", n: CB.B }); var g = { k: "g", m: mk(1), items: it, b: JSON.parse(JSON.stringify(it)), pw: true }, S = CB.S;
     wkBox = { cells: CB.cells.map(function (c) { return exSay([cbTerm(c)]); }), rf: ["r0", "r1"].map(function (s) { return exSay([cbLabVal(s)]); }), cf: ["c0", "c1"].map(function (s) { return exSay([cbLabVal(s)]); }) };
-    CB.t.push(setTimeout(function () { var was = exSay(EXP[S]); cbHide(); var N = eqClone(); N[S] = [g]; eqSet(N, "Completed the square: " + was + " = " + exSay([g]) + "."); }, 1100));
+    var was = exSay(EXP[S]), keep = CB, N = eqClone(); N[S] = [g]; eqSet(N, "Completed the square: " + was + " = " + exSay([g]) + "."); CB = keep;   // (the equation changes now; the finished box stays to be looked at)
+    setTimeout(function () { document.addEventListener("pointerdown", function off(e) { document.removeEventListener("pointerdown", off, true); if (CB === keep) cbHide(); }, true); }, 0);   // (a click anywhere puts it away)
   }
   function vfABC() {   // y = ax² + bx + c from the problem as given: { a, b, c } as fractions
     var o = EXP.orig, Y = o.L.some(vfY) ? "L" : "R", T = exTot(o[Y === "L" ? "R" : "L"]); return { a: T["x^2"] || mk(0), b: T.x || mk(0), c: T[""] || mk(0) };
