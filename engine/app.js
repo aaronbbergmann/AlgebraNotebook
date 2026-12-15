@@ -2518,11 +2518,13 @@
   function cbShow(c) {
     cbHide(); ctsHide(); setTimeout(updUndo, 0); CB = { S: c.sd.S, A: c.A, B: c.B, k: c.k, kIn: c.kIn, b: c.sd.b, a: c.sd.a, cells: [null, null, null, null], lab: {}, split: false, si: null, t: [], msg: "", bad: false };
     var el = document.createElement("div"); el.id = "cbBox"; el.setAttribute("aria-label", "Completing the square with the box");
-    el.innerHTML = "<div class=\"grow\"><div class=\"ggrid\"><span></span><span class=\"gsp gtop\" data-sp=\"c0\"></span><span class=\"gsp gtop\" data-sp=\"c1\"></span><span class=\"gsp gleft\" data-sp=\"r0\"></span><span class=\"gcell\" data-k=\"0\" data-drop=\"cb:0\"></span><span class=\"gcell\" data-k=\"1\" data-drop=\"cb:1\"></span><span class=\"gsp gleft\" data-sp=\"r1\"></span><span class=\"gcell\" data-k=\"2\" data-drop=\"cb:2\"></span><span class=\"gcell\" data-k=\"3\" data-drop=\"cb:3\"></span></div><div class=\"gsel\" aria-label=\"Split the x term\"></div></div><div class=\"gmsg\"></div><button type=\"button\" class=\"gclear\" hidden>Clear the square</button><button type=\"button\" class=\"cbCts\">CTS Helper</button>";
+    el.innerHTML = "<div class=\"grow\"><div class=\"ggrid\"><span></span><span class=\"gsp gtop\" data-sp=\"c0\"></span><span class=\"gsp gtop\" data-sp=\"c1\"></span><span class=\"gsp gleft\" data-sp=\"r0\"></span><span class=\"gcell\" data-k=\"0\" data-drop=\"cb:0\"></span><span class=\"gcell\" data-k=\"1\" data-drop=\"cb:1\"></span><span class=\"gsp gleft\" data-sp=\"r1\"></span><span class=\"gcell\" data-k=\"2\" data-drop=\"cb:2\"></span><span class=\"gcell\" data-k=\"3\" data-drop=\"cb:3\"></span></div><div class=\"gsel\" aria-label=\"Split the x term\"></div></div><div class=\"gmsg\"></div><div class=\"cbGo\"></div><button type=\"button\" class=\"gclear\" hidden>Clear the square</button><button type=\"button\" class=\"cbCts\">CTS Helper</button>";
     (document.querySelector(".app") || document.body).appendChild(el);
     el.addEventListener("click", function (e) {
       if (e.target.closest(".cbCts")) { ctsOpen("box"); return; }
       if (e.target.closest(".gclear")) { cbClear(); return; }
+      if (e.target.closest(".cbAdd")) { cbAdd(); return; }
+      if (e.target.closest(".cbFac")) { cbFactor(); return; }
       var c0 = e.target.closest(".gcell"), sp = e.target.closest(".gsp"); if (!CB || CB.done) return;
       if (c0) cbCellClick(+c0.dataset.k); else if (sp && !sp.querySelector("input")) cbLabClick(sp.dataset.sp);
     });
@@ -2541,7 +2543,7 @@
   function cbSnap(eq) { CB.hist = CB.hist || []; CB.hist.push({ cells: CB.cells.slice(), lab: JSON.parse(JSON.stringify(CB.lab)), split: CB.split, kIn: CB.kIn, eq: !!eq }); updUndo(); }   // (eq: the step also changed the equation)
   function cbUndo() {   // one box move back (the corner also takes its number off both sides); with nothing left to take back, the box closes
     var h = CB.hist && CB.hist.pop(); if (!h) { cbHide(); updUndo(); return; }
-    CB.cells = h.cells; CB.lab = h.lab; CB.split = h.split; CB.kIn = h.kIn; CB.msg = ""; CB.bad = false;
+    CB.cells = h.cells; CB.lab = h.lab; CB.split = h.split; CB.kIn = h.kIn; if (h.eq) CB.added = false; CB.msg = ""; CB.bad = false;
     if (h.eq && hist.length) { var e = JSON.parse(hist.pop()); EXP.L = e.L; EXP.R = e.R; EXP.rel = e.rel || "="; var keep = CB; eqRender(); CB = keep; clearLog(); }
     cbFill(); updUndo();
   }
@@ -2558,7 +2560,7 @@
   }
   function cbCellClick(k) {
     var c = CB.cells[k];
-    if (c === "k") { cbMsg("The number is already added to both sides.", false); return; }
+    if (c === "k") { if (CB.kIn && CB.added) { cbMsg("The number is already added to both sides.", false); return; } cbSnap(false); CB.cells[k] = null; CB.msg = ""; cbFill(); return; }
     if (c === "h") { cbSnap(false); CB.cells = CB.cells.map(function (x) { return x === "h" ? null : x; }); CB.split = false; CB.msg = ""; cbFill(); return; }
     if (c) { cbSnap(false); CB.cells[k] = null; CB.msg = ""; cbFill(); return; }
     var q2 = cbQ2(); if (q2 < 0) { cbMsg("Put x² in the box first: drag it from the equation.", false); return; }
@@ -2575,9 +2577,8 @@
   }
   function cbConst() {   // the constant square: the number goes in the corner and is added to both sides
     if (!CB) return; var q2 = cbQ2(); if (q2 < 0) { q2 = 0; }
-    var k = 3 - q2; if (CB.cells[k] && CB.cells[k] !== "k") { cbMsg("Empty that corner first.", true); return; } cbSnap(!CB.kIn); CB.cells[k] = "k";
-    if (!CB.kIn) { CB.kIn = true; var keep = CB; eqAddAll(CB.k, true); CB = keep; }
-    CB.msg = "Added " + ctsSay(CB.k) + " to both sides."; CB.bad = false; cbFill(); cbDone();
+    var k = 3 - q2; if (CB.cells[k] && CB.cells[k] !== "k") { cbMsg("Empty that corner first.", true); return; } cbSnap(false); CB.cells[k] = "k";
+    CB.msg = ""; CB.bad = false; cbFill(); cbDone();   // (the number is added to both sides by its own button, "Add … to both sides of the equation")
   }
   function cbLabVal(sp) { var q2 = cbQ2(), i = +sp[1], hasX = sp[0] === "r" ? (q2 >> 1) === i : (q2 & 1) === i; return hasX ? { k: "x", v: "x", n: CB.A } : { k: "c", n: CB.B }; }
   function cbLabAvail(sp) { var q2 = cbQ2(); if (q2 < 0) return false; var i = +sp[1], ks = sp[0] === "r" ? [2 * i, 2 * i + 1] : [i, 2 + i]; return ks.some(function (k) { return !!CB.cells[k]; }); }
@@ -2615,6 +2616,8 @@
       function (next) { exTapDemo('#cbBox [data-sp="r1"]', function () { cbLabClick("r1"); }, next); },
       function (next) { exTapDemo('#cbBox [data-sp="c1"]', function () { cbLabClick("c1"); }, next); },
       function (next) { dmCap("The number goes in the corner."); var sd2 = ctsSide(); if (CB && CB.kIn && sd2 && sd2.ic >= 0) exMoveDemo('#exRow .exT[data-s="' + sd2.S + '"][data-i="' + sd2.ic + '"]', '#cbBox [data-k="3"]', function () { cbPlace(3, sd2.S, sd2.ic); }, next, true); else exTapDemo('#cbBox [data-k="3"]', function () { cbCellClick(3); }, next); },
+      function (next) { if (CB && !CB.kIn) exTapDemo("#cbBox .cbAdd", function () { cbAdd(); }, next); else next(); },
+      function (next) { exTapDemo("#cbBox .cbFac", function () { cbFactor(); }, next); },
       function (next) { wait(1800, function () { cbHide(); next(); }); }
     ];
     var go = function (i) { if (!alive()) return; if (i >= Q.length) { more(); return; } Q[i](function () { go(i + 1); }); };
@@ -2660,17 +2663,24 @@
     var n = CB.cells.filter(Boolean).length, m = el.querySelector(".gmsg"); m.className = "gmsg" + (CB.bad ? " bad" : "");
     m.textContent = CB.msg || (CB.done ? "Completed the square!" : "");   // (no instructions: only feedback)
     var gc = el.querySelector(".gclear"); if (gc) gc.hidden = !!CB.done || !(n || Object.keys(CB.lab).length);
+    var go = el.querySelector(".cbGo"), full = CB.cells.every(Boolean) && CB.cells.indexOf("lin") < 0 && ["r0", "r1", "c0", "c1"].every(function (q) { return CB.lab[q]; });
+    if (go) go.innerHTML = CB.done ? "" : CB.cells.indexOf("k") >= 0 && !CB.kIn ? "<button type=\"button\" class=\"cbAdd\">Add " + ctsSay(CB.k) + " to both sides of the equation</button>" : CB.kIn && full ? "<button type=\"button\" class=\"cbFac\">Factor</button>" : "";
     var cb = el.querySelector(".cbCts"); if (cb) cb.hidden = !!CB.done || CB.cells.indexOf("k") >= 0;
     cbSel();
   }
-  function cbDone() {   // every box and every factor: the side becomes (Ax + B)²
-    if (!CB || CB.done) return; var full = CB.cells.every(Boolean) && CB.cells.indexOf("lin") < 0 && ["r0", "r1", "c0", "c1"].every(function (s) { return CB.lab[s]; }); if (!full) return;
+  function cbDone() { if (CB && !CB.done) cbFill(); }   // (every box and factor filled: the plum buttons take it from there, cbAdd then cbFactor)
+  function cbAdd() {   // "Add 25 to both sides of the equation"
+    if (!CB || CB.done || CB.kIn) return; cbSnap(true); CB.kIn = true; CB.added = true; var keep = CB; eqAddAll(CB.k, true); CB = keep; CB.msg = "Added " + ctsSay(CB.k) + " to both sides."; CB.bad = false; cbFill();
+  }
+  function cbFactor() {   // "Factor": the perfect square trinomial becomes (Ax + B)²; the box stays until a click outside it
+    var full = CB && CB.cells.every(Boolean) && CB.cells.indexOf("lin") < 0 && ["r0", "r1", "c0", "c1"].every(function (q) { return CB.lab[q]; }); if (!full || !CB.kIn || CB.done) return;
     CB.done = true; CB.msg = ""; cbFill();
     var it = [{ k: "x", v: "x", n: CB.A }]; if (CB.B.n) it.push({ k: "c", n: CB.B }); var g = { k: "g", m: mk(1), items: it, b: JSON.parse(JSON.stringify(it)), pw: true }, S = CB.S;
     wkBox = { cells: CB.cells.map(function (c) { return exSay([cbTerm(c)]); }), rf: ["r0", "r1"].map(function (s) { return exSay([cbLabVal(s)]); }), cf: ["c0", "c1"].map(function (s) { return exSay([cbLabVal(s)]); }) };
-    var was = exSay(EXP[S]), keep = CB, N = eqClone(); N[S] = [g]; eqSet(N, "Completed the square: " + was + " = " + exSay([g]) + "."); CB = keep;   // (the equation changes now; the finished box stays to be looked at)
-    setTimeout(function () { document.addEventListener("pointerdown", function off(e) { document.removeEventListener("pointerdown", off, true); if (CB === keep) cbHide(); }, true); }, 0);   // (a click anywhere puts it away)
+    var was = exSay(EXP[S]), keep = CB, N = eqClone(); N[S] = [g]; eqSet(N, "Completed the square: " + was + " = " + exSay([g]) + "."); CB = keep;
+    setTimeout(function () { document.addEventListener("pointerdown", function off(e) { var bx = $("cbBox"); if (CB !== keep) { document.removeEventListener("pointerdown", off, true); return; } if (bx && bx.contains(e.target)) return; document.removeEventListener("pointerdown", off, true); cbHide(); }, true); }, 0);   // (a click outside the box puts it away)
   }
+
   function vfABC() {   // y = ax² + bx + c from the problem as given: { a, b, c } as fractions
     var o = EXP.orig, Y = o.L.some(vfY) ? "L" : "R", T = exTot(o[Y === "L" ? "R" : "L"]); return { a: T["x^2"] || mk(0), b: T.x || mk(0), c: T[""] || mk(0) };
   }
