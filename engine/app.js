@@ -852,6 +852,7 @@
     if (its.length === 1 && its[0].k !== "g" && its[0].n.n === 0) return "0";
     var d = document.createElement("div"); d.innerHTML = exHtml(its).replace(/<sup[^>]*>(\d+)<\/sup>/g, "^$1").replace(/<span class="fr exOvF"><span><span class="exG exOvG">([\s\S]*?)<\/span><\/span><span><span class="exM exOvD"[^>]*>(\d+)<\/span><\/span><\/span>/g, function (_, a, b) { return "(" + a.replace(/<[^>]*>/g, "") + ")/" + b; }).replace(/<span class="fr"><span>([\s\S]*?)<\/span><span>([\s\S]*?)<\/span><\/span>/g, function (_, a, b) { var A = a.replace(/<[^>]*>/g, ""), B = b.replace(/<[^>]*>/g, ""); return (A.length > 1 && /[+\u2212]/.test(A) ? "(" + A + ")" : A) + "/" + (B.length > 1 ? "(" + B + ")" : B); }); return d.textContent.replace(/([+−])/g, " $1 ").replace(/^ − /, "−").replace(/\( − /g, "(−").replace(/\| − /g, "|−").replace(/^\|\s+/, "|").trim();
   }
+  var exSayRaw = exSay; exSay = function (its) { return exSayRaw(its).replace(/([^\s=(\u00b1])\u00b1\s*/g, "$1 \u00b1 "); };   // (a ± between terms is spaced like + and −: x = −3 ± √15)
   function exPair(i, j) { var its = EXP.items; return i < j ? [its[i], its[j]] : [its[j], its[i]]; }
   // a minus sign in front of parentheses is the drag handle that distributes it (it means -1): -(x + 1) becomes -x - 1
   function exSignOf(el) { var p = el.previousElementSibling; return el.querySelector(":scope > .exG") && !el.querySelector(":scope > .exM") && p && p.classList.contains("exOp") && p.textContent === "\u2212" ? p : null; }
@@ -2600,6 +2601,25 @@
     inp.addEventListener("input", function () { chk(false); }); inp.addEventListener("keydown", function (ev) { ev.stopPropagation(); if (ev.key === "Enter") chk(true); else if (ev.key === "Escape") cbFill(); });
     inp.addEventListener("click", function (ev) { ev.stopPropagation(); });
   }
+  function cbDemo() {   // the demo: drag x² up (the perfect square trinomial box shows), change its mind and bring it down (the box method), then fill the box
+    var alive = function () { return EXP && DM4.run && !DM4.paused; }, more = function () { if (!locked) eqDemoStep(900); }, c = cbCheck(); if (c.err) { fmDemoStep(300); return; }
+    var sd = c.sd, sel = function (i) { return '#exRow .exT[data-s="' + sd.S + '"][data-i="' + i + '"]'; }, src = document.querySelector(sel(sd.ix2)); if (!src) { fmDemoStep(300); return; }
+    var p = ctr(src), R = $("exRow").getBoundingClientRect(), wait = function (ms, fn) { DM4.t = setTimeout(function () { if (alive()) fn(); }, ms); };
+    var Q = [
+      function (next) { wait(400, function () { handGo(p, 700); wait(900, function () { handTap(); handGo({ x: p.x, y: R.top - 60 }, 700); dmCap("Drag x\u00b2 up for the perfect square trinomial box..."); wait(800, function () { if (fmFits(EXP[sd.S])) fmShow(sd.S); wait(1300, next); }); }); }); },
+      function (next) { dmCap("...or down for the box method."); fmHide(); handGo({ x: p.x, y: R.bottom + 140 }, 900); wait(1000, function () { cbShow(cbCheck()); wait(700, function () { var c0 = document.querySelector('#cbBox [data-k="0"]'); if (c0) handGo(ctr(c0), 600); wait(700, function () { cbPlace(0, sd.S, sd.ix2); next(); }); }); }); },
+      function (next) { dmCap("Put the x term next to it."); exMoveDemo(sel(sd.ix1), '#cbBox [data-k="1"]', function () { cbPlace(1, sd.S, sd.ix1); }, next, true); },
+      function (next) { dmCap("Split it into two equal halves."); var P = cbPairs(), j = P.findIndex(function (q) { return same(q[0], q[1]); }); if (CB) { CB.si = j; cbFill(); } wait(700, function () { exTapDemo('#cbBox .gsDial [data-g="go"]', function () { cbSplitPick(cbPairs()[j]); }, next); }); },
+      function (next) { dmCap("The factors outside the box."); exTapDemo('#cbBox [data-sp="r0"]', function () { cbLabClick("r0"); }, next); },
+      function (next) { exTapDemo('#cbBox [data-sp="c0"]', function () { cbLabClick("c0"); }, next); },
+      function (next) { exTapDemo('#cbBox [data-sp="r1"]', function () { cbLabClick("r1"); }, next); },
+      function (next) { exTapDemo('#cbBox [data-sp="c1"]', function () { cbLabClick("c1"); }, next); },
+      function (next) { dmCap("The number goes in the corner."); var sd2 = ctsSide(); if (CB && CB.kIn && sd2 && sd2.ic >= 0) exMoveDemo('#exRow .exT[data-s="' + sd2.S + '"][data-i="' + sd2.ic + '"]', '#cbBox [data-k="3"]', function () { cbPlace(3, sd2.S, sd2.ic); }, next, true); else exTapDemo('#cbBox [data-k="3"]', function () { cbCellClick(3); }, next); },
+      function (next) { wait(1800, function () { cbHide(); next(); }); }
+    ];
+    var go = function (i) { if (!alive()) return; if (i >= Q.length) { more(); return; } Q[i](function () { go(i + 1); }); };
+    go(0);
+  }
   function cbPairs() {   // ways to split b into two parts: whole numbers around half of b, and the two equal halves
     var b = CB.b, h = mul(b, mk(1, 2)), o = [], base = Math.floor(h.n / h.d);
     for (var p = base - 3; p <= base + 4; p++) o.push([mk(p), add(b, mk(-p))]);
@@ -3446,7 +3466,7 @@
       }
       return null;
     }
-    for (var q = 0; q < 2; q++) { var t0 = EXP[sd[q]], o0 = EXP[sd[1 - q]]; if (t0.length === 1 && t0[0].k === "x" && !same(t0[0].n, mk(1)) && o0.every(function (u) { return u.k === "c" || u.k === "x" || (u.k === "r" && !u.pm); })) return { S: sd[q], O: sd[1 - q] }; }
+    for (var q = 0; q < 2; q++) { var t0 = EXP[sd[q]], o0 = EXP[sd[1 - q]]; if (t0.length === 1 && t0[0].k === "x" && !same(t0[0].n, mk(1)) && o0.every(function (u) { return u.k === "c" || u.k === "x" || u.k === "r"; })) return { S: sd[q], O: sd[1 - q] }; }
     return null;
   }
   function eqSideHtml(S, hot, live, dv) {
@@ -3990,7 +4010,7 @@
       if (locked) return;
       var step = eqNextStep(); if (!step) { if (EXP.quad) dmCap("That is as far as the demo goes with x squared for now."); return; }
       eqRender(); dmCap(step.cap);
-      if (step.fm) { fmDemoStep(300); return; }   // factor the perfect square trinomial with the formula
+      if (step.fm) { if (ctsCtx() && !EXONE && !cbCheck().err) cbDemo(); else fmDemoStep(300); return; }   // factor the perfect square trinomial with the formula (completing the square: up for a moment, then the box method)
       if (step.cts && !EXONE) { ctsDemoStep(step); return; }   // (completing the square: the CTS Helper works out the number)
       if (step.anim) { exDragDemo(step.anim, step.run, function () { if (!locked) eqDemoStep(900); }, step.key); return; }
       if (step.mv) { exMoveDemo(step.mv[0], step.mv[1], step.run, function () { if (!locked) eqDemoStep(900); }); return; }
@@ -4008,6 +4028,13 @@
     if (sg0 && EXP.psm === "f" && EXP.goal === "factor") sg0 = null;   // (Play Solve factoring (p + 5)² = 49: multiply out, never ±√)
     if (sg0 && sg0.g.pw) return { mv: ['#exRow .exT[data-s="' + sg0.S + '"][data-i="0"] .exPw', "#exRow .exEq"], cap: "Undo the exponent: \u00b1\u221a.", run: function () { eqRootG(sg0.S, 0); } };
     if (!EXP.zp && EXP.L.concat(EXP.R).some(function (t) { return t.mf || (t.k === "r" && !radDone(t)); })) { for (var q9 = 0; q9 < 2; q9++) { var S9 = q9 ? "R" : "L"; for (var i9 = 0; i9 < EXP[S9].length; i9++) if (EXP[S9][i9].mf || (EXP[S9][i9].k === "r" && !radDone(EXP[S9][i9]))) return rfDemo(S9, i9); } }
+    if (ctsCtx() && !EXP.zp) {   // (completing the square: with ± on one side, move the number and divide first, x = −4 ± 2√2; click ± last to separate the answers)
+      var pmS = ["L", "R"].filter(function (q) { return EXP[q].some(function (t) { return t.pm; }); })[0];
+      if (pmS) { var xS = eqOther(pmS), xs = EXP[xS], icx = xs.findIndex(function (t) { return t.k === "c" && !hasS(t) && !t.pm; });
+        if (icx >= 0 && xs.some(function (t) { return t.k === "x"; })) return { mv: ['#exRow .exT[data-s="' + xS + '"][data-i="' + icx + '"]', "#exRow .exEq"], cap: undoW(xs[icx]), run: function () { var b = eqBuild(xS, icx, pmS, -1); eqSet(b.N, b.msg); } };
+        var drx = eqDivReady(); if (drx && drx.S === xS) return { mv: ['#exRow .exT[data-s="' + xS + '"][data-i="0"] .exCo', "#exRow .exEq"], cap: "Divide by the number in front of x.", run: function () { eqDivide(); } };
+      }
+    }
     if (!EXP.zp && EXP.L.concat(EXP.R).some(function (t) { return t.pm; })) return { tap: ".exPm", cap: "\u00b1 means two equations: split them.", run: function () { eqPm(); } };
     if (!EXP.zp) for (var uq = 0; uq < 2; uq++) { var Su = uq ? "R" : "L"; for (var ui = 0; ui < EXP[Su].length; ui++) if (EXP[Su][ui].u) return { tap: '.exT[data-s="' + Su + '"][data-i="' + ui + '"]', cap: "Simplify the fraction.", run: (function (S, i) { return function () { eqFrSimp(S, i); }; })(Su, ui) }; }   // fractions from dividing every term are simplified first
     if (EXP.psm === "f" && EXP.goal === "factor" && !EXP.zp && !EXP.zpq && EXP.L.length === 1 && EXP.L[0].k === "c" && !EXP.L[0].n.n && !EXP.R.some(function (t) { return t.k === "g"; }) && EXP.R.length > 1) return { tap: "#exRow .exEq", cap: "Write the equation the other way round: the 0 on the right.", run: function () { var N = eqClone(), t = N.L; N.L = N.R; N.R = t; if (N.rel && N.rel !== "=") N.rel = relRev(N.rel); eqSet(N, "Write it the other way round."); } };
