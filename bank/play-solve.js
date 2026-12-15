@@ -3,7 +3,7 @@
 // The notation is described above dePattern() in engine/app.js. Checked by tools/de_patterns.js: every problem a pattern makes is read by the
 // Drag Equation and classified by Play Solve onto its own rung. (Play Solve still uses its old generators until step 4 switches it over.)
 (window.AN_BANK || (window.AN_BANK = {}))["play-solve"] = {
-  id: "play-solve", version: 3, title: "Play Solve", engine: "drag",
+  id: "play-solve", version: 4, title: "Play Solve", engine: "drag",
   author: "Aaron Bergmann",
   ladder: [
     "{x=±1..9}{k=±1..9}{a=±2..6}{d=2..5}{q=±1..4}{? x+k!=0}[x + {k} = {x+k}|{k} + x = {x+k}|{a}x = {a*x}|1/{d}x = {q}|x + {k} = {x+k}|{k} + x = {x+k}|{a}x = {a*x}|1/{d}x = {q}|{x+k} = x + {k}|{x+k} = {k} + x|{a*x} = {a}x|{q} = 1/{d}x]",   // 0 {e:"pane",one:1}: x + 5 = 9, 3x = -12, 1/4x = 2 (a third with x on the right)
@@ -87,8 +87,8 @@
     "{a=1..4}{b=±1..9}{c=±1..9}{? b*b-4*a*c>0 && sq(b*b-4*a*c)}{a}x^2 + {b}x + {c} = 0 ; quadratic formula",   // 78 {e:"eq",qu:1}: 2x^2 - 3x - 2 = 0
     "{a=1,1,1,1,2,2,2,2,3,3,3,3,-1,-1,-1,-2,-2,-2}{b=±1..9}{c=±1..9}{? b*b-4*a*c>0 && !sq(b*b-4*a*c)}{a}x^2 + {b}x + {c} = 0 ; quadratic formula",   // 79 {e:"eq",qu:2}: x^2 - 6x + 3 = 0
     "{a=1,1,1,1,2,2,2,2,3,3,3,3,-1,-1,-1,-2,-2,-2}{b=±1..9}{c=±1..9}{t=±1..5}{? b*b-4*a*c>=0}[{a}x^2 + {b}x = {-c}|{a}x^2 = {-b}x + {-c}|{a}x^2 + {b}x + {c+t} = {t}|{a}x^2 + {b}x = {-c}|{a}x^2 = {-b}x + {-c}|{a}x^2 + {b}x + {c+t} = {t}|{-c} = {a}x^2 + {b}x|{-b}x + {-c} = {a}x^2|{t} = {a}x^2 + {b}x + {c+t}] ; quadratic formula",   // 80 {e:"eq",qu:3}: x^2 - 4x = -1, 3x^2 = -2x + 4
-    "{h=±1..10}{c=±1..40}y = x^2 + {-2*h}x + {c} ; vertex form",   // 81 {e:"eq",vf:1}: y = x^2 - 10x + 22 -> y = (x - 5)^2 - 3
-    "{a=2..5}{h=±1..6}{c=±1..40}y = {a}x^2 + {-2*a*h}x + {c} ; vertex form",   // 82 {e:"eq",vf:2}: y = 2x^2 + 24x + 25 -> y = 2(x + 6)^2 - 47
+    "{h=±1..10}{k=-10..10}{? k+h*h!=0}y = x^2 + {-2*h}x + {k+h*h} ; vertex form",   // 81 {e:"eq",vf:1}: y = x^2 - 10x + 22 -> y = (x - 5)^2 - 3 (h and k from -10 to 10)
+    "{a=2..5}{h=±1..10}{k=-10..10}{? k+a*h*h!=0}y = {a}x^2 + {-2*a*h}x + {k+a*h*h} ; vertex form",   // 82 {e:"eq",vf:2}: y = 2x^2 + 24x + 79 -> y = 2(x + 6)^2 + 7 (h and k from -10 to 10)
     "ax^2 + bx + c = 0",   // 83 {e:"eq",qf:1}: deriving the quadratic formula
   ],
   expr: [
