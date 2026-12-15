@@ -2558,9 +2558,9 @@
     cbConst();
   }
   function cbAskConst(k) {   // Calculate: the constant square typed
-    var el = $("cbBox"), e = el.querySelector("[data-k=\"" + k + "\"]"); e.innerHTML = "<input autocomplete=\"off\" aria-label=\"The number in the corner\" placeholder=\"?\">";
+    var el = $("cbBox"), e = el.querySelector("[data-k=\"" + k + "\"]"); e.innerHTML = "<input autocomplete=\"off\" aria-label=\"The number in the corner\">";
     var inp = e.querySelector("input"); inp.focus();
-    var chk = function (enter) { var q = parse(String(inp.value).replace(/−/g, "-").replace(/\s+/g, "")); if (q && same(q, CB.k)) { cbConst(); return; } if (enter && inp.value.trim()) { cbMsg("Not quite. The corner is the second term of the binomial, squared: (" + ctsSay(mul(CB.b, mk(1, 2))) + " ÷ " + ctsSay(CB.A) + ")². The CTS Helper can work it out.", true); } };
+    var chk = function (enter) { var q = parse(String(inp.value).replace(/−/g, "-").replace(/\s+/g, "")); if (q && same(q, CB.k)) { e.innerHTML = ""; cbConst(); setTimeout(function () { cbNextAsk(null); }, 0); return; } if (enter && inp.value.trim()) { cbMsg("Not quite. The corner is the second term of the binomial, squared: (" + ctsSay(mul(CB.b, mk(1, 2))) + " ÷ " + ctsSay(CB.A) + ")². The CTS Helper can work it out.", true); } };
     inp.addEventListener("input", function () { chk(false); }); inp.addEventListener("keydown", function (ev) { ev.stopPropagation(); if (ev.key === "Enter") chk(true); else if (ev.key === "Escape") cbFill(); });
     inp.addEventListener("click", function (ev) { ev.stopPropagation(); });
   }
@@ -2578,10 +2578,16 @@
     if (mode === "calculate") { cbAskLab(sp); return; }
     cbSnap(false); CB.lab[sp] = true; CB.msg = ""; cbFill(); cbDone();
   }
+  function cbTyped(v) { var t = String(v || ""); if (SV && SV !== "x") t = t.replace(new RegExp(SV, "g"), "x"); return t; }   // (the problem's own letter, like w, is read as x)
+  function cbNextAsk(was) {   // Calculate: a right entry moves the cursor on, to an open factor on the other side first (rows and columns), then the corner
+    if (!CB || CB.done || mode !== "calculate") return; var other = was && was[0] === "r" ? ["c0", "c1", "r0", "r1"] : ["r0", "r1", "c0", "c1"];
+    var sp = other.filter(function (q) { return !CB.lab[q] && cbLabAvail(q); })[0]; if (sp) { cbAskLab(sp); return; }
+    var q2 = cbQ2(); if (q2 >= 0 && !CB.cells[3 - q2] && !cbSplitOn()) cbAskConst(3 - q2);
+  }
   function cbAskLab(sp) {
-    var el = $("cbBox"), e = el.querySelector("[data-sp=\"" + sp + "\"]"); e.innerHTML = "<input autocomplete=\"off\" aria-label=\"Factor\" placeholder=\"?\">";
+    var el = $("cbBox"), e = el.querySelector("[data-sp=\"" + sp + "\"]"); e.classList.remove("ready"); e.innerHTML = "<input autocomplete=\"off\" aria-label=\"Factor\">";
     var inp = e.querySelector("input"), want = cbLabVal(sp); inp.focus();
-    var chk = function (enter) { var r = exParse(inp.value); if (typeof r !== "string" && r.length === 1 && r[0].k === want.k && exKey(r[0]) === exKey(want) && same(r[0].n, want.n)) { cbSnap(false); CB.lab[sp] = true; CB.msg = ""; cbFill(); cbDone(); return; }
+    var chk = function (enter) { var r = exParse(cbTyped(inp.value)); if (typeof r !== "string" && r.length === 1 && r[0].k === want.k && exKey(r[0]) === exKey(want) && same(r[0].n, want.n)) { cbSnap(false); CB.lab[sp] = true; CB.msg = ""; e.innerHTML = ""; cbFill(); cbDone(); setTimeout(function () { cbNextAsk(sp); }, 0); return; }
       if (enter && inp.value.trim()) cbMsg("Not quite. The factor times the factor across has to give each box" + (want.k === "x" ? ": what squares to make " + exSay([cbTerm("x2")]) + "?" : ": half of " + ctsSay(CB.b) + "x, divided by " + exSay([{ k: "x", v: "x", n: CB.A }]) + "."), true); };
     inp.addEventListener("input", function () { chk(false); }); inp.addEventListener("keydown", function (ev) { ev.stopPropagation(); if (ev.key === "Enter") chk(true); else if (ev.key === "Escape") cbFill(); });
     inp.addEventListener("click", function (ev) { ev.stopPropagation(); });
@@ -2596,7 +2602,7 @@
   function cbSplitPick(q) {
     if (!same(q[0], q[1])) { cbMsg(exSay([{ k: "x", v: "x", n: q[0] }, { k: "x", v: "x", n: q[1] }]) + " adds to " + exSay([cbTerm("lin")]) + ", but the rows and columns of a square are the same, so the two x terms must be equal.", true); return; }
     var p = CB.cells.indexOf("lin"), o = 3 - p; if (CB.cells[o]) { cbMsg("Empty the box across from the x term first.", true); return; }
-    cbSnap(false); CB.cells[p] = "h"; CB.cells[o] = "h"; CB.split = true; CB.msg = exSay([cbTerm("lin")]) + " = " + exSay([cbTerm("h"), cbTerm("h")]) + "."; CB.bad = false; cbFill(); cbDone();
+    cbSnap(false); CB.cells[p] = "h"; CB.cells[o] = "h"; CB.split = true; CB.msg = exSay([cbTerm("lin")]) + " = " + exSay([cbTerm("h"), cbTerm("h")]) + "."; CB.bad = false; cbFill(); cbDone(); setTimeout(function () { cbNextAsk(null); }, 0);
   }
   function cbSel() {   // the wheel (Demo, Sequence) or the question (Calculate) that splits the x term
     var el = $("cbBox"), S = el && el.querySelector(".gsel"); if (!S) return; var on = cbSplitOn(); el.classList.toggle("withSel", on);

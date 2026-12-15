@@ -1076,3 +1076,5 @@
 
   #ctsBox .ctPar{font-size:1.75em;line-height:1;vertical-align:middle;font-weight:300}
   #ctsBox sup{font-size:.7em}
+
+  #cbBox .gsp:has(input)::after{content:none}
