@@ -3590,7 +3590,7 @@
     var dv = function (its, Sd) { return its.map(function (u, j) {
       if (u.k === "g") { u.m = mul(u.m, ia); return u; }
       var n0 = u.n; u.n = mul(u.n, ia); delete u.u; delete u.ov;
-      if (whole && !(Sd === S && j === i) && n0.d === 1 && (u.k === "c" || u.k === "x") && !hasS(u)) u.u = { n: n0.n * (a.n < 0 ? -1 : 1), d: Math.abs(a.n) };   // 8 ÷ 2 is written 8/2 until it is clicked
+      if (whole && !(Sd === S && j === i) && n0.d === 1 && (u.k === "c" || u.k === "x") && !hasS(u) && gcd(Math.abs(n0.n), Math.abs(a.n)) > 1) u.u = { n: n0.n * (a.n < 0 ? -1 : 1), d: Math.abs(a.n) };   // 8 ÷ 2 is written 8/2 until it is clicked (4 ÷ 3 = 4/3 is already simplified: nothing to click)
       return u; }); };
     N.L = dv(N.L, "L"); N.R = dv(N.R, "R");
     ["L", "R"].forEach(function (Sd) { for (var j = N[Sd].length - 1; j >= 0; j--) { var g = N[Sd][j]; if (g.k === "g" && same(g.m, mk(1)) && !g.b && !g.abs && !g.pm) N[Sd].splice.apply(N[Sd], [j, 1].concat(g.items)); } });
