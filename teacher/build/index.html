@@ -98,7 +98,7 @@
       <select id="sec" aria-label="Section"><option value="">Every section</option></select>
     </div>
     <div class="bank" id="bank"></div>
-    <div class="foot"><span class="h" id="bankN"></span><button class="pri" id="bankDone">Done</button></div>
+    <div class="foot"><span class="h" id="bankN"></span></div>
   </div>
 </div>
 <div class="ov" id="clsOv" hidden>
@@ -160,7 +160,7 @@
   function openBank() { added = 0; $("bankN").textContent = ""; $("bankOv").hidden = false; drawBank(); setTimeout(function () { $("find").focus(); }, 0); }
   function closeBank() { $("bankOv").hidden = true; }
   $("find").addEventListener("input", drawBank); $("sec").addEventListener("change", drawBank);
-  $("bankX").addEventListener("click", closeBank); $("bankDone").addEventListener("click", closeBank);
+  $("bankX").addEventListener("click", closeBank);
   $("bankOv").addEventListener("click", function (e) { if (e.target === $("bankOv")) closeBank(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("bankOv").hidden) closeBank(); });
   $("bank").addEventListener("click", function (e) {
