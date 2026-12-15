@@ -1398,7 +1398,7 @@
     }, ms);
   }
   // ---- Create: a square root to simplify (√200, √(72), 3√12, sqrt(50)), with the Product Property of Square Roots: √(a·b) = √a · √b.  Each click on the root
-  // takes out a perfect square factor: Sequence, a wheel of factor pairs; Calculate, a typed pair; Demo, the biggest perfect square; Write, the answer typed ----
+  // takes out a perfect square factor: Sequence, a list of factor pairs to click; Calculate, a typed pair; Demo, the biggest perfect square; Write, the answer typed ----
   function rdIn(str) {   // the typed square root: { c: the number in front, n: under the root } or an error message
     var t = String(str).toLowerCase().replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/sqrt/g, "√").replace(/[*·⋅]/g, ""), m = /^([+-]?)(\d*)√(?:\((\d+)\)|(\d+))$/.exec(t);
     if (!m) return "Type one square root, like √200, √(72) or 3√12.";
@@ -2268,35 +2268,28 @@
     }
     grFill(); grMark();
   }
-  // ---- the AC method: with the three terms of a trinomial in the square, a wheel of the factor pairs of ac appears beside it. Scroll it (drag the dial or the list, or click
-  // the triangles) and click the circle to choose the middle pair; the pair that adds to b splits the middle term in two, and the new term slides into the empty box.
+  // ---- the AC method: with the three terms of a trinomial in the square, a list of the factor pairs of ac appears beside it (since 2026-12-15, no wheel).
+  // Click a pair: the pair that adds to b splits the middle term in two, and the new term slides into the empty box; any other pair is greyed out.
   function grSelOn() { if (!GRP || !GRP.gp.tri || GRP.done || GRP.split) return false; var n = GRP.cells.filter(Boolean).length, at = function (ix) { return GRP.cells.findIndex(function (c) { return c && c.i === ix; }); }; return n === 3 && at(GRP.gp.ia) + at(GRP.gp.ic) === 3; }
   function grSelUpd() {
     var el = $("grpBox"); if (!el || !GRP) return; var on = grSelOn(), S = el.querySelector(".gsel"); el.classList.toggle("withSel", on); if (!S) return;
     if (!on) { if (!GRP.split) S.innerHTML = ""; return; }
-    if (mode === "calculate") { grAskUpd(S); return; }   // (Calculate: the student finds the pairs; no wheel)
-    if (S.querySelector(".gsAsk")) S.innerHTML = "";
-    var gp = GRP.gp, P = grPairs(gp.a * gp.c); if (GRP.si == null) GRP.si = 0; GRP.si = Math.max(0, Math.min(P.length - 1, GRP.si));
-    var sgn = function (v) { return v < 0 ? "\u2212" + -v : String(v); };
-    if (!S.firstChild) {
-      S.innerHTML = "<div><div class=\"gsWin\"><div class=\"gsList\"></div><div class=\"gsMid\"></div></div></div>" +
-        "<div class=\"gsDial\" title=\"Drag up or down, or click the triangles; click the circle to choose\"><svg viewBox=\"0 0 18 44\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linejoin=\"round\"><path data-g=\"up\" d=\"M9 1.8 16.3 12.6H1.7Z\"/><circle data-g=\"go\" cx=\"9\" cy=\"22\" r=\"5.4\"/><path data-g=\"dn\" d=\"M1.7 31.4H16.3L9 42.2Z\"/></svg></div>";
-      var win = S.querySelector(".gsWin"), dial = S.querySelector(".gsDial");
-      dial.addEventListener("click", function (e) { var g = e.target.closest("[data-g]"); if (!g || GRP.dragged) return; var w = g.getAttribute("data-g"); if (w === "go") grSelPick(); else grSelMove(w === "up" ? -1 : 1); });
-      [win, dial].forEach(function (h) { h.addEventListener("pointerdown", function (e) {   // drag the list or the dial up or down: one row per row height, like the Play Graph table
-        if (e.button > 0) return; e.preventDefault(); GRP.holding = true; clearTimeout(GRP.autoT); var y0 = e.clientY, i0 = GRP.si, rh = S.querySelector(".gsRow") ? S.querySelector(".gsRow").getBoundingClientRect().height : 20; GRP.dragged = false;
-        function mv(ev) { var dy = ev.clientY - y0; if (Math.abs(dy) > 5) GRP.dragged = true; var ni = Math.max(0, Math.min(P.length - 1, i0 - Math.round(dy / rh))); if (h === dial) dial.style.transform = "translateY(" + Math.max(-30, Math.min(30, dy)) + "px)"; if (ni !== GRP.si) { GRP.si = ni; grSelUpd(); } }
-        function up() { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); dial.style.transform = ""; if (GRP) { GRP.holding = false; GRP.touched = true; grSelUpd(); } setTimeout(function () { if (GRP) GRP.dragged = false; }, 0); }   // the pair is judged only once the wheel is let go
-        document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
-      }); });
-      win.addEventListener("click", function () { if (!GRP.dragged) grSelPick(); });
-    }
-    var L = S.querySelector(".gsList"); L.innerHTML = P.map(function (q, k) { return "<div class=\"gsRow" + (k === GRP.si ? " cur" : "") + "\"><span>" + sgn(q[0]) + "</span><span>\u00b7</span><span>" + sgn(q[1]) + "</span></div>"; }).join("");
-    var rh2 = L.firstChild ? L.firstChild.getBoundingClientRect().height || 1.1 * parseFloat(getComputedStyle(L).fontSize) : 20; L.style.transform = "translateY(" + (2 * rh2 - GRP.si * rh2) + "px)";
-    grSelPreview(P[GRP.si]);
+    if (mode === "calculate") { grAskUpd(S); return; }   // (Calculate: the student finds the pairs; no list)
+    var gp = GRP.gp, P = grPairs(gp.a * gp.c), T = GRP.no || (GRP.no = {}), sgn = function (v) { return v < 0 ? "\u2212" + -v : String(v); };
+    pairList(S, P, function (q) { return sgn(q[0]) + " \u00b7 " + sgn(q[1]); }, T, grSelPick, GRP.pk);
+    var mh = el.querySelector(".gmsg"); if (mh && !GRP.msg) { mh.className = "gmsg"; mh.textContent = "Click the pair that multiplies to " + sg(mk(gp.a * gp.c)) + " and adds to " + sg(mk(gp.b)) + "."; }
   }
-  // Calculate: no wheel. "What two numbers multiply to ac?" with two boxes. A pair that multiplies to ac and adds to b splits the middle term (as the wheel
-  // does); another factor pair of ac goes into the list of pairs tried (not an error: it is the work); two numbers that do not multiply to ac are an error.
+  // a list of pairs to click (since 2026-12-15: no factor wheels anywhere): every pair is a button; a pair that does not work is greyed and struck through.
+  // S: where it goes; P: the pairs; fmt(q): a row's text; T: { k: true } for the pairs already tried; pick(k): a click on pair k; cur: a pair to show as chosen
+  function pairList(S, P, fmt, T, pick, cur) {
+    var cls = "gsPick" + (P.length > 16 ? " c3" : P.length > 8 ? " c2" : ""), key = cls + "|" + P.map(fmt).join("|") + "|" + Object.keys(T).join(",") + "|" + cur;
+    if (S.firstChild && S.firstChild.dataset && S.firstChild.dataset.key === key) return;
+    S.innerHTML = "<div class=\"" + cls + "\">" + P.map(function (q, k) { return "<button type=\"button\" class=\"gsP" + (T[k] ? " no" : "") + (k === cur ? " cur" : "") + "\" data-pk=\"" + k + "\">" + fmt(q) + "</button>"; }).join("") + "</div>";
+    S.firstChild.dataset.key = key;
+    S.firstChild.addEventListener("click", function (e) { e.stopPropagation(); var b = e.target.closest("[data-pk]"); if (b) pick(+b.getAttribute("data-pk")); });
+  }
+  // Calculate: no wheel. "What two numbers multiply to ac?" with two boxes. A pair that multiplies to ac and adds to b splits the middle term (as clicking it
+  // in the list does); another factor pair of ac goes into the list of pairs tried (not an error: it is the work); two numbers that do not multiply to ac are an error.
   // A right pair is taken as soon as it is typed; any other pair once the typing stops (so 1 is not judged before 10 is finished). The error counts
   // as one (EQW): that problem then earns no Progress and does not move the student on to Write
   function grAskUpd(S) {
@@ -2323,23 +2316,10 @@
     }
     var tl = S.querySelector(".gsTried"); tl.innerHTML = T.length ? "<div class=\"gsTh\">Tried</div>" + T.map(function (t) { return "<div class=\"gsRow\"><span>" + sgn(t[0]) + "</span><span>\u00b7</span><span>" + sgn(t[1]) + "</span></div>"; }).join("") : "";
   }
-  function grSelPreview(q) {   // as the wheel turns, the middle term shows the pair under the line at once: 5x reads 1x + 6x, 2x + 3x ...; the pair that adds to b is taken on its own
-    var el = $("grpBox"), gp = GRP.gp; if (!el || !q) return;
-    var at = function (ix) { return GRP.cells.findIndex(function (c) { return c && c.i === ix; }); }, kb = at(gp.ib), ke = GRP.cells.indexOf(null), ok = q[0] + q[1] === gp.b;
-    var cb = el.querySelector("[data-k=\"" + kb + "\"]"), ce = el.querySelector("[data-k=\"" + ke + "\"]"), xt = function (n) { return { k: "x", v: gp.l, n: mk(n) }; }, hold = !!GRP.holding || !GRP.touched;
-    if (cb) { cb.innerHTML = grTermHtml(xt(q[0])); cb.classList.toggle("gprev", !ok && !hold); }
-    if (ce) { ce.innerHTML = grTermHtml(xt(q[1])); ce.classList.toggle("gprev", !ok && !hold); }
-    if (hold) { clearTimeout(GRP.autoT); var mh = el.querySelector(".gmsg"); if (mh && !GRP.msg) { mh.className = "gmsg"; mh.textContent = GRP.touched ? "Let go to check the pair." : "Turn the wheel to the pair that multiplies to " + sg(mk(gp.a * gp.c)) + " and adds to " + sg(mk(gp.b)) + "."; } return; }   // still turning: nothing is judged yet
-    var m = el.querySelector(".gmsg"), sg2 = function (v) { return v < 0 ? "(\u2212" + -v + ")" : String(v); };
-    if (m && !GRP.msg) { m.className = "gmsg"; m.textContent = ok ? sg2(q[0]) + " + " + sg2(q[1]) + " = " + sg(mk(gp.b)) + "!" : sg2(q[0]) + " + " + sg2(q[1]) + " \u2260 " + sg(mk(gp.b)) + "."; }
-    clearTimeout(GRP.autoT);
-    if (ok) { var si0 = GRP.si; GRP.autoT = setTimeout(function () { if (GRP && grSelOn() && GRP.si === si0) grSplit(q[0], q[1]); }, 700); }
-  }
-  function grSelMove(d) { if (!grSelOn()) return; GRP.touched = true; GRP.si += d; GRP.msg = ""; GRP.bad = false; grFill(); }
-  function grSelPick() {
-    if (!grSelOn()) return; GRP.touched = true; var gp = GRP.gp, q = grPairs(gp.a * gp.c)[GRP.si], sgn = function (v) { return v < 0 ? "(\u2212" + -v + ")" : String(v); };
-    if (q[0] + q[1] !== gp.b) { GRP.msg = sgn(q[0]) + " + " + sgn(q[1]) + " \u2260 " + sg(mk(gp.b)) + "."; GRP.bad = true; taErr(); grFill(); return; }
-    grSplit(q[0], q[1]);
+  function grSelPick(k) {   // a click on a pair in the list: the pair that adds to b splits the middle term; any other is greyed out
+    if (!grSelOn()) return; var gp = GRP.gp, q = grPairs(gp.a * gp.c)[k], sgn = function (v) { return v < 0 ? "(\u2212" + -v + ")" : String(v); }; if (!q) return;
+    if (q[0] + q[1] !== gp.b) { (GRP.no || (GRP.no = {}))[k] = true; GRP.msg = sgn(q[0]) + " + " + sgn(q[1]) + " \u2260 " + sg(mk(gp.b)) + "."; GRP.bad = true; taErr(); grFill(); return; }
+    GRP.pk = k; grSplit(q[0], q[1]);
   }
   function grSplit(p, q) {   // the middle term bx becomes px + qx: one stays in its box, the other slides into the empty one
     var gp = GRP.gp, sol = grSolve(gp.a, p, q, gp.c); if (!sol) return;
@@ -2408,7 +2388,7 @@
   // ---- completing the square with help (2026-12-15; 3.3A, 3.3B, Play Solve's cs and vf levels). The CTS Helper works out the number to add to both sides:
   // a = (drag the x² term), b = (drag the x term), then (b ÷ 2)² ÷ a; Calculate types all three. It opens from the = pop-up, from the box's constant square,
   // and when the x² term is dragged up before the square is complete; its number goes into the equation (both sides), the box, or the formula box.
-  // The box: drag the x² term down. Fill it in any order: x² by dragging, the x term by dragging and splitting it in two equal halves (the wheel, or a
+  // The box: drag the x² term down. Fill it in any order: x² by dragging, the x term by dragging and splitting it in two equal halves (a list of splits to click, or a
   // question in Calculate), the outside labels by clicking (typing in Calculate) once their row or column has a term, and the constant square by a click
   // (typed in Calculate), which adds it to both sides. Filled, the side becomes (Ax + B)².
   function ctsX2(t) { return !!t && t.k === "x" && /\^2$/.test(t.v || "") && !hasS(t); }
@@ -2613,7 +2593,7 @@
       function (next) { wait(400, function () { handGo(p, 700); wait(900, function () { handTap(); handGo({ x: p.x, y: R.top - 60 }, 700); dmCap("Drag x\u00b2 up for the perfect square trinomial box..."); wait(800, function () { if (fmFits(EXP[sd.S])) fmShow(sd.S); wait(1300, next); }); }); }); },
       function (next) { dmCap("...or down for the box method."); fmHide(); handGo({ x: p.x, y: R.bottom + 140 }, 900); wait(1000, function () { cbShow(cbCheck()); wait(700, function () { var c0 = document.querySelector('#cbBox [data-k="0"]'); if (c0) handGo(ctr(c0), 600); wait(700, function () { cbPlace(0, sd.S, sd.ix2); next(); }); }); }); },
       function (next) { dmCap("Put the x term next to it."); exMoveDemo(sel(sd.ix1), '#cbBox [data-k="1"]', function () { cbPlace(1, sd.S, sd.ix1); }, next, true); },
-      function (next) { dmCap("Split it into two equal halves."); var P = cbPairs(), j = P.findIndex(function (q) { return same(q[0], q[1]); }); if (CB) { CB.si = j; cbFill(); } wait(700, function () { exTapDemo('#cbBox .gsDial [data-g="go"]', function () { cbSplitPick(cbPairs()[j]); }, next); }); },
+      function (next) { dmCap("Split it into two equal halves."); var P = cbPairs(), j = P.findIndex(function (q) { return same(q[0], q[1]); }); wait(700, function () { exTapDemo('#cbBox .gsP[data-pk="' + j + '"]', function () { cbSplitPick(cbPairs()[j]); }, next); }); },
       function (next) { dmCap("The factors outside the box."); exTapDemo('#cbBox [data-sp="r0"]', function () { cbLabClick("r0"); }, next); },
       function (next) { exTapDemo('#cbBox [data-sp="c0"]', function () { cbLabClick("c0"); }, next); },
       function (next) { exTapDemo('#cbBox [data-sp="r1"]', function () { cbLabClick("r1"); }, next); },
@@ -2638,7 +2618,7 @@
     var p = CB.cells.indexOf("lin"), o = 3 - p; if (CB.cells[o]) { cbMsg("Empty the box across from the x term first.", true); return; }
     cbSnap(false); CB.cells[p] = "h"; CB.cells[o] = "h"; CB.split = true; CB.msg = exSay([cbTerm("lin")]) + " = " + exSay([cbTerm("h"), cbTerm("h")]) + "."; CB.bad = false; cbFill(); cbDone(); setTimeout(function () { cbNextAsk(null); }, 0);
   }
-  function cbSel() {   // the wheel (Demo, Sequence) or the question (Calculate) that splits the x term
+  function cbSel() {   // the list of splits (Demo, Sequence) or the question (Calculate) that splits the x term
     var el = $("cbBox"), S = el && el.querySelector(".gsel"); if (!S) return; var on = cbSplitOn(); el.classList.toggle("withSel", on);
     if (!on) { S.innerHTML = ""; return; }
     if (mode === "calculate") {   // Calculate: just b ÷ 2 = (the half goes in both boxes)
@@ -2649,15 +2629,8 @@
       inp.addEventListener("input", function () { judge(false); }); inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") judge(true); }); inp.addEventListener("click", function (e) { e.stopPropagation(); });
       setTimeout(function () { if (inp.isConnected && !SIM) inp.focus(); }, 40); return;
     }
-    var P = cbPairs(); if (CB.si == null) CB.si = 0; CB.si = Math.max(0, Math.min(P.length - 1, CB.si));
-    if (!S.firstChild || S.querySelector(".gsAsk")) {
-      S.innerHTML = "<div><div class=\"gsWin\"><div class=\"gsList\"></div><div class=\"gsMid\"></div></div></div><div class=\"gsDial\" title=\"Click the triangles to turn; click the circle to choose\"><svg viewBox=\"0 0 18 44\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linejoin=\"round\"><path data-g=\"up\" d=\"M9 1.8 16.3 12.6H1.7Z\"/><circle data-g=\"go\" cx=\"9\" cy=\"22\" r=\"5.4\"/><path data-g=\"dn\" d=\"M1.7 31.4H16.3L9 42.2Z\"/></svg></div>";
-      S.querySelector(".gsDial").addEventListener("click", function (e) { e.stopPropagation(); var g = e.target.closest("[data-g]"); if (!g || !CB) return; var w = g.getAttribute("data-g"); if (w === "go") cbSplitPick(cbPairs()[CB.si]); else { CB.si += w === "up" ? -1 : 1; CB.msg = ""; CB.bad = false; cbFill(); } });
-      S.querySelector(".gsWin").addEventListener("click", function (e) { e.stopPropagation(); if (CB) cbSplitPick(cbPairs()[CB.si]); });
-    }
-    var L = S.querySelector(".gsList"); L.innerHTML = P.map(function (q, k) { return "<div class=\"gsRow" + (k === CB.si ? " cur" : "") + "\"><span>" + ctsSay(q[0]) + "</span><span>+</span><span>" + (q[1].n < 0 ? "(" + ctsSay(q[1]) + ")" : ctsSay(q[1])) + "</span></div>"; }).join("");
-    var place = function () { var rh = 1.1 * parseFloat(getComputedStyle(L).fontSize) || 20; L.style.transform = "translateY(" + (2 * rh - CB.si * rh) + "px)"; };   // (rows are 1.1em tall: measured from the font, not the box, which may still be opening)
-    place(); if (!CB.placed) { CB.placed = true; CB.t.push(setTimeout(function () { if (CB && $("cbBox")) place(); }, 450)); }
+    var P = cbPairs(), T = CB.no || (CB.no = {});   // Demo, Sequence: the ways to split the x term in a list to click (since 2026-12-15, no wheel)
+    pairList(S, P, function (q) { return ctsSay(q[0]) + " + " + (q[1].n < 0 ? "(" + ctsSay(q[1]) + ")" : ctsSay(q[1])); }, T, function (k) { if (!CB) return; var q = cbPairs()[k]; if (!same(q[0], q[1])) T[k] = true; cbSplitPick(q); if (CB && T[k]) cbSel(); });
   }
   function cbFill() {
     var el = $("cbBox"); if (!el || !CB) return;
@@ -3044,7 +3017,7 @@
       if (!GRP) { exRender(); grShow(); dmCap("Fill the box with the terms."); grDemoStep(1200); return; }
       if (GRP.done) return;
       if (dnOne()) return;   // (Demo next step: one move in the box, then the work goes back)
-      if (gp.tri) {   // the AC method: x^2 top left, the middle term top right, the number bottom right; then turn the wheel to the pair that adds to b and click the circle
+      if (gp.tri) {   // the AC method: x^2 top left, the middle term top right, the number bottom right; then click the pair that adds to b in the list
         var plan = [gp.ia, gp.ib, null, gp.ic];
         for (var c3 = 0; c3 < 4; c3++) if (plan[c3] != null && (!GRP.cells[c3] || GRP.cells[c3].i !== plan[c3])) {
           (function (c, i) { dmCap("Put " + exSay([its[i]]) + " in the box."); exMoveDemo((EXP.eq ? ".exT[data-s=\"L\"]" : ".exT") + "[data-i=\"" + i + "\"]", "#grpBox .gcell[data-k=\"" + c + "\"]", function () { grPlace(c, i); if (EXP.eq) eqRender(); else exRender(); }, more); })(c3, plan[c3]);
@@ -3052,11 +3025,9 @@
         }
         if (GRP.split) { if (EXONE) EXONE.gd = false; grDemoStep(600); return; }   // the middle term is splitting: wait for it
         if (!grSelOn()) return;
-        var P3 = grPairs(gp.a * gp.c), want3 = P3.findIndex(function (q) { return q[0] === gp.p && q[1] === gp.q; }), dirn = want3 > GRP.si ? 1 : -1;
-        if (want3 === GRP.si && !GRP.touched) { dmCap("The first pair already works."); exTapDemo("#grpBox .gsDial [data-g=\"go\"]", function () { grSelPick(); }, function () { grDemoStep(900); }); return; }
-        if (want3 === GRP.si) { dmCap("This pair multiplies to " + sg(mk(gp.a * gp.c)) + " and adds to " + sg(mk(gp.b)) + "."); if (EXONE) EXONE.gd = false; grDemoStep(900); return; }   // it is taken on its own
-        dmCap("Turn the wheel: find two numbers that multiply to " + sg(mk(gp.a * gp.c)) + " and add to " + sg(mk(gp.b)) + ".");
-        exTapDemo("#grpBox .gsDial [data-g=\"" + (dirn > 0 ? "dn" : "up") + "\"]", function () { grSelMove(dirn); }, function () { grDemoStep(700); });
+        var P3 = grPairs(gp.a * gp.c), want3 = P3.findIndex(function (q) { return q[0] === gp.p && q[1] === gp.q; });
+        dmCap("Click the pair that multiplies to " + sg(mk(gp.a * gp.c)) + " and adds to " + sg(mk(gp.b)) + ".");
+        exTapDemo("#grpBox .gsP[data-pk=\"" + want3 + "\"]", function () { grSelPick(want3); }, function () { grDemoStep(900); });
         return;
       }
       for (var c = 0; c < 4; c++) if (!GRP.cells[c] || GRP.cells[c].i !== gp.cells[c]) {
@@ -3130,7 +3101,7 @@
     if (mode === "calculate") { eqAsk({ kind: "term", b: { N: N, msg: say, want: isX ? { k: "x", v: t.v, n: t.n, simp: true } : { k: "c", n: t.n, simp: true } } }, "Simplified ="); $("askIn").placeholder = isX ? "e.g. 3/2" + (t.v || "x") : "e.g. 3/2"; return; }
     eqSet(N, say);
   }
-  // ---- square roots, one choice at a time: a perfect square simplifies at once; otherwise a wheel of the radicand's factor pairs (Sequence) or a typed pair (Calculate).
+  // ---- square roots, one choice at a time: a perfect square simplifies at once; otherwise a list of the radicand's factor pairs (Sequence) or a typed pair (Calculate).
   // A pair with a perfect square factor (other than 1) is right: √200 = √(4·50) = 2√50, and the student clicks again until no perfect square is left
   function radPairs(n) { var o = []; for (var f = 1; f * f <= n; f++) if (n % f === 0) o.push([f, n / f]); return o; }
   function isSq(n) { var r = Math.round(Math.sqrt(n)); return n > 1 && r * r === n; }
@@ -3149,7 +3120,7 @@
   }
   // ---- the Product Property of Square Roots, one step at a time.  √200 is first split into a product, the larger factor first: √100 · √2 (or √50 · √4).
   // Then each root in the product is clicked: a perfect square becomes a number in front (√100 · √2 = 10√2); a root with a perfect square still in it is split
-  // the same way.  Sequence: the pair on a wheel; Calculate: the perfect square factor typed, then the value of each perfect square root; Demo: the biggest
+  // the same way.  Sequence: the pair clicked in a list; Calculate: the perfect square factor typed, then the value of each perfect square root; Demo: the biggest
   // perfect square, one click at a time.  A term k "r" keeps its factors in t.f while it is split (t.r stays their product) ----
   function rfPair(n, sq) { var b = n / sq; return sq >= b ? [sq, b] : [b, sq]; }
   function rfBig(n) { var b = radSq(n).s; return b * b; }   // the biggest perfect square that divides n
@@ -7381,7 +7352,7 @@
     }, 0);
   }
   // 3.1G's questions (Factor ax² + bx + c, lessons 36 and 9; Set Equal to Zero, 34; Factored Form, 35), since 2026-12-04: every error message in Sequence and
-  // Calculate counts (the factoring box's diagonal, wheel and greatest common factor, and every typed step), so the plum-red Try another shows at once
+  // Calculate counts (the factoring box's diagonal, pair list and greatest common factor, and every typed step), so the plum-red Try another shows at once
   var TA_LES = { 9: 1, 10: 1, 11: 1, 34: 1, 35: 1, 36: 1 };   // (10, 11: 3.3A Complete the Square and 3.3B Vertex Form, since 2026-12-15: the box, the CTS Helper and every typed step)
   function taErr() { if (act === "3.1" && TA_LES[lesson] && (mode === "sequence" || mode === "calculate")) { EQW++; eqwTa(); } }
   function eqWsAct() { return !quiz() && !!BUILT[act] && !!BUILT[act].sub && !BUILT[act].solver && mode === "solo"; }

@@ -213,15 +213,10 @@
   #grpBox .gsIn{display:flex;align-items:center;gap:.4em}#grpBox .gsIn input{width:3.4em;font:inherit;text-align:center;padding:.25em;border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:8px;background:var(--bg);color:var(--ink)}
   #grpBox .gsTried{font-size:.9em;opacity:.8}#grpBox .gsTried .gsTh{font-size:.85em;font-weight:600;margin-top:.2em}#grpBox .gsTried .gsRow{display:flex;gap:.4em;justify-content:flex-start;width:auto;transform:none;opacity:1}
   #grpBox.withSel .gsel:has(.gsAsk){max-width:16em}
+  #grpBox .gsPick{display:grid;grid-template-columns:1fr;gap:.25em;max-height:15em;overflow:auto;padding:.15em}#grpBox .gsPick.c2{grid-template-columns:1fr 1fr}#grpBox .gsPick.c3{grid-template-columns:1fr 1fr 1fr}
+  #grpBox .gsP{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:10px;padding:.05em .6em;cursor:pointer;white-space:nowrap}#grpBox .gsP:hover{background:color-mix(in srgb,var(--plus) 15%,transparent)}#grpBox .gsP.cur{font-weight:700;border-color:var(--ink)}
+  #grpBox .gsP.no{color:color-mix(in srgb,var(--ink) 40%,transparent);text-decoration:line-through;cursor:default}#grpBox .gsP.no:hover{background:var(--bg)}#grpBox.withSel .gsel:has(.gsPick.c2){max-width:20em}#grpBox.withSel .gsel:has(.gsPick.c3){max-width:28em}
   #grpBox .gsH{font:600 .5em system-ui,sans-serif;text-align:center;margin-bottom:.2em;white-space:nowrap}
-  #grpBox .gsWin,#radWheel .gsWin{position:relative;height:5.5em;width:5.4em;overflow:hidden;border-top:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);border-bottom:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);cursor:ns-resize;touch-action:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
-  #grpBox .gsList,#radWheel .gsList{position:absolute;left:0;right:0;transition:transform .25s ease-out}
-  #grpBox .gsRow,#radWheel .gsRow{height:1.1em;line-height:1.1em;display:flex;justify-content:center;gap:.45em;white-space:nowrap}
-  #grpBox .gsRow.cur,#radWheel .gsRow.cur{font-weight:700}
-  #grpBox .gsMid,#radWheel .gsMid{position:absolute;left:0;right:0;top:2.2em;height:1.1em;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);pointer-events:none}
-  #grpBox .gsDial,#radWheel .gsDial{width:24px;height:58px;color:#1B2433;cursor:ns-resize;touch-action:none;flex:none;position:relative}
-  #grpBox .gsDial svg,#radWheel .gsDial svg{display:block;width:100%;height:100%;overflow:visible}
-  #grpBox .gsDial [data-g],#radWheel .gsDial [data-g]{cursor:pointer;pointer-events:all}
   #grpBox .gsFly{position:fixed;z-index:6;pointer-events:none;transition:left .7s ease-in-out,top .7s ease-in-out}
   #grpBox .ggrid{display:grid;grid-template-columns:auto auto auto;align-items:stretch}
   #grpBox .gcell,#grpBox .gsp{display:flex;align-items:center;justify-content:center;min-width:2.6em;min-height:1.9em;padding:.1em .45em}
@@ -1021,15 +1016,10 @@
   #cbBox .gsIn{display:flex;align-items:center;gap:.4em}#cbBox .gsIn input{width:3.4em;font:inherit;text-align:center;padding:.25em;border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:8px;background:var(--bg);color:var(--ink)}
   #cbBox .gsTried{font-size:.9em;opacity:.8}#cbBox .gsTried .gsTh{font-size:.85em;font-weight:600;margin-top:.2em}#cbBox .gsTried .gsRow{display:flex;gap:.4em;justify-content:flex-start;width:auto;transform:none;opacity:1}
   #cbBox.withSel .gsel:has(.gsAsk){max-width:16em}
+  #cbBox .gsPick{display:grid;grid-template-columns:1fr;gap:.25em;max-height:15em;overflow:auto;padding:.15em}#cbBox .gsPick.c2{grid-template-columns:1fr 1fr}#cbBox .gsPick.c3{grid-template-columns:1fr 1fr 1fr}
+  #cbBox .gsP{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:10px;padding:.05em .6em;cursor:pointer;white-space:nowrap}#cbBox .gsP:hover{background:color-mix(in srgb,var(--plus) 15%,transparent)}#cbBox .gsP.cur{font-weight:700;border-color:var(--ink)}
+  #cbBox .gsP.no{color:color-mix(in srgb,var(--ink) 40%,transparent);text-decoration:line-through;cursor:default}#cbBox .gsP.no:hover{background:var(--bg)}#cbBox.withSel .gsel:has(.gsPick.c2){max-width:20em}#cbBox.withSel .gsel:has(.gsPick.c3){max-width:28em}
   #cbBox .gsH{font:600 .5em system-ui,sans-serif;text-align:center;margin-bottom:.2em;white-space:nowrap}
-  #cbBox .gsWin,#radWheel .gsWin{position:relative;height:5.5em;width:5.4em;overflow:hidden;border-top:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);border-bottom:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);cursor:ns-resize;touch-action:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
-  #cbBox .gsList,#radWheel .gsList{position:absolute;left:0;right:0;transition:transform .25s ease-out}
-  #cbBox .gsRow,#radWheel .gsRow{height:1.1em;line-height:1.1em;display:flex;justify-content:center;gap:.45em;white-space:nowrap}
-  #cbBox .gsRow.cur,#radWheel .gsRow.cur{font-weight:700}
-  #cbBox .gsMid,#radWheel .gsMid{position:absolute;left:0;right:0;top:2.2em;height:1.1em;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);pointer-events:none}
-  #cbBox .gsDial,#radWheel .gsDial{width:24px;height:58px;color:#1B2433;cursor:ns-resize;touch-action:none;flex:none;position:relative}
-  #cbBox .gsDial svg,#radWheel .gsDial svg{display:block;width:100%;height:100%;overflow:visible}
-  #cbBox .gsDial [data-g],#radWheel .gsDial [data-g]{cursor:pointer;pointer-events:all}
   #cbBox .gsFly{position:fixed;z-index:6;pointer-events:none;transition:left .7s ease-in-out,top .7s ease-in-out}
   #cbBox .ggrid{display:grid;grid-template-columns:auto auto auto;align-items:stretch}
   #cbBox .gcell,#cbBox .gsp{display:flex;align-items:center;justify-content:center;min-width:2.6em;min-height:1.9em;padding:.1em .45em}
