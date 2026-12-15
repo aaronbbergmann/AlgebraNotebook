@@ -7319,7 +7319,7 @@
   }
   // 3.1G's questions (Factor ax² + bx + c, lessons 36 and 9; Set Equal to Zero, 34; Factored Form, 35), since 2026-12-04: every error message in Sequence and
   // Calculate counts (the factoring box's diagonal, wheel and greatest common factor, and every typed step), so the plum-red Try another shows at once
-  var TA_LES = { 9: 1, 34: 1, 35: 1, 36: 1 };
+  var TA_LES = { 9: 1, 10: 1, 11: 1, 34: 1, 35: 1, 36: 1 };   // (10, 11: 3.3A Complete the Square and 3.3B Vertex Form, since 2026-12-15: the box, the CTS Helper and every typed step)
   function taErr() { if (act === "3.1" && TA_LES[lesson] && (mode === "sequence" || mode === "calculate")) { EQW++; eqwTa(); } }
   function eqWsAct() { return !quiz() && !!BUILT[act] && !!BUILT[act].sub && !BUILT[act].solver && mode === "solo"; }
   function eqSubSync() { var on = eqWsAct() && !locked && !$("answer").hidden && !$("ansFields").parentNode.hidden && !$("ansT").hidden; $("eqSubRow").hidden = !on; eqSubReady(); }
