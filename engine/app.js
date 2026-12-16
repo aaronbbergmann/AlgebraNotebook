@@ -1633,7 +1633,8 @@
   }
   function quBtnUpd() {
     var b = $("quBtn"); if (!b) return;
-    b.hidden = qNoQF() || vfOn() || !(EXP && EXP.eq && (deOn() ? deQuad() : (EXP.qd || EXP.grq)) && !EXP.qu && !EXP.qf && !EXP.zp && !EXP.zpq && !locked && (mode === "sequence" || mode === "calculate" || mode === "demo"));
+    b.hidden = true;   // (2026-12-16: no button; the = pop-up's Quadratic Formula, or x² double-clicked, opens the Quadratic Formula Trainer)
+    if (!QT_DBL) { QT_DBL = true; document.addEventListener("dblclick", qtDbl, true); }
   }
   function quNs(n) { return (n < 0 ? "−" : "") + Math.abs(n); }
   function quPn(n) { return n < 0 ? "(" + quNs(n) + ")" : quNs(n); }
@@ -1715,6 +1716,68 @@
   function quText() { return "x = " + quRhs(true); }
   function quFinal() { var Q = EXP.qu; return (Q.dfD && Q.D < 0 && Q.rtD) || !quOps().length; }
 
+  // ---- the Quadratic Formula Trainer (2026-12-16): opened from the = pop-up or by double-clicking x², the first time in a problem. The student builds
+  // the formula one piece at a time from three or four buttons (Amplify 3.6, slide 9), then types a, b and c; the values then go into the formula (quGo).
+  var QT_STEPS = [["x", ["a", "x", "b"]], ["=", ["=", "+", "±"]], ["−b", ["−a", "a", "b", "−b"]], ["±", ["÷", "×", "±"]], ["√", ["+", "÷", "√"]], ["b²", ["b²", "a", "a²", "b"]], ["−", ["÷", "+", "−"]], ["4ac", ["4a", "4ac", "4c"]], ["All over", ["All under", "All over", "All plus"]], ["2a", ["2c", "2b", "2a"]]];
+  var QT = null;
+  function qfOk() { return !qNoQF() && !vfOn() && !!(EXP && EXP.eq && (deOn() ? deQuad() : (EXP.qd || EXP.grq)) && !EXP.qu && !EXP.qf && !EXP.zp && !EXP.zpq && !locked && (mode === "sequence" || mode === "calculate" || mode === "demo")); }
+  var QT_DBL = false;
+  function qtDbl(e) {   // x² double-clicked: the quadratic formula (2026-12-16)
+    var el = e.target.closest && e.target.closest("#exRow .exT[data-s]"); if (!el || !EXP || !EXP.eq || !qfOk()) return;
+    var t = EXP[el.dataset.s] && EXP[el.dataset.s][+el.dataset.i]; if (!t || t.k !== "x" || !/\^2$/.test(t.v || "") || hasS(t)) return;
+    e.preventDefault(); qfTrig();
+  }
+  function qfTrig() {   // the = pop-up's Quadratic Formula, or x² double-clicked
+    if (!qfOk() || locked || busy || (EXP && EXP.ask)) return;
+    var o = quStd(); if (!o) return; if (o.bad) { note(o.bad); return; }
+    if (EXP.qtDone) { quGo(o); return; }   // (built once in this problem: straight into the formula)
+    qtOpen(o);
+  }
+  function qtHide() { QT = null; var b = $("qtBox"); if (b) b.remove(); }
+  function qtOpen(o) {
+    qtHide(); fmHide(); grHide(); QT = { o: o, k: 0, ab: {}, bad: -1, sh: QT_STEPS.map(function (s) { var a = s[1].slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }) };
+    var el = document.createElement("div"); el.id = "qtBox"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Quadratic Formula Trainer"); (document.querySelector(".app") || document.body).appendChild(el);
+    el.addEventListener("click", function (e) { var x = e.target.closest(".qtX"); if (x) { qtHide(); return; } var b = e.target.closest(".qtO"); if (b) qtPick(+b.dataset.j); });
+    qtDraw(); requestAnimationFrame(function () { if ($("qtBox") === el) el.classList.add("on"); });
+  }
+  function qtFormula(k) {   // the formula as built so far (k pieces)
+    var g = "<span class=\"qtG\"></span>", inner = k < 6 ? g : "<i>b</i><sup>2</sup>" + (k >= 7 ? " − " + (k >= 8 ? "4<i>a</i><i>c</i>" : g) : "");
+    var top = (k >= 3 ? "−<i>b</i>" : "") + (k >= 4 ? " ± " : "") + (k >= 5 ? "<span class=\"qtR\"><svg class=\"qtS\" viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0.5 12.5 L3 11 L6 19.3 L9.6 0.4 L10 0.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" vector-effect=\"non-scaling-stroke\"/></svg><span class=\"qtBar\">" + inner + "</span></span>" : "");
+    var lhs = (k >= 1 ? "<i>x</i>" : "") + (k >= 2 ? "<span class=\"qtEq\">=</span>" : "");
+    if (k >= 9) return lhs + "<span class=\"qtFr\"><span>" + top + "</span><span>" + (k >= 10 ? "2<i>a</i>" : g) + "</span></span>";
+    return lhs + top || "&nbsp;";
+  }
+  function qtOptH(s) { return s.replace(/([abcx])/g, "<i>$1</i>").replace(/²/g, "<sup>2</sup>").replace(/<i>([abc])<\/i>(?=ll|ver|nder|lus)/g, "$1"); }
+  function qtDraw() {
+    var el = $("qtBox"); if (!el || !QT) return; var built = QT.k >= QT_STEPS.length, typed = mode === "calculate" || mode === "sequence" || mode === "demo";
+    var opts = built ? "" : "<div class=\"qtOpts\">" + QT.sh[QT.k].map(function (s, j) { return "<button type=\"button\" class=\"qtO" + (QT.bad === j ? " no" : "") + "\" data-j=\"" + j + "\" data-c=\"" + (s === QT_STEPS[QT.k][0] ? 1 : 0) + "\">" + (/^All/.test(s) ? s : qtOptH(s)) + "</button>"; }).join("") + "</div>";
+    var abc = built ? "<div class=\"qtGood\">Good! Now a, b and c:</div><div class=\"qtAbc\">" + ["a", "b", "c"].map(function (q) { return "<label><i>" + q + "</i> = " + (QT.ab[q] != null ? "<span class=\"qtV\">" + quNs(QT.ab[q]) + "</span>" : "<input data-q=\"" + q + "\" autocomplete=\"off\" inputmode=\"numeric\" aria-label=\"" + q + "\">") + "</label>"; }).join("") + "</div>" : "";
+    el.innerHTML = "<div class=\"qtTop\"><b>Quadratic Formula Trainer</b><button type=\"button\" class=\"qtX\" aria-label=\"Close\">✕</button></div><div class=\"qtF\">" + qtFormula(QT.k) + "</div>" + opts + abc + "<div class=\"qtMsg\">" + (QT.msg || "") + "</div>";
+    var R = $("exRow").getBoundingClientRect(); el.style.left = Math.max(8, R.left + R.width / 2 - el.offsetWidth / 2) + "px"; el.style.top = Math.min(innerHeight - el.offsetHeight - 10, R.bottom + 24) + "px";
+    [].forEach.call(el.querySelectorAll(".qtAbc input"), function (inp) {
+      var q = inp.dataset.q, chk = function (enter) { var v = String(inp.value).replace(/[−–]/g, "-").replace(/\s+/g, ""); if (/^-?\d+$/.test(v) && +v === QT.o[q]) { QT.ab[q] = QT.o[q]; QT.msg = ""; qtNext(); return; } if (enter && v) { taErr(); QT.msg = q === "a" ? "a is the number in front of x², with its sign." : q === "b" ? "b is the number in front of x, with its sign." : "c is the number alone, with its sign."; var m = el.querySelector(".qtMsg"); m.textContent = QT.msg; m.className = "qtMsg bad"; inp.select(); } };
+      inp.addEventListener("input", function () { chk(false); }); inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") chk(true); });
+    });
+    var f0 = el.querySelector(".qtAbc input"); if (f0 && !SIM && mode !== "demo") setTimeout(function () { if (f0.isConnected) f0.focus(); }, 30);
+  }
+  function qtPick(j) {
+    if (!QT || QT.k >= QT_STEPS.length) return; var s = QT.sh[QT.k][j];
+    if (s !== QT_STEPS[QT.k][0]) { taErr(); QT.bad = j; QT.msg = "Not that one. Say the formula to yourself: x equals negative b, plus or minus the square root of b squared minus 4ac, all over 2a."; qtDraw(); return; }
+    QT.k++; QT.bad = -1; QT.msg = ""; qtDraw();
+  }
+  function qtNext() {   // a, b or c right: on to the next empty one, or into the formula
+    if (["a", "b", "c"].every(function (q) { return QT.ab[q] != null; })) { var o = QT.o; EXP.qtDone = true; qtDraw(); setTimeout(function () { qtHide(); if (EXP && EXP.eq && !EXP.qu) quGo(o); }, 700); return; }
+    qtDraw();
+  }
+  function qtDemo() {   // the demo: the = pop-up, the trainer's pieces one by one, then a, b and c
+    var alive = function () { return EXP && DM4.run && !DM4.paused; }, more = function () { if (!locked) eqDemoStep(900); }, o = quStd(); if (!o || o.bad) return;
+    exTapDemo("#exRow .exEq", function () { qtOpen(o); }, function () {
+      var one = function () { if (!alive() || !QT) return; if (QT.k >= QT_STEPS.length) { abc(0); return; } exTapDemo('#qtBox .qtO[data-c="1"]', function () { var b = document.querySelector('#qtBox .qtO[data-c="1"]'); if (b) qtPick(+b.dataset.j); }, one); };
+      var abc = function (i) { if (!alive() || !QT) { more(); return; } var q = ["a", "b", "c"][i]; if (!q) { DM4.t = setTimeout(function () { if (alive()) more(); }, 1200); return; }
+        exTapDemo('#qtBox input[data-q="' + q + '"]', function () { var inp = document.querySelector('#qtBox input[data-q="' + q + '"]'); if (inp) { inp.value = String(QT.o[q]); inp.dispatchEvent(new Event("input")); } }, function () { abc(i + 1); }); };
+      one();
+    });
+  }
   function quStart() {
     if (locked || busy || (EXP && EXP.ask)) return;
     var o = quStd(); if (!o) return; if (o.bad) { note(o.bad); return; }
@@ -3976,7 +4039,7 @@
         if (kk.terms) { if (op === "mul") eqMulTerm(kk.terms[0]); else eqAddTerms(kk.terms, op === "add" ? 1 : -1); return; }
         if (op === "add") eqAddAll(kk); else if (op === "sub") eqAddAll(kNeg(kk)); else if (op === "div") { if (!kk.s && kk.n) eqDivAll(null, -1, kk); else eqMul(kInv(kk), false, kk); } else eqMul(kk);
       });
-    }, ctsCtx() && ctsWant() ? { label: "CTS Helper", go: function () { ctsOpen(CB ? "box" : "eq"); } } : null);
+    }, [qfOk() ? { label: "Quadratic Formula", go: qfTrig } : null, ctsCtx() && ctsWant() ? { label: "CTS Helper", go: function () { ctsOpen(CB ? "box" : "eq"); } } : null].filter(Boolean));
   }
   // ---- Calculate (Play Solve): a step on the whole equation is made as in Sequence, then the arithmetic it needs is asked one term at a time ("8 \u00b7 3 =",
   // "6x \u00f7 2 ="), and the equation changes once every answer is in.  Dividing by a whole number leaves 8/2 to click and simplify; adding to both sides leaves
@@ -4230,7 +4293,8 @@
       var step = eqNextStep(); if (!step) { if (EXP.quad) dmCap("That is as far as the demo goes with x squared for now."); return; }
       eqRender(); dmCap(step.cap);
       if (step.fm) { if (ctsCtx() && !EXONE && !cbCheck().err) cbDemo(); else fmDemoStep(300); return; }   // factor the perfect square trinomial with the formula (completing the square: up for a moment, then the box method)
-      if (step.qbDemo) { qbDemo(); return; }   // (the derivation: the box method)
+      if (step.qbDemo) { qbDemo(); return; }
+      if (step.qtDemo && !EXONE) { qtDemo(); return; }   // (the Quadratic Formula Trainer)   // (the derivation: the box method)
       if (step.cts && !EXONE) { ctsDemoStep(step); return; }   // (completing the square: the CTS Helper works out the number)
       if (step.anim) { exDragDemo(step.anim, step.run, function () { if (!locked) eqDemoStep(900); }, step.key); return; }
       if (step.mv) { exMoveDemo(step.mv[0], step.mv[1], step.run, function () { if (!locked) eqDemoStep(900); }); return; }
@@ -4260,7 +4324,7 @@
     if (EXP.psm === "f" && EXP.goal === "factor" && !EXP.zp && !EXP.zpq && EXP.L.length === 1 && EXP.L[0].k === "c" && !EXP.L[0].n.n && !EXP.R.some(function (t) { return t.k === "g"; }) && EXP.R.length > 1) return { tap: "#exRow .exEq", cap: "Write the equation the other way round: the 0 on the right.", run: function () { var N = eqClone(), t = N.L; N.L = N.R; N.R = t; if (N.rel && N.rel !== "=") N.rel = relRev(N.rel); eqSet(N, "Write it the other way round."); } };
     var gcfk = psGcf(); if (gcfk > 1) return { tap: "#exRow .exEq", cap: "Every term can be divided by " + gcfk + ": divide every term on both sides by " + gcfk + ".", run: function () { eqDivAll(null, -1, mk(gcfk)); } };
     if ((EXP.sf || EXP.quq || (EXP.psm === "f" && EXP.goal === "factor" && !EXP.L.concat(EXP.R).some(function (t) { return t.k === "g"; }))) && !EXP.zp && !EXP.grq) { var sfs = sfStep(); if (sfs) return sfs; }   // (Play Solve factoring: once the parentheses are multiplied out, standard form)
-    if (EXP.quq && !EXP.zp) { var qo = quStd(); if (qo && !qo.bad) return { tap: "#quBtn", cap: "Standard form: a = " + quNs(qo.a) + ", b = " + quNs(qo.b) + ", c = " + quNs(qo.c) + ". Use the Quadratic Formula.", run: function () { quGo(qo); } }; }
+    if (EXP.quq && !EXP.zp) { var qo = quStd(); if (qo && !qo.bad) return { qtDemo: true, tap: "#exRow .exEq", cap: "Standard form: a = " + quNs(qo.a) + ", b = " + quNs(qo.b) + ", c = " + quNs(qo.c) + ". Use the Quadratic Formula.", run: function () { quGo(qo); } }; }
     if (EXP.qd && !EXP.zp && !sg0 && !EXP.L.concat(EXP.R).some(function (t) { return t.k === "g"; })) { var qs = qdStep(); if (qs) return qs; }
     if (EXP.c3) return { tap: "#exRow .c3Rel", cap: "A three-part inequality is two inequalities: split it.", run: function () { cmpSplit(); } };
     if (EXP.zp && EXP.zp.done[EXP.zp.act]) { var nx = EXP.zp.done.indexOf(false); if (nx >= 0) zpFocus(nx); }
@@ -5322,11 +5386,11 @@
   function opPop(anchor, pick, extra) {   // extra: one more button, { label, go } (the CTS Helper when completing the square)
     opPopClose();
     var d = document.createElement("div"); d.id = "opPop"; d.setAttribute("role", "menu"); d.setAttribute("aria-label", "Do the same to both sides");
-    d.innerHTML = ["add", "sub", "mul", "div"].map(function (k) { return "<button type=\"button\" class=\"btn\" role=\"menuitem\" data-op=\"" + k + "\" title=\"" + OPS[k][1] + "\" aria-label=\"" + OPS[k][1] + "\">" + OPS[k][0] + "</button>"; }).join("") + (extra ? "<button type=\"button\" class=\"btn opX\" role=\"menuitem\" data-x=\"1\">" + extra.label + "</button>" : "");
+    d.innerHTML = ["add", "sub", "mul", "div"].map(function (k) { return "<button type=\"button\" class=\"btn\" role=\"menuitem\" data-op=\"" + k + "\" title=\"" + OPS[k][1] + "\" aria-label=\"" + OPS[k][1] + "\">" + OPS[k][0] + "</button>"; }).join("") + (extra ? [].concat(extra).map(function (x, i) { return "<button type=\"button\" class=\"btn opX\" role=\"menuitem\" data-x=\"" + i + "\">" + x.label + "</button>"; }).join("") : "");
     document.body.appendChild(d);
     var a = anchor.getBoundingClientRect(), w = d.offsetWidth;
     d.style.left = Math.max(6, Math.min(innerWidth - w - 6, a.left + a.width / 2 - w / 2)) + "px"; d.style.top = (a.bottom + 10) + "px";
-    d.addEventListener("click", function (e) { if (extra && e.target.closest("button[data-x]")) { opPopClose(); extra.go(); return; } var b = e.target.closest("button[data-op]"); if (!b) return; var r = d.getBoundingClientRect(); opPopClose(); pick(b.dataset.op, r); });
+    d.addEventListener("click", function (e) { var xb = extra && e.target.closest("button[data-x]"); if (xb) { opPopClose(); [].concat(extra)[+xb.dataset.x].go(); return; } var b = e.target.closest("button[data-op]"); if (!b) return; var r = d.getBoundingClientRect(); opPopClose(); pick(b.dataset.op, r); });
     opPopArm(d);
   }
   function opPopArm(d) {   // Escape, or a click anywhere outside, closes it
@@ -6976,7 +7040,8 @@
   function svRand() { return window.__SV || SVL[Math.floor(RNG() * SVL.length)]; }
   function svOn() { return SV !== "x" && !!BUILT[act] && !!BUILT[act].solver; }
   function svTitle() { if (vfOn()) return "Write in vertex form by completing the square"; return svTitle0(); }
-  function svTitle0() { var pm = EXP && EXP.eq && EXP.psm && BUILT[act] && BUILT[act].solver && !svL() ? ({ f: "by factoring", q: "by using the quadratic formula", s: "by taking the square root", c: "by completing the square" }[EXP.psm] || "") : "";
+  function svTitle0() { var pm = EXP && EXP.eq && EXP.psm && BUILT[act] && BUILT[act].solver && !svL() ? ({ f: "by factoring", q: "using the quadratic formula", s: "by taking the square root", c: "by completing the square" }[EXP.psm] || "") : "";
+    if (EXP && EXP.eq && (pm === "using the quadratic formula" || qMethod() === "qformula")) return "Solve using the quadratic formula";
     return !(EXP && !EXP.eq) ? "Solve for " + SV + (pm ? " " + pm : qMethod() ? " " + (Q_METHOD[qMethod()] || "by " + qMethod()) : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
     var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = "#sysCtx,.ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
@@ -7287,7 +7352,7 @@
   function newProblem() {
     if (DE_WP || DE_SYS) deCancel();   // (a new problem while the Drag Equation had a word problem's or a system's equation: that hand-off ends)
     document.body.classList.remove("swErr");   // (a wrong Write Submit turned Show work plum red; a new problem starts plain)
-    nlHide(); fmHide(); if ($("quBtn")) $("quBtn").hidden = true; hideKind(); d3Hide(); $("eqSubRow").hidden = true;
+    nlHide(); fmHide(); qtHide(); if ($("quBtn")) $("quBtn").hidden = true; hideKind(); d3Hide(); $("eqSubRow").hidden = true;
     if (quiz()) { $("next").hidden = true; $("nxHard").hidden = true; $("again").hidden = true; qzStart(); return; }   // (nothing left over from the activity we came from)
     $("qzNext").hidden = true; $("qzAgain").hidden = true;
     exHide();
