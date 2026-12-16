@@ -4088,7 +4088,7 @@
       if ((t.k !== "c" && t.k !== "x") || (hasS(t) && !deOn()) || t.co || t.pm) return;
       if (t.k === "c" && t.n.d === 1 && Math.abs(fac.n) === 1 && fac.d > 1 && gcd(Math.abs(t.n.n), fac.d) === 1) return;   // (−1 ÷ 2 is just −1/2, a fraction already simplified: nothing to work out, so it is not asked)
       var w = { k: t.k, n: mul(t.n, fac) }; if (t.k === "x") w.v = t.v || "x"; if (hasS(t)) w.s = JSON.parse(JSON.stringify(t.s)); if (same(w.n, t.n)) return;   // (decision 14: letters are asked one term at a time too)
-      if (t.k === "x" && !hasS(t) && ctsCtx() && /^\u00f7/.test(sym)) { qs.push({ label: cqN(t.n) + " " + sym + " =", want: { k: "c", n: w.n }, also: w }); return; }   // (completing the square: the number in front, 4 ÷ 4 = then 16 ÷ 4 =)
+      if (t.k === "x" && !hasS(t) && !t.ce && !t.co) { if (Math.abs(t.n.n) === 1 && t.n.d === 1) return;   /* (x² · 2 is just 2x²: nothing to ask) */ qs.push({ label: cqN(t.n) + " " + sym + " =", want: { k: "c", n: w.n }, also: w }); return; }   // (an x term times or divided by a number: only the numbers are asked, 2 · 2 =, 4 ÷ 4 =; since 2026-12-16 everywhere)
       qs.push({ label: exSay([t]) + " " + sym + " =", want: w });
     });
     return qs;
