@@ -2798,8 +2798,12 @@
     if (sd.c && !same(sd.c, k)) return { err: "First move " + ctsSay(sd.c) + " to the other side, so " + exSay([sd.its[sd.ix2], sd.its[sd.ix1]]) + " is by itself." };
     return { sd: sd, A: r.n, B: mul(sd.b, inv(mul(mk(2), r.n))), k: k, kIn: !!sd.c };
   }
+  function cbUse() {   // x² dragged down opens the completing-the-square box (else the factoring box): not in a factoring problem, and not when one side is already 0 unless the problem completes the square
+    if (!ctsCtx()) return false; var fac = EXP.psm === "f" || qMethod() === "factoring"; if (fac) return false;
+    return vfOn() || EXP.goal === "complete the square" || EXP.psm === "c" || qMethod() === "square" || !(sfZero(EXP.L) || sfZero(EXP.R));
+  }
   function cbStart(S, i, dx, dy) {   // a drag that begins downward on the x² term opens the box (completing the square)
-    if (CB || GRP || FM || !ctsCtx() || !(dy > Math.abs(dx))) return false; var sd = ctsSide(); if (!sd || sd.S !== S || sd.ix2 !== i) return false;
+    if (CB || GRP || FM || !cbUse() || !(dy > Math.abs(dx))) return false; var sd = ctsSide(); if (!sd || sd.S !== S || sd.ix2 !== i) return false;
     var c = cbCheck(); if (c.err) { note(c.err); return false; }
     cbShow(c); return true;
   }
@@ -3083,7 +3087,7 @@
     if (!EXP || !EXP.eq || EXP.zp || EXP.zpq || EXP.qu || EXP.qf || GRP || FM || !ev || EXP.ask || locked) return false;
     var row = $("exRow"); if (!row || ev.clientY <= row.getBoundingClientRect().bottom) return false;
     var t = EXP[S] && EXP[S][i]; if (!t || t.k !== "x" || !/\^2$/.test(t.v || "")) return false;
-    if (ctsCtx()) return cbDown(S, i);   // (completing the square: the 2 x 2 box)
+    if (cbUse()) return cbDown(S, i);   // (completing the square: the 2 x 2 box)
     if (sfZero(EXP.L) && EXP.R.length > 1) { var sw = EXP.L; EXP.L = EXP.R; EXP.R = sw; if (EXP.rel && EXP.rel !== "=") EXP.rel = relRev(EXP.rel); }
     if (!sfZero(EXP.R)) { eqRender(); note("To factor with the box, first write the equation in standard form: bring every term to one side so the other side is 0."); return true; }
     if (!grAny(EXP.L)) { eqRender(); note("These terms do not factor with whole numbers, so the box cannot finish it. Combine like terms and simplify fractions first, or try completing the square or the Quadratic Formula."); return true; }
