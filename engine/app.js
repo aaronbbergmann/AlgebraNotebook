@@ -1657,10 +1657,14 @@
       if (!Q.dD) o.push("den");
       if (!Q.dfD) { if (!Q.sqD) o.push("sq"); if (!Q.p1D && !Q.p3D) { o.push("p1"); o.push("p3"); } else if (!Q.p2D) o.push("p2"); if (Q.sqD && Q.p2D) o.push("df"); }
       else if (!Q.rtD) { if (Q.mfp) o.push("mf"); if (Q.rf) { var nk = rfNext(Q.rf); if (nk >= 0) o.push("f" + nk); Q.rf.forEach(function (f, k) { if (k !== nk && (isSq(f) || radSq(f).s > 1)) o.push("f" + k); }); } else if (!(Q.mfp && radSq(Q.rm).s === 1)) o.push("rt"); }   // (split: each root that can still be simplified; 2 · 5 · √2: only the product is left)
-      if (Q.dfD && Q.rtD && Q.D >= 0 && (Q.b >= 0 || Q.nbD) && Q.dD) { if (Q.r !== null) o.push("pm"); else if (Q.g > 1 && !Q.gD) o.push("bar"); }
+      if (Q.dfD && Q.rtD && Q.D >= 0 && (Q.b >= 0 || Q.nbD) && Q.dD) { if (Q.r !== null) o.push("pm"); else if (!Q.ipm) {   // (irrational, 2026-12-16: split the fraction first when a part simplifies, simplify the parts, then split the ±)
+        if (!Q.sep) o.push(quIrRed(Q.B) || quIrRed(Q.co, 1) ? "sep" : "ipm");
+        else { if (Q.B && quIrRed(Q.B) && !Q.s0D) o.push("s0"); if (quIrRed(Q.co, 1) && !Q.s1D) o.push("s1"); if (!o.length) o.push("ipm"); }
+      } }
     } else Q.ans.forEach(function (an, j) { if (an.st === 0) o.push("a" + j); else if (an.st === 1 && quRed(an.n)) o.push("r" + j); });
     return o;
   }
+  function quIrRed(n, rt) { var Q = EXP.qu; return !!n && (gcd(Math.abs(n), Math.abs(Q.Q)) > 1 || (Q.Q < 0 && !rt)); }   // (rt: the root's part, whose sign the ± takes care of)   // n over 2a can be simplified (or its sign moved up)
   function quRed(n) { var Q = EXP.qu; return gcd(n, Q.Q) !== 1 || Q.Q < 0; }   // n/2a can still be reduced (or its sign moved up)
   function quOpInfo(op) {   // { label (Calculate), want, msg } for an operation
     var Q = EXP.qu, j = +op.slice(1);
@@ -1677,6 +1681,10 @@
     if (/^f\d+$/.test(op)) { var fv = Q.rf[+op.slice(1)]; if (isSq(fv)) return { label: "\u221a" + fv + " =", want: [Math.sqrt(fv)], cap: "\u221a" + fv + " = " + Math.sqrt(fv) + ".", msg: "\u221a" + fv + " = " + Math.sqrt(fv) + "." }; var p1 = rfPair(fv, rfBig(fv)); return { cap: "The biggest perfect square that divides " + fv + " is " + rfBig(fv) + ": split \u221a" + fv + ".", msg: "Product Property of Square Roots: \u221a" + fv + " = \u221a(" + p1[0] + " \u00b7 " + p1[1] + ") = \u221a" + p1[0] + " \u00b7 \u221a" + p1[1] + "." }; }
     if (op === "rt") return { label: "√" + Q.D + " =", want: [Math.sqrt(Math.max(Q.D, 0))], msg: Q.D < 0 ? "No real number squares to " + quNs(Q.D) + "." : "√" + Q.D + " = " + (Q.r !== null ? Q.r : (Q.co === 1 ? "" : Q.co) + "√" + Q.m) + "." };
     if (op === "pm") return { msg: Q.r === 0 ? "± 0 changes nothing, so there is one answer." : "± gives two answers: one with +, one with −." };
+    if (op === "sep") return { cap: "Split the fraction into two fractions over " + quNs(Q.Q) + ".", msg: "Split the fraction: each part over " + quNs(Q.Q) + "." };
+    if (op === "s0") return { label: quNs(Q.B) + " ÷ " + quNs(Q.Q) + " =", want: [Q.B / Q.Q], cap: "Simplify " + quNs(Q.B) + "/" + quNs(Q.Q) + ".", msg: quNs(Q.B) + "/" + quNs(Q.Q) + " = " + quSay(Q.B, Q.Q) + "." };
+    if (op === "s1") return { label: Q.co + " ÷ " + Math.abs(Q.Q) + " =", want: [Q.co / Math.abs(Q.Q)], cap: "Simplify the root's part: " + Q.co + " ÷ " + Math.abs(Q.Q) + ".", msg: Q.co + "√" + Q.m + "/" + Math.abs(Q.Q) + " = " + quSay(Q.co, Math.abs(Q.Q)).replace(/^1$/, "") + "√" + Q.m + "." };
+    if (op === "ipm") return { cap: "± means two answers: split them.", msg: "± gives two answers: one with +, one with −." };
     if (op === "bar") return { label: "Simplified, x =", all: true, want: [(Q.B + Q.co * Math.sqrt(Q.m)) / Q.Q, (Q.B - Q.co * Math.sqrt(Q.m)) / Q.Q], msg: "Every number shares a factor of " + Q.g + ": divide each by " + Q.g + "." };
     var an = Q.ans[j];
     if (op.charAt(0) === "a") return { label: an.say + " =", want: [an.n], msg: an.say + " = " + quNs(an.n) + "." };
@@ -1694,6 +1702,7 @@
     }
     else if (op === "mf") { Q.mfp = null; if (!Q.rf && radSq(Q.rm).s === 1) Q.rtD = true; }   // 2 · 5 becomes 10
     else if (op === "bar") Q.gD = true;
+    else if (op === "sep") Q.sep = true; else if (op === "s0") Q.s0D = true; else if (op === "s1") Q.s1D = true; else if (op === "ipm") Q.ipm = true;
     else if (op === "pm") { Q.split = true; Q.ans = Q.r === 0 ? [{ st: 1, n: Q.B, say: quNs(Q.B) }] : [{ st: 0, n: Q.B + Q.r, say: quNs(Q.B) + " + " + Q.r }, { st: 0, n: Q.B - Q.r, say: quNs(Q.B) + " − " + Q.r }]; }
     else if (op.charAt(0) === "a") Q.ans[j].st = 1; else Q.ans[j].st = 2;
   }
@@ -1711,7 +1720,14 @@
     else if (!Q.rtD) root = (Q.mfp ? H("mf", Q.mfp.join(" \u00b7 ")) + " \u00b7 " : Q.rc > 1 ? Q.rc : "") + (Q.rf ? Q.rf.map(function (f, k) { return H("f" + k, rad(String(f))); }).join(" \u00b7 ") : H("rt", rad(quNs(Q.rm))));
     else if (Q.D < 0) root = rad(quNs(Q.D));
     else root = Q.r !== null ? String(Q.r) : (Q.co === 1 ? "" : Q.co) + rad(String(Q.m));
-    var pm = H("pm", "±");
+    var pm = H(Q.r !== null ? "pm" : quOps().indexOf("sep") >= 0 ? "sep" : "ipm", "±");
+    if (Q.r === null && Q.D > 0 && Q.rtD && Q.dD && (Q.sep || Q.ipm)) {   // irrational: the fraction split (B/2a ± c√m/2a), each part simplified, then the two answers
+      var aQ = Math.abs(Q.Q), rt1 = function () { if (Q.sep && Q.s1D) { var g1 = gcd(Q.co, aQ), p1 = Q.co / g1, q1 = aQ / g1, h1 = (p1 === 1 ? "" : p1) + rad(String(Q.m)); return q1 === 1 ? h1 : fr(h1, q1); } var h0 = (Q.co === 1 ? "" : Q.co) + rad(String(Q.m)); return Q.sep ? H("s1", fr(h0, aQ)) : h0; };
+      var b0 = function () { if (!Q.B) return ""; return Q.s0D ? (tx ? quSay(Q.B, Q.Q) : quVal(Q.B, Q.Q)) : H("s0", fr(quNs(Q.B), quNs(Q.Q))); };
+      if (!Q.ipm) return (Q.B ? b0() + " " : "") + H("ipm", "±") + " " + rt1();
+      var one = function (sg) { if (Q.sep) return (Q.B ? b0() + " " : (sg < 0 ? "−" : "")) + (Q.B ? (sg > 0 ? "+ " : "− ") : "") + rt1(); var top = (Q.B ? quNs(Q.B) + " " + (sg > 0 ? "+ " : "− ") : (sg < 0 ? "−" : "")) + (Q.co === 1 ? "" : Q.co) + rad(String(Q.m)); return fr(top, quNs(Q.Q)); };
+      return one(1) + (tx ? " or x = " : "<span class=\"quOr\">or</span><i>x</i> = ") + one(-1);
+    }
     if (Q.gD) { var B2 = Q.B / Q.g, c2 = Q.co / Q.g, Q2 = Q.Q / Q.g; if (Q2 < 0) { B2 = -B2; Q2 = -Q2; } var top = (B2 ? quNs(B2) + " " : "") + "± " + (c2 === 1 ? "" : c2) + rad(String(Q.m)); return Q2 === 1 ? top : tx ? "(" + top + ") / " + Q2 : quFr(top, Q2); }
     var t0 = (nb ? nb + " " : "") + pm + " " + root;
     return tx ? "(" + t0 + ") / " + (Q.dD ? quNs(Q.Q) : "2(" + quNs(Q.a) + ")") : quFr(t0, den, live && quOps().indexOf("bar") >= 0 ? "quBar quK\" data-op=\"bar" : "");
