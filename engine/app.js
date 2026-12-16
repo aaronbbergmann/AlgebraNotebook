@@ -3805,7 +3805,7 @@
     grMark();
     if (ABS && ABS.side && R.id === "exRow") absorbNow(R, '.exT[data-s="' + ABS.side + '"][data-i="' + ABS.idx + '"]');
     var mulAsk = function () { if (EXP.ask || locked) return; if (idx >= 0 && EXP.zp && idx !== EXP.zp.act) { zpFocus(idx); eqRender(); } eqMulAsk(); };
-    if (!locked && !un && !fin && !rad) { R.querySelector(".exEq").addEventListener("click", mulAsk); R.onclick = function (e) { if (e.target === R) mulAsk(); }; } else R.onclick = null;
+    if (!locked && !fin) { R.querySelector(".exEq").addEventListener("click", mulAsk); /* (the = pop-up at all times, with roots, ± and fractions to simplify too, 2026-12-16) */ R.onclick = function (e) { if (e.target === R) mulAsk(); }; } else R.onclick = null;
     if (live && un) { eqOpWire(R, idx); zpWire(R, idx); return; }
     if (live) [].forEach.call(R.querySelectorAll(".exT .ceF"), function (el) { var te = el.closest(".exT"), S = te.dataset.s, i = +te.dataset.i; el.classList.add("grab"); el.title = "Click to work it out"; el.addEventListener("click", function (e) { e.stopPropagation(); if (EXP.ask) return; ceClick(S, i); }); });   // (a number expression next to the variable: the order of operations, one click a step)
     var uWire = function () { [].forEach.call(R.querySelectorAll(".exT"), function (el) { var S = el.dataset.s, i = +el.dataset.i, t = EXP[S] && EXP[S][i]; if (!t || !t.u || el.classList.contains("exU")) return; el.classList.add("grab", "exU"); el.title = "Click the fraction to simplify"; el.addEventListener("click", function (e) { e.stopPropagation(); if (EXP.ask) return; if (idx >= 0) zpFocus(idx); eqFrSimp(S, i); }); }); };   // a fraction not yet simplified (8/2 after dividing both sides by 2) is clicked to simplify it, whatever else the equation is doing
@@ -3998,7 +3998,7 @@
     }
     if (EXP[s.O].length > 1 || EXP[s.O][0].k !== "c") {   // several terms (or terms with x) on the other side: every one of them is divided
       var N3 = eqClone(), a3 = N3[s.S][0].n; N3[s.S][0].n = mk(1);
-      if (N3.rel === "=" && N3[s.O].some(function (u) { return u.k === "r"; }) && N3[s.O].every(function (u) { return u.k === "r" || u.k === "c"; }) && N3[s.O].some(function (u) { var q = mul(u.n, inv(a3)); return q.d !== 1; })) {   // (a square root on the other side, 3t = √5 + 1: one fraction over 3, (√5 + 1)/3; only 3t/3 simplifies)
+      if (N3.rel === "=" && N3[s.O].some(function (u) { return u.k === "r"; }) && N3[s.O].every(function (u) { return (u.k === "r" || u.k === "c") && u.n.d === 1 && !hasS(u) && (u.k !== "r" || u.r.d === 1); }) && N3[s.O].some(function (u) { var q = mul(u.n, inv(a3)); return q.d !== 1; })) {   // (a square root on the other side, 3t = √5 + 1: one fraction over 3, (√5 + 1)/3; only 3t/3 simplifies)
         N3[s.O] = [{ k: "g", m: inv(a3), ov: true, items: N3[s.O] }];
         var msg4 = "Divide both sides by " + sg(a3) + ": the other side is one fraction over " + sg(a3) + ".";
         eqSet(N3, msg4); return;
@@ -11869,13 +11869,17 @@ var ESPIC = {
     var here = soon || rev || view || act; if (fixedAct) document.title = fullTitle(here) + " | AlgebraNotebook"; $("actBtn").setAttribute("aria-label", "Activity: " + fullTitle(here));
     var pg = ACTS.filter(function (a) { return /^Play /.test(a[0]); }), curA = rev && BUILT[rev] && BUILT[rev].asg, rows = [];   // the playgrounds, then the assignments (the activities are not listed)
     try { rows = dashRows(JSON.parse(localStorage.getItem("an:due") || "{}")).filter(function (r) { return r.href; }); } catch (e) { }
+    (function () {   // only Recent and Visible assignments, as the Assignment Builder means them (2026-12-16): not hidden; due within 7 days of today, or else the 3 due nearest today (the one open always stays)
+      var idOf = function (r) { var m = /[?&]id=([^&]*)/.exec(r.href || ""); return m ? decodeURIComponent(m[1]) : ""; }, now = Date.now(), wk = 7 * 864e5, cur = function (r) { return !!curA && idOf(r) === curA; };
+      rows = rows.filter(function (r) { return cur(r) || !isHidden(idOf(r)); });
+      var dated = rows.filter(function (r) { return r.due != null; }), near = function (r) { return Math.abs(r.due - now); }, inWk = dated.filter(function (r) { return near(r) <= wk; });
+      var keep = inWk.length >= 3 ? inWk : dated.slice().sort(function (x, y) { return near(x) - near(y); }).slice(0, 3).concat(inWk);
+      rows = rows.filter(function (r) { return cur(r) || keep.indexOf(r) >= 0; });
+    })();
     // the pages first: Home (everyone), then a teacher's Class Progress and Assignment Builder (their links next to the name are folded in here)
     var teach = false; try { teach = !!(window.AN && AN.user && AN.user.teacher); } catch (e) { }
     var nav = [["", "Home"]].concat(teach ? [["teacher/", "Class Progress"], ["teacher/build/", "Assignment Builder"]] : []);
-    $("actList").innerHTML = nav.map(function (n) { return "<li role=\"option\" class=\"nav\" data-href=\"" + (rootPre() + n[0] || "./") + "\" tabindex=\"-1\" aria-selected=\"false\">" + n[1] + "</li>"; }).join("") + "<li class=\"hd\" role=\"presentation\">Playgrounds</li>" + pg.map(function (a) {
-      var sel = (!welcome || !!soon) && a[0] === here;
-      return "<li role=\"option\" data-id=\"" + a[0] + "\" tabindex=\"-1\" aria-selected=\"" + sel + "\" class=\"" + (sel ? "sel" : "") + "\">" + fullTitle(a[0]).replace(/^Playground: /, "") + "</li>";
-    }).join("") + (rows.length ? "<li class=\"hd\" role=\"presentation\">Assignments</li>" + rows.map(function (r) {
+    $("actList").innerHTML = nav.map(function (n) { return "<li role=\"option\" class=\"nav\" data-href=\"" + (rootPre() + n[0] || "./") + "\" tabindex=\"-1\" aria-selected=\"false\">" + n[1] + "</li>"; }).join("") + (rows.length ? "<li class=\"hd\" role=\"presentation\">Assignments</li>" + rows.map(function (r) {
       var sel = !!curA && r.href === "a/?id=" + encodeURIComponent(curA);
       return "<li role=\"option\" data-href=\"" + rootPre() + r.href + "\" tabindex=\"-1\" aria-selected=\"" + sel + "\" class=\"" + (sel ? "sel" : "") + "\"><b>" + ivEsc(r.id) + "</b> " + ivEsc(r.title) + "</li>";
     }).join("") : "");
