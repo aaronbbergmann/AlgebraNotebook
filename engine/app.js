@@ -17601,3 +17601,25 @@ var ESPIC = {
     };
     go(); setTimeout(go, 1500); setTimeout(go, 4000);   // (once sign-in is known)
   })();
+  // ---- a page left open (an iPad tab from yesterday) keeps running the code it loaded then, so it can show things that were changed since (a student saw the old factor wheel the
+  // morning after it was removed). When the page is shown again, or every 10 minutes while open, it reads engine/version.json (written by tools/build_pages.py) and, if the
+  // site has a newer version, reloads: at once when the tab comes back into view, or at the next moment the page is shown again if it is in use now (since 2026-12-16) ----
+  (function staleCheck() {
+    var sc = document.querySelector("script[src*='engine/app.js']"); if (!sc || !window.fetch) return;
+    var m = /[?&]v=([0-9a-f]+)/.exec(sc.getAttribute("src") || ""); if (!m) return;
+    var mine = m[1], url = new URL("version.json", sc.src).href, stale = false, busy = false, hiddenAt = 0;
+    function check(reloadNow) {
+      if (busy) return; busy = true;
+      fetch(url + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        busy = false; if (!j || !j.v || j.v === mine) return;
+        stale = true; if (reloadNow) location.reload();
+      }).catch(function () { busy = false; });
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (stale) { location.reload(); return; }
+      if (Date.now() - hiddenAt > 60000) check(true);   // back after a minute or more away: reload if out of date
+    });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) check(true); });   // restored from the back/forward cache
+    setInterval(function () { if (!document.hidden) check(false); }, 600000);   // in use: only note it, so a problem in progress is never interrupted
+  })();

@@ -96,6 +96,8 @@ def pages():
     if os.path.exists(os.path.join(ROOT, "engine/build.html")):
         out["teacher/build/index.html"] = rd("engine/build.html").replace("<!--BANK_JS-->", "".join('<script src="../../bank/%s?v=%s"></script>' % (f, v) for f in bank))
     # Class Progress (teacher/, not built from the engine) loads the bank the same way, for each assignment's question names
+    # the version the pages load: a page left open (an iPad tab from yesterday) checks this file when it is shown again and reloads if it is out of date (engine/app.js, staleCheck)
+    out["engine/version.json"] = json.dumps({"v": v}) + "\n"
     out["teacher/bank.js"] = "// Written by tools/build_pages.py: loads every bank file (question titles for Class Progress). Do not edit.\n" + "".join('document.write(\'<script src="../bank/%s?v=%s"><\\/script>\');\n' % (f, v) for f in bank)
     return out
 
