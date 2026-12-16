@@ -1655,7 +1655,7 @@
     if (!Q.split) {
       if (Q.b < 0 && !Q.nbD) o.push("nb");
       if (!Q.dD) o.push("den");
-      if (!Q.dfD) { if (!Q.sqD) o.push("sq"); if (!Q.p1D) o.push("p1"); else if (!Q.p2D) o.push("p2"); if (Q.sqD && Q.p2D) o.push("df"); }
+      if (!Q.dfD) { if (!Q.sqD) o.push("sq"); if (!Q.p1D && !Q.p3D) { o.push("p1"); o.push("p3"); } else if (!Q.p2D) o.push("p2"); if (Q.sqD && Q.p2D) o.push("df"); }
       else if (!Q.rtD) { if (Q.mfp) o.push("mf"); if (Q.rf) { var nk = rfNext(Q.rf); if (nk >= 0) o.push("f" + nk); Q.rf.forEach(function (f, k) { if (k !== nk && (isSq(f) || radSq(f).s > 1)) o.push("f" + k); }); } else if (!(Q.mfp && radSq(Q.rm).s === 1)) o.push("rt"); }   // (split: each root that can still be simplified; 2 · 5 · √2: only the product is left)
       if (Q.dfD && Q.rtD && Q.D >= 0 && (Q.b >= 0 || Q.nbD) && Q.dD) { if (Q.r !== null) o.push("pm"); else if (Q.g > 1 && !Q.gD) o.push("bar"); }
     } else Q.ans.forEach(function (an, j) { if (an.st === 0) o.push("a" + j); else if (an.st === 1 && quRed(an.n)) o.push("r" + j); });
@@ -1668,6 +1668,8 @@
     if (op === "den") return { label: "2(" + quNs(Q.a) + ") =", want: [Q.Q], msg: "2(" + quNs(Q.a) + ") = " + quNs(Q.Q) + "." };
     if (op === "sq") return { label: quPn(Q.b) + "² =", want: [Q.b * Q.b], msg: quPn(Q.b) + "² = " + Q.b * Q.b + "." };
     if (op === "p1") return { label: "4(" + quNs(Q.a) + ") =", want: [4 * Q.a], msg: "4(" + quNs(Q.a) + ") = " + quNs(4 * Q.a) + "." };
+    if (op === "p3") return { label: "(" + quNs(Q.a) + ")(" + quNs(Q.c) + ") =", want: [Q.a * Q.c], msg: "(" + quNs(Q.a) + ")(" + quNs(Q.c) + ") = " + quNs(Q.a * Q.c) + "." };   // (a times c first: the associative property, 2026-12-16)
+    if (op === "p2" && Q.p3D) return { label: "4(" + quNs(Q.a * Q.c) + ") =", want: [4 * Q.a * Q.c], msg: "4(" + quNs(Q.a * Q.c) + ") = " + quNs(4 * Q.a * Q.c) + "." };
     if (op === "p2") return { label: quPn(4 * Q.a) + "(" + quNs(Q.c) + ") =", want: [4 * Q.a * Q.c], msg: quPn(4 * Q.a) + "(" + quNs(Q.c) + ") = " + quNs(4 * Q.a * Q.c) + "." };
     if (op === "df") return { label: Q.b * Q.b + (Q.dfS ? " + " + quNs(-4 * Q.a * Q.c) : " − " + quPn(4 * Q.a * Q.c)) + " =", want: [Q.D], msg: Q.b * Q.b + " − " + quPn(4 * Q.a * Q.c) + " = " + quNs(Q.D) + (Q.D < 0 ? ": negative under the square root." : ".") };
     if (op === "rt" && Q.D > 0 && Q.r === null) { var p0 = rfPair(Q.rm, rfBig(Q.rm)); return { cap: "The biggest perfect square that divides " + Q.rm + " is " + rfBig(Q.rm) + ". Click \u221a" + Q.rm + " to split it.", msg: "Product Property of Square Roots: \u221a" + Q.rm + " = \u221a(" + p0[0] + " \u00b7 " + p0[1] + ") = \u221a" + p0[0] + " \u00b7 \u221a" + p0[1] + "." }; }
@@ -1682,7 +1684,7 @@
   }
   function quDo(op, arg) {   // carry out an operation
     var Q = EXP.qu, j = +op.slice(1);
-    if (op === "nb") Q.nbD = true; else if (op === "den") Q.dD = true; else if (op === "sq") Q.sqD = true; else if (op === "p1") Q.p1D = true; else if (op === "p2") Q.p2D = true;
+    if (op === "nb") Q.nbD = true; else if (op === "den") Q.dD = true; else if (op === "sq") Q.sqD = true; else if (op === "p1") Q.p1D = true; else if (op === "p3") Q.p3D = true; else if (op === "p2") Q.p2D = true;
     else if (op === "df") { Q.dfD = true; if (Q.D > 0 && Q.r === null && Q.co === 1) Q.rtD = true; }   // √17 is as simple as it gets: nothing to click
     else if (op === "rt") { if (Q.D > 0 && Q.r === null) Q.rf = rfPair(Q.rm, arg || rfBig(Q.rm)); else Q.rtD = true; }   // √200 becomes √100 · √2
     else if (/^f\d+$/.test(op)) {   // a root of the product: a perfect square becomes a number in front; one with a perfect square in it is split too
@@ -1705,7 +1707,7 @@
     }).join(tx ? " or x = " : "<span class=\"quOr\">or</span><i>x</i> = ");
     var nb = Q.b === 0 ? "" : Q.b < 0 && !Q.nbD ? H("nb", "−(" + quNs(Q.b) + ")") : quNs(-Q.b), den = Q.dD ? quNs(Q.Q) : H("den", "2(" + quNs(Q.a) + ")"), root;
     if (!Q.dfD && Q.sqD && Q.p2D) root = rad(H("df", String(Q.b * Q.b) + (Q.dfS ? " + " + quNs(-4 * Q.a * Q.c) : " \u2212 " + quPn(4 * Q.a * Q.c))));   // (subtracting a negative: first written as adding, 9 − (−28) = 9 + 28, then worked out)   // both parts worked out: click to subtract
-    else if (!Q.dfD) root = rad(H("sq", Q.sqD ? String(Q.b * Q.b) : quPn(Q.b) + (tx ? "²" : "<sup>2</sup>")) + " − " + (Q.p2D ? quPn(4 * Q.a * Q.c) : Q.p1D ? H("p2", quPn(4 * Q.a) + "(" + quNs(Q.c) + ")") : H("p1", "4(" + quNs(Q.a) + ")") + "(" + quNs(Q.c) + ")"));
+    else if (!Q.dfD) root = rad(H("sq", Q.sqD ? String(Q.b * Q.b) : quPn(Q.b) + (tx ? "²" : "<sup>2</sup>")) + " − " + (Q.p2D ? quPn(4 * Q.a * Q.c) : Q.p1D ? H("p2", quPn(4 * Q.a) + "(" + quNs(Q.c) + ")") : Q.p3D ? H("p2", "4(" + quNs(Q.a * Q.c) + ")") : H("p1", "4") + H("p3", "(" + quNs(Q.a) + ")(" + quNs(Q.c) + ")")));   // (click the 4 for 4a first, or (a)(c) for ac first)
     else if (!Q.rtD) root = (Q.mfp ? H("mf", Q.mfp.join(" \u00b7 ")) + " \u00b7 " : Q.rc > 1 ? Q.rc : "") + (Q.rf ? Q.rf.map(function (f, k) { return H("f" + k, rad(String(f))); }).join(" \u00b7 ") : H("rt", rad(quNs(Q.rm))));
     else if (Q.D < 0) root = rad(quNs(Q.D));
     else root = Q.r !== null ? String(Q.r) : (Q.co === 1 ? "" : Q.co) + rad(String(Q.m));
@@ -1797,7 +1799,7 @@
       hist.push(JSON.stringify({ L: EXP.L, R: EXP.R, rel: "=", z: null, qu: JSON.parse(JSON.stringify(Q)) })); updUndo(); Q.dfS = true; eqRender();
       note("Subtracting a negative is adding: " + Q.b * Q.b + " \u2212 " + quPn(4 * Q.a * Q.c) + " = " + Q.b * Q.b + " + " + quNs(-4 * Q.a * Q.c) + ". " + quText()); return;
     }
-    if (mode === "calculate" && ((op === "den" || op === "p1") && Q.a === 1 || op === "p2" && Q.c === 1)) { quAdv(op, inf); return; }   // (times 1, like 4(1): just replaced, nothing to type)
+    if (mode === "calculate" && ((op === "den" || op === "p1") && Q.a === 1 || op === "p2" && !Q.p3D && Q.c === 1 || op === "p3" && (Q.a === 1 || Q.c === 1))) { quAdv(op, inf); return; }   // (times 1, like 4(1): just replaced, nothing to type)
     if ((op === "rt" && Q.D > 0 && Q.r === null) || (/^f\d+$/.test(op) && !isSq(Q.rf[+op.slice(1)]))) {   // a root with a perfect square in it: split it (the Product Property of Square Roots)
       var n0 = op === "rt" ? Q.rm : Q.rf[+op.slice(1)], take = function (sq) { var pr = rfPair(n0, sq); quAdv(op, { msg: "Product Property of Square Roots: \u221a" + n0 + " = \u221a(" + pr[0] + " \u00b7 " + pr[1] + ") = \u221a" + pr[0] + " \u00b7 \u221a" + pr[1] + "." }, sq); };
       rfChoose(n0, document.querySelector('#exRow .quK[data-op="' + op + '"]'), take); return;
