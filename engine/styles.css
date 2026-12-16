@@ -1107,3 +1107,4 @@
 #radWheel .rwIn{display:flex;align-items:center;justify-content:center;gap:.4em}#radWheel .rwIn input{width:3em;font:inherit;font-size:.9em;text-align:center;border:1.5px solid color-mix(in srgb,var(--ink) 40%,transparent);border-radius:8px;background:var(--bg);color:var(--ink)}
 #radWheel .rwTried{font-size:.8em;opacity:.8;margin-top:.3rem}#radWheel .rwTh{font:600 .7rem system-ui,sans-serif}
 .exRad[data-fr]{align-items:stretch;vertical-align:middle}.exRad[data-fr] .rsgS{width:.55em;flex:none;align-self:stretch;overflow:visible}.exRad[data-fr] .rbar{border-top-width:2px;padding:.12em .12em 0;margin-left:0;display:inline-flex;align-items:center}
+#qtBox i{font-family:"Latin Modern Roman","STIX Two Text","Times New Roman",Times,serif;font-style:italic}
