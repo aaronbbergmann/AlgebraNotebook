@@ -1755,6 +1755,7 @@
     var el = $("qtBox"); if (!el || !QT) return; var built = QT.k >= QT_STEPS.length, typed = mode === "calculate" || mode === "sequence" || mode === "demo";
     var opts = built ? "" : "<div class=\"qtOpts\">" + QT.sh[QT.k].map(function (s, j) { return "<button type=\"button\" class=\"qtO" + (QT.bad === j ? " no" : "") + "\" data-j=\"" + j + "\" data-c=\"" + (s === QT_STEPS[QT.k][0] ? 1 : 0) + "\">" + (/^All/.test(s) ? s : qtOptH(s)) + "</button>"; }).join("") + "</div>";
     var abc = built ? "<div class=\"qtGood\">Good! Now a, b and c:</div><div class=\"qtAbc\">" + ["a", "b", "c"].map(function (q) { return "<label><i>" + q + "</i> = " + (QT.ab[q] != null ? "<span class=\"qtV\">" + quNs(QT.ab[q]) + "</span>" : "<input data-q=\"" + q + "\" autocomplete=\"off\" inputmode=\"numeric\" aria-label=\"" + q + "\">") + "</label>"; }).join("") + "</div>" : "";
+    el.classList.toggle("qtKeepX", !built);   // (the formula is recited with x, whatever the problem's letter; it turns into that letter once it is built)
     el.innerHTML = "<div class=\"qtTop\"><b>Quadratic Formula Trainer</b><button type=\"button\" class=\"qtX\" aria-label=\"Close\">✕</button></div><div class=\"qtF\">" + qtFormula(QT.k) + "</div>" + opts + abc + "<div class=\"qtMsg\">" + (QT.msg || "") + "</div>";
     var R = $("exRow").getBoundingClientRect(); el.style.left = Math.max(8, R.left + R.width / 2 - el.offsetWidth / 2) + "px"; el.style.top = Math.min(innerHeight - el.offsetHeight - 10, R.bottom + 24) + "px";
     [].forEach.call(el.querySelectorAll(".qtAbc input"), function (inp) {
@@ -7079,7 +7080,7 @@
     if (EXP && EXP.eq && (pm === "using the quadratic formula" || qMethod() === "qformula")) return "Solve using the quadratic formula";
     return !(EXP && !EXP.eq) ? "Solve for " + SV + (pm ? " " + pm : qMethod() ? " " + (Q_METHOD[qMethod()] || "by " + qMethod()) : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
-    var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = "#sysCtx,.ctl-sel,#actList,.eqKeys,.crKeys,script,style,textarea";
+    var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = "#sysCtx,.ctl-sel,#actList,.eqKeys,.crKeys,.qtKeepX,script,style,textarea";
     function fixText(n) {
       if (!svOn()) return; var t = n.nodeValue; if (!t || t.indexOf("x") < 0) return; var e = n.parentElement; if (e && e.closest(skipSel)) return;
       var u = t.replace(RX, SV); if (u !== t) n.nodeValue = u;
