@@ -1078,3 +1078,10 @@
   #cbBox .cbGo{text-align:center}#cbBox .cbGo:empty{display:none}
   #cbBox .cbAdd,#cbBox .cbFac{display:inline-block;margin:.4em auto 0;font:600 .45em system-ui,sans-serif;padding:.45em 1.2em;border-radius:999px;background:#8E2465;color:#fff;border:0;cursor:pointer}
   #cbBox .cbAdd:hover,#cbBox .cbFac:hover{background:#6E1A4E}
+
+#cbBox .qbList{display:flex;flex-direction:column;align-items:stretch;gap:.3em;font-size:.75em}
+#cbBox .qbT{font:600 .6em system-ui,sans-serif;text-align:center}
+#cbBox .qbP{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:10px;padding:.1em .6em;cursor:pointer;white-space:nowrap}
+#cbBox .qbP:hover{background:color-mix(in srgb,var(--plus) 15%,transparent)}
+#cbBox.withSel .gsel:has(.qbList){max-width:18em}
+#cbBox.qbBox .gcell,#cbBox.qbBox .gsp{font-size:.8em;white-space:nowrap}

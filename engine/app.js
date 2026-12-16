@@ -256,7 +256,7 @@
     logEl.appendChild(d); while (logEl.children.length > 80) logEl.removeChild(logEl.firstChild); logEl.scrollTop = logEl.scrollHeight;
   }
   function head() {}
-  function updUndo() { if (m3()) { $("undo").hidden = true; return; } if (wf()) { wfUndoVis(); return; } $("undo").hidden = !(mode === "create" ? orig.length : mode === "solo" ? ansTouched : hist.length || (CB && !CB.done)); $("undo").disabled = false; }   // (the completing-the-square box: Undo takes back its moves, then closes it)
+  function updUndo() { if (m3()) { $("undo").hidden = true; return; } if (wf()) { wfUndoVis(); return; } $("undo").hidden = !(mode === "create" ? orig.length : mode === "solo" ? ansTouched : hist.length || (CB && !CB.done) || (QB && !QB.done)); $("undo").disabled = false; }   // (the completing-the-square box: Undo takes back its moves, then closes it)
 
   // ---- display ----
   // which variables the workspace shows: all three, or just the two left after the first step
@@ -1963,6 +1963,7 @@
   function qxHide() { QXB = null; var b = $("qxBox"); if (b) b.remove(); }
   function qxBox(S) {   // the squared term dragged up: the formula box; drag A and B into it
     var Q = qxSt(), f = qxPstOf(Q[S]);
+    if (!f && qbCheck().sd && !qbCheck().err && !qbCheck().kIn) { qcOpen("fm"); return; }   // (not a perfect square trinomial yet: the CTS Helper finds the number to add)
     if (!f) { var t2 = Q[S].filter(function (t) { return t.p === 2; })[0]; note(qxSay(Q[S]) + " is not a perfect square trinomial (A² " + "+ 2AB + B²)." + (t2 && qrSqrt(t2.co) ? " Complete the square: get the x² and x terms alone on one side, then add B² to both sides, where 2AB is the x term." : "")); return; }
     qxHide(); var A = { co: f.A, p: 1 }, B = { co: f.B, p: 0 }, ch = [A, B].concat(Q[S].map(qxCp)), seen = {};
     ch = ch.filter(function (t) { var k = qxSay([t]); if (seen[k]) return false; seen[k] = 1; return true; }).sort(function () { return rnd(3) - 1; });
@@ -1983,6 +1984,165 @@
     var Q = qxSt(), f = QXB.f, S = QXB.S, N = { L: qxCp(Q.L), R: qxCp(Q.R) }, B = { co: f.sgn < 0 ? qrNeg(f.B) : f.B, p: 0 }, sqT = { sq: [{ co: f.A, p: 1 }, B] }, was = qxSay(Q[S]);
     N[S] = [sqT]; qxBoxDraw(); setTimeout(function () { qxSet(N.L, N.R, "A perfect square trinomial: A² " + (f.sgn < 0 ? "−" : "+") + " 2AB + B² = (A " + (f.sgn < 0 ? "−" : "+") + " B)², with A = " + qxSay([{ co: f.A, p: 1 }]) + " and B = " + qxSay([{ co: f.B, p: 0 }]) + ". " + was + " = " + qxSay([sqT]) + "."); }, 700);
   }
+  // ---- the derivation's CTS Helper and box method (Sequence, 2026-12-16): the same two tools as completing the square with numbers, for either path
+  // (divide by a first: x² + (b/a)x = −c/a, A = x, B = b/2a; or Larson's, multiply by 4a: 4a²x² + 4abx = −4ac, A = 2ax, B = b)
+  function qcSideOf() {   // the side with the x² term: { S, ts, i2, i1, i0, a, b, c, n2, n1, n0 }, or null
+    var Q = qxSt(), S = Q.L.some(function (t) { return !t.sq && !t.rad && t.p === 2; }) ? "L" : Q.R.some(function (t) { return !t.sq && !t.rad && t.p === 2; }) ? "R" : null; if (!S) return null;
+    var ts = Q[S]; if (ts.some(function (t) { return t.sq || t.rad; })) return null;
+    var ix = function (p) { for (var i = 0; i < ts.length; i++) if (ts[i].p === p) return i; return -1; }, cnt = function (p) { return ts.filter(function (t) { return t.p === p; }).length; };
+    var i2 = ix(2), i1 = ix(1), i0 = ix(0);
+    return { S: S, ts: ts, i2: i2, i1: i1, i0: i0, a: ts[i2].co, b: i1 >= 0 ? ts[i1].co : null, c: i0 >= 0 ? ts[i0].co : null, n2: cnt(2), n1: cnt(1), n0: cnt(0) };
+  }
+  function qcK(a, b) { var iv = qrInv(qrMul(qrNum(4), a)); return iv ? qrMul(qrMul(b, b), iv) : null; }   // (b ÷ 2)² ÷ a
+  function qcH(q) { return (qrNeg0(q) ? "−" : "") + qrH(qrAbs(q)); }
+  function qcWant() { var sd = qcSideOf(); if (!sd || !sd.b) return null; var k = qcK(sd.a, sd.b); return k ? { S: sd.S, a: sd.a, b: sd.b, k: k } : null; }
+  var QC = null;
+  function qcHide() { QC = null; var b = $("ctsBox"); if (b) b.remove(); var sd = $("ctsSide"); if (sd) sd.remove(); }
+  function qcOpen(ctx) {
+    var sd = qcSideOf(); if (!sd || !sd.b) { note("The CTS Helper needs an x² term and an x term on the same side."); return false; }
+    if (!qrSqrt(sd.a)) { note("The x² term is not a perfect square yet: divide both sides by a (drag the a across the =), or multiply both sides by 4a."); return false; }
+    if (!qcWant()) { note("Divide by one term at a time first."); return false; }
+    qcHide(); ctsHide(); QC = { ctx: ctx || "eq", a: null, b: null, done: false, msg: "", bad: false };
+    var el = document.createElement("div"); el.id = "ctsBox"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "CTS Helper"); (document.querySelector(".app") || document.body).appendChild(el);
+    qcDraw(); requestAnimationFrame(function () { if ($("ctsBox") === el) el.classList.add("on"); });
+    return true;
+  }
+  function qcOpts(w) {   // a, b, the answer, and amounts a student might mix them up with
+    var h = qrMul(w.b, qr(qpOne(1), 2)), o = [w.a, w.b, w.k, h, qrMul(h, h), qrNeg(w.b), qrMul(w.b, w.b)], seen = {};
+    o = o.filter(function (q) { var key = qxSay([{ co: q, p: 0 }]); if (seen[key]) return false; seen[key] = 1; return true; });
+    for (var i = o.length - 1; i > 0; i--) { var j = rnd(i + 1), t = o[i]; o[i] = o[j]; o[j] = t; }
+    return o;
+  }
+  function qcDraw() {
+    var el = $("ctsBox"); if (!el || !QC) return; var w = qcWant(); if (!w) { qcHide(); return; }
+    var val = function (q) { return "<span class=\"ctV\">" + qcH(q) + "</span>"; }, slot = function (key) { return QC[key] ? val(QC[key]) : "<span class=\"ctSlot\" data-drop=\"ct:" + key + "\" title=\"Drag " + key + " here\">?</span>"; };
+    var res = QC.done ? "<span class=\"ctE\">" + ctsSq(qcH(QC.b)) + " ÷ " + (qpKeys(QC.a.n).length > 1 || QC.a.k > 1 ? "(" + qcH(QC.a) + ")" : qcH(QC.a)) + " = " + val(w.k) + "</span>" : "<span class=\"ctSlot\" data-drop=\"ct:k\" title=\"Drag the answer here\">?</span>";
+    var go = QC.done ? "<button type=\"button\" class=\"btn ctGo\">" + (QC.ctx === "box" && QB ? "Put " + qcH(w.k) + " in the box" : "Add " + qcH(w.k) + " to both sides") + "</button>" : "";
+    el.innerHTML = "<div class=\"ctTop\"><b>CTS Helper</b><button type=\"button\" class=\"ctX\" aria-label=\"Close\">✕</button></div>" +
+      "<div class=\"ctRow\"><span class=\"ctL\"><i>a</i> =</span>" + slot("a") + "</div><div class=\"ctRow\"><span class=\"ctL\"><i>b</i> =</span>" + slot("b") + "</div>" +
+      "<div class=\"ctRow\"><span class=\"ctL\">" + ctsSq("<i>b</i>") + " ÷ <i>a</i> =</span>" + res + "</div>" + go + "<div class=\"ctMsg" + (QC.bad ? " bad" : "") + "\">" + (QC.msg || "") + "</div>";
+    var R = $("exRow").getBoundingClientRect(), sw = $("ctsSide");
+    if (!QC.done) {
+      if (!QC.opts) QC.opts = qcOpts(w);
+      if (!sw) { sw = document.createElement("div"); sw.id = "ctsSide"; (document.querySelector(".app") || document.body).appendChild(sw); }
+      sw.innerHTML = "<div class=\"fmSideT\">Choose and drag</div><div class=\"fmOpts\">" + QC.opts.map(function (q, j) { return "<span class=\"fmChip\" data-j=\"" + j + "\">" + qcH(q) + "</span>"; }).join("") + "</div>";
+      [].forEach.call(sw.querySelectorAll(".fmChip"), function (c) { c.addEventListener("pointerdown", function (e) { e.stopPropagation(); drag(e, c, null, function (t) { var d = t.dataset.drop || ""; if (d.indexOf("ct:") === 0) qcPick(d.slice(3), +c.dataset.j); }, ["ct:"]); }); });
+    } else if (sw) { sw.remove(); sw = null; }
+    var left = Math.max(8, R.left - 10); if (sw) { left = Math.max(sw.offsetWidth + 24, left); sw.style.left = (left - sw.offsetWidth - 14) + "px"; sw.style.bottom = (innerHeight - R.top + 18) + "px"; }
+    el.style.left = left + "px"; el.style.bottom = (innerHeight - R.top + 18) + "px";
+    el.querySelector(".ctX").addEventListener("click", qcHide);
+    var g = el.querySelector(".ctGo"); if (g) g.addEventListener("click", qcInsert);
+  }
+  function qcPick(key, j) {
+    if (!QC || QC.done || !QC.opts) return; var w = qcWant(), q = QC.opts[j]; if (!w || !q) return;
+    var want = key === "a" ? w.a : key === "b" ? w.b : w.k;
+    if (!qrEq(q, want)) { taErr(); QC.bad = true; QC.msg = key === "a" ? "a is the amount in front of x²." : key === "b" ? "b is the amount in front of x." : "Half of b is " + qxSay([{ co: qrMul(w.b, qr(qpOne(1), 2)), p: 0 }]) + "; square it, then divide by a = " + qxSay([{ co: w.a, p: 0 }]) + "."; qcDraw(); return; }
+    if (key === "k") QC.done = true; else QC[key] = want; QC.bad = false; QC.msg = ""; qcDraw();
+  }
+  function qcInsert() {   // the amount goes where the helper was opened from: the box's corner, or both sides (then, from a drag up, the perfect square trinomial box)
+    var w = qcWant(); if (!QC || !QC.done || !w) return; var ctx = QC.ctx; qcHide();
+    if (ctx === "box" && QB) { qbConst(); return; }
+    var Q = qxSt(), t = { co: w.k, p: 0 }; qxSet(Q.L.concat([qxCp(t)]), Q.R.concat([qxCp(t)]), "Add " + qxSay([t]) + " to both sides: (b ÷ 2)² ÷ a, with a = " + qxSay([{ co: w.a, p: 0 }]) + " and b = " + qxSay([{ co: w.b, p: 0 }]) + ".");
+    if (ctx === "fm") { var S = w.S; setTimeout(function () { if (EXP && EXP.qf && !locked && qxPstOf(qxSt()[S])) qxBox(S); }, 350); }
+  }
+  // the box: x² and the number on one diagonal, the x term split in halves on the other, the factors outside
+  var QB = null;
+  function qbHide() { QB = null; var b = $("cbBox"); if (b) b.remove(); }
+  function qbCheck() {
+    var sd = qcSideOf(); if (!sd || sd.i1 < 0) return { err: "Completing the square needs an x² term and an x term on one side." };
+    var A = qrSqrt(sd.a); if (!A) return { err: "The x² term is not a perfect square: divide both sides by a first (drag the a across the =), or multiply both sides by 4a." };
+    if (sd.n2 > 1 || sd.n1 > 1 || sd.n0 > 1) return { err: "Combine like terms first." };
+    var k = qcK(sd.a, sd.b); if (!k) return { err: "Divide by one term at a time first." };
+    if (sd.c && !qrEq(sd.c, k)) return { err: "First move " + qxSay([{ co: sd.c, p: 0 }]) + " to the other side, so " + qxSay([sd.ts[sd.i2], sd.ts[sd.i1]]) + " is by itself." };
+    return { sd: sd, A: A, B: qrMul(sd.b, qrInv(qrMul(qrNum(2), A))), k: k, kIn: !!sd.c };
+  }
+  function qbStart(S) {   // the x² term dragged down: the box opens with x² in its top left corner
+    if (QB || QXB || QC) return; var c = qbCheck(); if (c.err) { note(c.err); return; } if (c.sd.S !== S) return;
+    QB = { S: S, A: c.A, B: c.B, k: c.k, kIn: c.kIn, a: c.sd.a, b: c.sd.b, cells: ["x2", null, null, null], lab: {}, split: false, hist: [], msg: "", bad: false, done: false };
+    var el = document.createElement("div"); el.id = "cbBox"; el.setAttribute("aria-label", "Completing the square with the box");
+    el.innerHTML = "<div class=\"grow\"><div class=\"ggrid\"><span></span><span class=\"gsp gtop\" data-sp=\"c0\"></span><span class=\"gsp gtop\" data-sp=\"c1\"></span><span class=\"gsp gleft\" data-sp=\"r0\"></span><span class=\"gcell\" data-k=\"0\" data-drop=\"cb:0\"></span><span class=\"gcell\" data-k=\"1\" data-drop=\"cb:1\"></span><span class=\"gsp gleft\" data-sp=\"r1\"></span><span class=\"gcell\" data-k=\"2\" data-drop=\"cb:2\"></span><span class=\"gcell\" data-k=\"3\" data-drop=\"cb:3\"></span></div><div class=\"gsel\" aria-label=\"Split the x term\"></div></div><div class=\"gmsg\"></div><div class=\"cbGo\"></div><button type=\"button\" class=\"gclear\" hidden>Clear the square</button><button type=\"button\" class=\"cbCts\">CTS Helper</button>";
+    el.classList.add("qbBox"); (document.querySelector(".app") || document.body).appendChild(el);
+    el.addEventListener("click", function (e) {
+      if (!QB) return;
+      if (e.target.closest(".cbCts")) { qcOpen("box"); return; }
+      if (e.target.closest(".gclear")) { qbClear(); return; }
+      if (e.target.closest(".cbAdd")) { qbAdd(); return; }
+      if (e.target.closest(".cbFac")) { qbFactor(); return; }
+      var pk = e.target.closest(".qbP"); if (pk) { e.stopPropagation(); qbSplit(+pk.dataset.j); return; }
+      var c0 = e.target.closest(".gcell"), sp = e.target.closest(".gsp"); if (QB.done) return;
+      if (c0) qbCell(+c0.dataset.k); else if (sp) qbLab(sp.dataset.sp);
+    });
+    var st = document.querySelector(".stage").getBoundingClientRect();
+    el.style.left = (st.left + st.width / 2) + "px"; el.style.bottom = Math.max(10, innerHeight - st.bottom + 14) + "px";
+    setTimeout(updUndo, 0); qbFill(); requestAnimationFrame(function () { if ($("cbBox") === el) el.classList.add("on"); });
+  }
+  function qbTerm(kind) { var h = qrMul(QB.b, qr(qpOne(1), 2)); return kind === "x2" ? { co: QB.a, p: 2 } : kind === "lin" ? { co: QB.b, p: 1 } : kind === "h" ? { co: h, p: 1 } : { co: QB.k, p: 0 }; }
+  function qbQ2() { var p = QB.cells.indexOf("x2"); if (p >= 0) return p; var q = QB.cells.indexOf("k"); return q >= 0 ? 3 - q : -1; }
+  function qbLabVal(sp) { var q2 = qbQ2(), i = +sp[1], hasX = sp[0] === "r" ? (q2 >> 1) === i : (q2 & 1) === i; return hasX ? { co: QB.A, p: 1 } : { co: QB.B, p: 0 }; }
+  function qbLabAvail(sp) { var q2 = qbQ2(); if (q2 < 0) return false; var i = +sp[1], ks = sp[0] === "r" ? [2 * i, 2 * i + 1] : [i, 2 + i]; return ks.some(function (k) { return !!QB.cells[k]; }); }
+  function qbSnap(eq) { QB.hist.push({ cells: QB.cells.slice(), lab: JSON.parse(JSON.stringify(QB.lab)), split: QB.split, kIn: QB.kIn, eq: !!eq }); updUndo(); }
+  function qbUndo() {
+    var h = QB.hist.pop(); if (!h) { qbHide(); updUndo(); return; }
+    QB.cells = h.cells; QB.lab = h.lab; QB.split = h.split; QB.kIn = h.kIn; QB.msg = ""; QB.bad = false;
+    if (h.eq && hist.length) { var e = JSON.parse(hist.pop()); if (e.qx) { var Q = qxSt(); Q.L = e.qx.L; Q.R = e.qx.R; } var keep = QB; eqRender(); QB = keep; clearLog(); }
+    qbFill(); updUndo();
+  }
+  function qbClear() { if (!QB || QB.done) return; qbSnap(false); QB.cells = [null, null, null, null]; QB.lab = {}; QB.split = false; QB.msg = ""; QB.bad = false; qbFill(); }
+  function qbMsg(m, bad) { QB.msg = m; QB.bad = !!bad; if (bad) taErr(); qbFill(); }
+  function qbOk(cells) { var p2 = cells.indexOf("x2"), pk = cells.indexOf("k"), pl = []; cells.forEach(function (c, i) { if (c === "lin" || c === "h") pl.push(i); }); if (p2 >= 0 && pk >= 0 && pk !== 3 - p2) return false; if (pl.length === 2 && pl[0] !== 3 - pl[1]) return false; return pl.every(function (l) { return (p2 < 0 || (l !== p2 && l !== 3 - p2)) && (pk < 0 || (l !== pk && l !== 3 - pk)); }); }
+  function qbPlace(k, S, i) {   // an equation term dropped into a box
+    if (!QB || QB.done) return; var sd = qcSideOf(); if (!sd || S !== sd.S) { qbMsg("Drag a term from the side with x².", true); return; }
+    var kind = i === sd.i2 ? "x2" : i === sd.i1 ? "lin" : i === sd.i0 && QB.kIn ? "k" : null;
+    if (!kind) { qbMsg("That term does not go in the box.", true); return; }
+    if (QB.cells[k]) { qbMsg("That box is already filled.", true); return; }
+    if (kind === "x2" && QB.cells.indexOf("x2") >= 0) return;   // (the x² that opened the box is already in it)
+    if (QB.cells.indexOf(kind) >= 0 || (kind === "lin" && QB.cells.indexOf("h") >= 0)) { qbMsg(qxSay([sd.ts[i]]) + " is already in the box.", true); return; }
+    var nc = QB.cells.slice(); nc[k] = kind; if (!qbOk(nc)) { qbMsg("x² and the number go on one diagonal (opposite corners); the x terms go on the other diagonal.", true); return; }
+    qbSnap(false); QB.cells = nc; QB.msg = ""; QB.bad = false; qbFill();
+  }
+  function qbCell(k) {
+    var c = QB.cells[k];
+    if (c === "k") { if (QB.added) { qbMsg("It is already added to both sides.", false); return; } qbSnap(false); QB.cells[k] = null; QB.msg = ""; qbFill(); return; }
+    if (c === "h") { qbSnap(false); QB.cells = QB.cells.map(function (x) { return x === "h" ? null : x; }); QB.split = false; QB.msg = ""; qbFill(); return; }
+    if (c) { qbSnap(false); QB.cells[k] = null; QB.msg = ""; qbFill(); return; }
+    var q2 = qbQ2(); if (q2 < 0) { qbMsg("Put x² in the box first: drag it from the equation.", false); return; }
+    if (k !== 3 - q2) { qbMsg(k === q2 ? "x² goes here: drag it from the equation." : "The x terms go here: drag the x term into one of these boxes, then split it.", false); return; }
+    qbConst();
+  }
+  function qbConst() { if (!QB) return; var q2 = qbQ2(); if (q2 < 0) q2 = 0; var k = 3 - q2; if (QB.cells[k] && QB.cells[k] !== "k") { qbMsg("Empty that corner first.", true); return; } qbSnap(false); QB.cells[k] = "k"; QB.msg = ""; QB.bad = false; qbFill(); }
+  function qbLab(sp) {
+    if (QB.lab[sp]) return; if (!qbLabAvail(sp)) { qbMsg(qbQ2() < 0 ? "Put x² in the box first." : "Put a term in this " + (sp[0] === "r" ? "row" : "column") + " first.", false); return; }
+    qbSnap(false); QB.lab[sp] = true; QB.msg = ""; qbFill();
+  }
+  function qbPairs() {   // ways to split the x term: the equal halves, and two splits that are not
+    var b = QB.b, f = function (n, d) { return qrMul(b, qr(qpOne(n), d)); }, o = [[f(1, 4), f(3, 4)], [f(1, 2), f(1, 2)], [f(1, 3), f(2, 3)]];
+    return o;
+  }
+  function qbSplit(j) {
+    var q = qbPairs()[j]; if (!q) return;
+    if (!qrEq(q[0], q[1])) { qbMsg(qxSay([{ co: q[0], p: 1 }, { co: q[1], p: 1 }]) + " adds to " + qxSay([qbTerm("lin")]) + ", but the rows and columns of a square are the same, so the two x terms must be equal.", true); return; }
+    var p = QB.cells.indexOf("lin"), o = 3 - p; if (QB.cells[o]) { qbMsg("Empty the box across from the x term first.", true); return; }
+    qbSnap(false); QB.cells[p] = "h"; QB.cells[o] = "h"; QB.split = true; QB.msg = qxSay([qbTerm("lin")]) + " = " + qxSay([qbTerm("h"), qbTerm("h")]) + "."; QB.bad = false; qbFill();
+  }
+  function qbFill() {
+    var el = $("cbBox"); if (!el || !QB) return;
+    QB.cells.forEach(function (c, k) { var e = el.querySelector("[data-k=\"" + k + "\"]"); e.innerHTML = c ? "<span>" + qxSideH([qbTerm(c)]) + "</span>" : ""; e.classList.toggle("filled", !!c); e.title = c ? (c === "k" ? "" : "Click to take it out") : ""; });
+    ["r0", "r1", "c0", "c1"].forEach(function (sp) { var e = el.querySelector("[data-sp=\"" + sp + "\"]"), on = !!QB.lab[sp]; e.innerHTML = on ? "<span>" + qxSideH([qbLabVal(sp)]) + "</span>" : ""; e.classList.toggle("set", on); e.classList.toggle("ready", !on && qbLabAvail(sp) && !QB.done); e.title = !on && qbLabAvail(sp) ? "Click to fill in the factor" : ""; });
+    var n = QB.cells.filter(Boolean).length, m = el.querySelector(".gmsg"); m.className = "gmsg" + (QB.bad ? " bad" : ""); m.textContent = QB.msg || (QB.done ? "Completed the square!" : "");
+    var gc = el.querySelector(".gclear"); if (gc) gc.hidden = !!QB.done || !(n || Object.keys(QB.lab).length);
+    var full = QB.cells.every(Boolean) && QB.cells.indexOf("lin") < 0 && ["r0", "r1", "c0", "c1"].every(function (q) { return QB.lab[q]; });
+    el.querySelector(".cbGo").innerHTML = QB.done ? "" : QB.cells.indexOf("k") >= 0 && !QB.kIn ? "<button type=\"button\" class=\"cbAdd\">Add " + qxSideH([{ co: QB.k, p: 0 }]) + " to both sides of the equation</button>" : QB.kIn && full ? "<button type=\"button\" class=\"cbFac\">Factor</button>" : "";
+    var cb = el.querySelector(".cbCts"); if (cb) cb.hidden = !!QB.done || QB.cells.indexOf("k") >= 0;
+    var S = el.querySelector(".gsel"), on = !QB.done && !QB.split && QB.cells.indexOf("lin") >= 0; el.classList.toggle("withSel", on);
+    S.innerHTML = on ? "<div class=\"qbList\"><div class=\"qbT\">Split it:</div>" + qbPairs().map(function (q, j) { return "<button type=\"button\" class=\"qbP\" data-j=\"" + j + "\">" + qxSideH([{ co: q[0], p: 1 }, { co: q[1], p: 1 }]) + "</button>"; }).join("") + "</div>" : "";
+  }
+  function qbAdd() { if (!QB || QB.done || QB.kIn) return; qbSnap(true); QB.kIn = true; QB.added = true; var keep = QB, Q = qxSt(), t = { co: QB.k, p: 0 }; qxSet(Q.L.concat([qxCp(t)]), Q.R.concat([qxCp(t)]), "Add " + qxSay([t]) + " to both sides."); QB = keep; QB.msg = "Added " + qxSay([t]) + " to both sides."; QB.bad = false; qbFill(); }
+  function qbFactor() {
+    var full = QB && QB.cells.every(Boolean) && QB.cells.indexOf("lin") < 0 && ["r0", "r1", "c0", "c1"].every(function (q) { return QB.lab[q]; }); if (!full || !QB.kIn || QB.done) return;
+    var Q = qxSt(), S = QB.S, N = { L: qxCp(Q.L), R: qxCp(Q.R) }, sqT = { sq: [{ co: QB.A, p: 1 }, { co: QB.B, p: 0 }] }, was = qxSay(Q[S]);
+    QB.done = true; QB.msg = ""; qbFill(); N[S] = [sqT]; var keep = QB; qxSet(N.L, N.R, "Completed the square: " + was + " = " + qxSay([sqT]) + "."); QB = keep; updUndo();
+    setTimeout(function () { document.addEventListener("pointerdown", function off(e) { var bx = $("cbBox"); if (QB !== keep) { document.removeEventListener("pointerdown", off, true); return; } if (bx && bx.contains(e.target)) return; document.removeEventListener("pointerdown", off, true); qbHide(); }, true); }, 0);
+  }
   var QX_ENV = [{ a: 2, b: 7, c: 3 }, { a: 3, b: -8, c: 2 }, { a: 1, b: 5, c: -6 }, { a: 5, b: 1, c: -2 }];
   function qxVals(ts, v) {   // the values of a side without x (two when it has ±)
     var base = 0, rad = 0; ts.forEach(function (t) { if (t.rad) rad += qrVal(t.co, v) * Math.sqrt(qrVal(t.rad, v)); else base += qrVal(t.co, v); }); return [base + rad, base - rad].sort(function (p, q) { return p - q; });
@@ -2002,7 +2162,7 @@
     if (qxPstOf(A)) return "Drag the x² term up: the left side is a perfect square trinomial.";
     if (!qrSqrt(t2.co)) return "Make the x² term a perfect square: multiply both sides by 4a, or divide both sides by a (drag the a across the =).";
     if (c0.length) return "Move " + qxSay([c0[0]]) + " across the =, so x² and x are alone.";
-    if (t1) { var B = qrMul(t1.co, qrInv(qrMul(qrNum(2), qrSqrt(t2.co)))); return "Complete the square: click the = and add B² = " + qxSay([{ co: qrMul(B, B), p: 0 }]) + " to both sides."; }
+    if (t1) { var B = qrMul(t1.co, qrInv(qrMul(qrNum(2), qrSqrt(t2.co)))); return "Complete the square: add B\u00b2 = " + qxSay([{ co: qrMul(B, B), p: 0 }]) + " to both sides. Drag x\u00b2 down for the box method, or click the = (or drag x\u00b2 up) for the CTS Helper."; }
     return "Keep going.";
   }
   function qxRender(R) {
@@ -2018,7 +2178,7 @@
     };
     R.innerHTML = side("L") + "<span class=\"exEq" + (live ? " grab" : "") + "\" data-drop=\"eq=\" title=\"Click to do the same to both sides\">=</span>" + side("R");
     if (!live) return; eqE = R.querySelector(".exEq");
-    eqE.addEventListener("click", function () { if (EXP.ask) return; opPop(eqE, function (op, r) { qfAmt(r, op, function (v) { qxOp(op, v); }); }); });
+    eqE.addEventListener("click", function () { if (EXP.ask) return; opPop(eqE, function (op, r) { qfAmt(r, op, function (v) { qxOp(op, v); }); }, { label: "CTS Helper", go: function () { qcOpen("eq"); } }); });
     [].forEach.call(R.querySelectorAll(".exOpc"), function (el) { el.addEventListener("click", function () { var S = el.dataset.qop[0], k = +el.dataset.qop.slice(1); qxComb(S, k - 1, k); }); });
     [].forEach.call(R.querySelectorAll(".exT[data-i]"), function (el) {
       var S = el.dataset.s, i = +el.dataset.i; if (i < 0) return; var t = Q[S][i]; el._eqEl = eqE;
@@ -2026,8 +2186,8 @@
       var ex = el.querySelector(".qxExp"); if (ex) { ex.classList.add("exExp", "grab"); ex._eqEl = eqE; ex._cross = function (on) { ex.textContent = on ? "±√" : "2"; }; ex.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; drag(e, ex, null, function (t2) { var dd = t2.dataset.drop || ""; if (dd === "eq=" || (dd.indexOf("qx:") === 0 && dd.split(":")[1] !== S)) qxRoot(S); }, ["qx:", "eq="]); }); }
       var rd = el.querySelector(".qxRad"); if (rd) { rd.classList.add("grab"); rd.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); rd.addEventListener("click", function () { qxRadSimp(S, i); }); }
       el.addEventListener("pointerdown", function (e) { if (EXP.ask || (e.target.closest && e.target.closest(".qxCo, .qxExp, .qxRad"))) return;
-        drag(e, el, null, function (t2) { var dd = (t2.dataset.drop || "").split(":"); if (t2.dataset.drop === "eq=") qxMove(S, i, S === "L" ? "R" : "L", -1); else if (dd[0] === "qx") { if (dd[1] !== S) qxMove(S, i, dd[1], +dd[2]); else if (+dd[2] !== i && +dd[2] >= 0) qxComb(S, i, +dd[2]); } }, ["qx:", "eq="],
-          function (dx, dy) { if (t && t.p === 2 && dy < -Math.abs(dx)) qxBox(S); }); });
+        drag(e, el, null, function (t2) { var dd = (t2.dataset.drop || "").split(":"); if (dd[0] === "cb") { qbPlace(+dd[1], S, i); return; } if (t2.dataset.drop === "eq=") qxMove(S, i, S === "L" ? "R" : "L", -1); else if (dd[0] === "qx") { if (dd[1] !== S) qxMove(S, i, dd[1], +dd[2]); else if (+dd[2] !== i && +dd[2] >= 0) qxComb(S, i, +dd[2]); } }, ["qx:", "eq=", "cb:"],
+          function (dx, dy) { if (t && t.p === 2 && !t.sq && !QB && dy < -Math.abs(dx)) qxBox(S); else if (t && t.p === 2 && !t.sq && !QB && dy > Math.abs(dx)) qbStart(S); }); });   // (up: the perfect square trinomial box, or the CTS Helper; down: the box method)
     });
   }
   function qfRender(R) {
@@ -2403,7 +2563,7 @@
   function ctsK(a, b) { return mul(mul(b, b), inv(mul(mk(4), a))); }   // (b ÷ 2)² ÷ a
   function ctsSay(q) { return sg(q).replace(/^−/, "−"); }
   var CTS = null;
-  function ctsHide() { CTS = null; var b = $("ctsBox"); if (b) b.remove(); var sd = $("ctsSide"); if (sd) sd.remove(); }
+  function ctsHide() { CTS = null; QC = null; var b = $("ctsBox"); if (b) b.remove(); var sd = $("ctsSide"); if (sd) sd.remove(); }
   function ctsFr(top) { return "<span class=\"ctFr\"><span>" + top + "</span><span>2</span></span>"; }   // b/2 written as a fraction
   function ctsSq(top) { return "<span class=\"ctPar\">(</span>" + ctsFr(top) + "<span class=\"ctPar\">)</span><sup>2</sup>"; }   // (b/2)², with parentheses as tall as the fraction
   function ctsOpts(w) {   // Demo, Sequence: the numbers to choose from and drag (a, b, the answer, and numbers a student might mix them up with)
@@ -2479,7 +2639,7 @@
     one("a", w.a, function () { one("b", w.b, function () { one("k", w.k, function () { exTapDemo("#ctsBox .ctGo", function () { ctsInsert(); }, more); }); }); });
   }
   var CB = null;
-  function cbHide() { if (CB && CB.t) CB.t.forEach(clearTimeout); CB = null; var b = $("cbBox"); if (b) b.remove(); }
+  function cbHide() { if (CB && CB.t) CB.t.forEach(clearTimeout); CB = null; QB = null; var b = $("cbBox"); if (b) b.remove(); }
   function cbCheck() {   // can the box complete the square now? { err } or the numbers
     var sd = ctsSide(); if (!sd || sd.ix1 < 0) return { err: "Completing the square needs an x² term and an x term on one side." };
     var r = sd.a.n > 0 ? fmSq({ n: sd.a, L: {} }) : null; if (!r) return { err: "The number in front of x² is not a perfect square. Divide both sides by " + ctsSay(sd.a) + " first." };
@@ -3927,7 +4087,7 @@
   function eqUndo() {
     nlHide();
     distHide();
-    hideKind(); var h = JSON.parse(hist.pop()); if (h.qx) { var Qx = qxSt(); Qx.L = h.qx.L; Qx.R = h.qx.R; Qx.done = false; Qx.fin = null; qxHide(); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo(); return; } EXP.L = h.L; EXP.R = h.R; EXP.rel = h.rel || "="; EXP.zp = h.z || null; EXP.c3 = h.c3 || null; if (EXP.cmp) EXP.zpq = !!EXP.zp; if (EXP.qf && h.qk != null) EXP.qf.k = h.qk; if ("qu" in h) EXP.qu = h.qu || null; if (EXP.grq) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R)); else if (EXP.sq || EXP.av) EXP.zpq = !!EXP.zp; else if (!EXP.cmp) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R) || zpOf(EXP.R, EXP.L)); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo();   // (zpq: any other problem's split mode follows the screen; it used to stay on after undoing a ± split)
+    hideKind(); var h = JSON.parse(hist.pop()); if (h.qx) { var Qx = qxSt(); Qx.L = h.qx.L; Qx.R = h.qx.R; Qx.done = false; Qx.fin = null; qxHide(); qbHide(); qcHide(); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo(); return; } EXP.L = h.L; EXP.R = h.R; EXP.rel = h.rel || "="; EXP.zp = h.z || null; EXP.c3 = h.c3 || null; if (EXP.cmp) EXP.zpq = !!EXP.zp; if (EXP.qf && h.qk != null) EXP.qf.k = h.qk; if ("qu" in h) EXP.qu = h.qu || null; if (EXP.grq) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R)); else if (EXP.sq || EXP.av) EXP.zpq = !!EXP.zp; else if (!EXP.cmp) EXP.zpq = !!(EXP.zp || zpOf(EXP.L, EXP.R) || zpOf(EXP.R, EXP.L)); locked = false; $("next").hidden = true; $("again").hidden = true; closeAsk(false); clearLog(); eqRender(); updUndo();   // (zpq: any other problem's split mode follows the screen; it used to stay on after undoing a ± split)
   }
   function eqCheckSolo() {
     if (vfOn()) { vfCheckSolo(); return; }   // (vertex form: y = a(x − h)² + k)
@@ -5311,6 +5471,7 @@
   function undo() {
     nlHide();
     if (CB && !CB.done && EXP && EXP.eq) { cbUndo(); return; }
+    if (QB && !QB.done && EXP && EXP.qf) { qbUndo(); return; }
     if (pq() && grN()) { grnUndo(); return; }
     if (pq() && vfN()) { vfnUndo(); return; }
     if (pq() && ivN()) { ivnUndo(); return; }
