@@ -2207,7 +2207,7 @@
     el.querySelector(".cbGo").innerHTML = QB.done ? "" : QB.cells.indexOf("k") >= 0 && !QB.kIn ? "<button type=\"button\" class=\"cbAdd\">Add " + qxSideH([{ co: QB.k, p: 0 }]) + " to both sides of the equation</button>" : QB.kIn && full ? "<button type=\"button\" class=\"cbFac\">Factor</button>" : "";
     var cb = el.querySelector(".cbCts"); if (cb) cb.hidden = !!QB.done || QB.cells.indexOf("k") >= 0;
     var S = el.querySelector(".gsel"), on = !QB.done && !QB.split && QB.cells.indexOf("lin") >= 0; el.classList.toggle("withSel", on);
-    if (on && mode === "calculate") { if (!S.querySelector(".gsAsk")) { S.innerHTML = "<div class=\"gsAsk\"><div class=\"gsIn\"><span>" + qxSideH([qbTerm("lin")]) + " \u00f7 2 =</span><span class=\"qbH\"></span></div></div>"; var hh = qbTerm("h"); qxIn(S.querySelector(".qbH"), "Half of the x term", [hh, { co: hh.co, p: 0 }], function () { qbSplit(qbPairs().findIndex(function (q) { return qrEq(q[0], q[1]); })); qbNext(null); }, function () { qbMsg("Not quite: half of " + qxSay([qbTerm("lin")]) + ".", true); }); } return; }
+    if (on) { if (!S.querySelector(".gsAsk")) { S.innerHTML = "<div class=\"gsAsk\"><div class=\"gsIn\"><span>" + qxSideH([qbTerm("lin")]) + " \u00f7 2 =</span><span class=\"qbH\"></span></div></div>"; var hh = qbTerm("h"); qxIn(S.querySelector(".qbH"), "Half of the x term", [hh, { co: hh.co, p: 0 }], function () { qbSplit(qbPairs().findIndex(function (q) { return qrEq(q[0], q[1]); })); qbNext(null); }, function () { qbMsg("Not quite: half of " + qxSay([qbTerm("lin")]) + ".", true); }); } return; }
     S.innerHTML = on ? "<div class=\"qbList\"><div class=\"qbT\">Split it:</div>" + qbPairs().map(function (q, j) { return "<button type=\"button\" class=\"qbP\" data-j=\"" + j + "\">" + qxSideH([{ co: q[0], p: 1 }, { co: q[1], p: 1 }]) + "</button>"; }).join("") + "</div>" : "";
   }
   function qbAdd() { if (!QB || QB.done || QB.kIn) return; qbSnap(true); QB.kIn = true; QB.added = true; var keep = QB, Q = qxSt(), t = { co: QB.k, p: 0 }; qxSet(Q.L.concat([qxCp(t)]), Q.R.concat([qxCp(t)]), "Add " + qxSay([t]) + " to both sides.", true); QB = keep; QB.msg = "Added " + qxSay([t]) + " to both sides."; QB.bad = false; qbFill(); }
@@ -2237,7 +2237,7 @@
     var Q = [
       function (next) { wait(400, function () { handGo(p, 700); wait(900, function () { handTap(); handGo({ x: p.x, y: R.bottom + 140 }, 900); wait(1000, function () { qbStart(sd.S); wait(700, next); }); }); }); },
       function (next) { exMoveDemo(sel(sd.i1) + " > i", '#cbBox [data-k="1"]', function () { qbPlace(1, sd.S, sd.i1); }, next, true); },
-      function (next) { var j = qbPairs().findIndex(function (q) { return qrEq(q[0], q[1]); }); wait(500, function () { exTapDemo('#cbBox .qbP[data-j="' + j + '"]', function () { qbSplit(j); }, next); }); },
+      function (next) { wait(500, function () { exTapDemo("#cbBox .gsIn input", function () { var inp = document.querySelector("#cbBox .gsIn input"); if (inp) { inp.value = qxSay([qbTerm("h")]).replace(/\u2212/g, "-"); inp.dispatchEvent(new Event("input")); } }, next); }); },
       function (next) { exTapDemo('#cbBox [data-sp="r0"]', function () { qbLab("r0"); }, next); },
       function (next) { exTapDemo('#cbBox [data-sp="c0"]', function () { qbLab("c0"); }, next); },
       function (next) { exTapDemo('#cbBox [data-sp="r1"]', function () { qbLab("r1"); }, next); },
@@ -2266,7 +2266,7 @@
     host.innerHTML = "<input class=\"ctIn\" autocomplete=\"off\" aria-label=\"" + aria + "\">"; var inp = host.querySelector("input");
     var chk = function (enter) { var v = inp.value; if (want.some(function (w) { return qxTyped(v, w); })) { ok(); return; } if (enter && v.trim()) { bad(); inp.select(); } };
     inp.addEventListener("input", function () { chk(false); }); inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") chk(true); }); inp.addEventListener("click", function (e) { e.stopPropagation(); });
-    setTimeout(function () { if (inp.isConnected && !SIM) inp.focus(); }, 30); return inp;
+    setTimeout(function () { if (inp.isConnected && !SIM && mode !== "demo") inp.focus(); }, 30); return inp;
   }
   var QX_ENV = [{ a: 2, b: 7, c: 3 }, { a: 3, b: -8, c: 2 }, { a: 1, b: 5, c: -6 }, { a: 5, b: 1, c: -2 }];
   function qxVals(ts, v) {   // the values of a side without x (two when it has ±)
@@ -2878,7 +2878,7 @@
       function (next) { wait(400, function () { handGo(p, 700); wait(900, function () { handTap(); handGo({ x: p.x, y: R.top - 60 }, 700); dmCap("Drag x\u00b2 up for the perfect square trinomial box..."); wait(800, function () { if (fmFits(EXP[sd.S])) fmShow(sd.S); wait(1300, next); }); }); }); },
       function (next) { dmCap("...or down for the box method."); fmHide(); handGo({ x: p.x, y: R.bottom + 140 }, 900); wait(1000, function () { cbShow(cbCheck()); wait(700, function () { var c0 = document.querySelector('#cbBox [data-k="0"]'); if (c0) handGo(ctr(c0), 600); wait(700, function () { cbPlace(0, sd.S, sd.ix2); next(); }); }); }); },
       function (next) { dmCap("Put the x term next to it."); exMoveDemo(sel(sd.ix1), '#cbBox [data-k="1"]', function () { cbPlace(1, sd.S, sd.ix1); }, next, true); },
-      function (next) { dmCap("Split it into two equal halves."); var P = cbPairs(), j = P.findIndex(function (q) { return same(q[0], q[1]); }); wait(700, function () { exTapDemo('#cbBox .gsP[data-pk="' + j + '"]', function () { cbSplitPick(cbPairs()[j]); }, next); }); },
+      function (next) { dmCap("Split it into two equal halves."); wait(700, function () { exTapDemo("#cbBox .gsIn input", function () { var inp = document.querySelector("#cbBox .gsIn input"), h = mul(CB.b, mk(1, 2)); if (inp) { inp.value = ctsSay(h).replace(/\u2212/g, "-"); inp.dispatchEvent(new Event("input")); } else cbSplitPick([h, h]); }, next); }); },
       function (next) { dmCap("The factors outside the box."); exTapDemo('#cbBox [data-sp="r0"]', function () { cbLabClick("r0"); }, next); },
       function (next) { exTapDemo('#cbBox [data-sp="c0"]', function () { cbLabClick("c0"); }, next); },
       function (next) { exTapDemo('#cbBox [data-sp="r1"]', function () { cbLabClick("r1"); }, next); },
@@ -2906,13 +2906,13 @@
   function cbSel() {   // the list of splits (Demo, Sequence) or the question (Calculate) that splits the x term
     var el = $("cbBox"), S = el && el.querySelector(".gsel"); if (!S) return; var on = cbSplitOn(); el.classList.toggle("withSel", on);
     if (!on) { S.innerHTML = ""; return; }
-    if (mode === "calculate") {   // Calculate: just b ÷ 2 = (the half goes in both boxes)
+    {   // just b ÷ 2 = (the half goes in both boxes), in every mode (since 2026-12-16; no list of pairs)
       if (S.querySelector(".gsAsk")) return;
       S.innerHTML = "<div class=\"gsAsk\"><div class=\"gsIn\"><span>" + ctsSay(CB.b) + " \u00f7 2 =</span><input autocomplete=\"off\" aria-label=\"Half of b\"></div></div>";
       var inp = S.querySelector(".gsIn input"), h = mul(CB.b, mk(1, 2));
       var judge = function (enter) { var q = parse(String(inp.value).replace(/\u2212/g, "-").replace(/\s+/g, "")); if (q && same(q, h)) { cbSplitPick([h, h]); return; } if (enter && inp.value.trim()) { cbMsg("Not quite: " + ctsSay(CB.b) + " \u00f7 2 is not " + inp.value.trim() + ".", true); inp.select(); } };
       inp.addEventListener("input", function () { judge(false); }); inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") judge(true); }); inp.addEventListener("click", function (e) { e.stopPropagation(); });
-      setTimeout(function () { if (inp.isConnected && !SIM) inp.focus(); }, 40); return;
+      setTimeout(function () { if (inp.isConnected && !SIM && mode !== "demo") inp.focus(); }, 40); return;
     }
     var P = cbPairs(), T = CB.no || (CB.no = {});   // Demo, Sequence: the ways to split the x term in a list to click (since 2026-12-15, no wheel)
     pairList(S, P, function (q) { return ctsSay(q[0]) + " + " + (q[1].n < 0 ? "(" + ctsSay(q[1]) + ")" : ctsSay(q[1])); }, T, function (k) { if (!CB) return; var q = cbPairs()[k]; if (!same(q[0], q[1])) T[k] = true; cbSplitPick(q); if (CB && T[k]) cbSel(); });
@@ -3465,7 +3465,12 @@
   function exMfDo(i) { if (locked || busy || !EXP || EXP.ask) return; mfDo(EXP.items[i], function (u, msg) { var it = EXP.items.slice(); it[i] = u; exSet(it, msg); }); }
   function eqSimp(S, i, pick, k) {   // click a square root: simplify it (√9 = 3; √12 = √4 · √3 = 2√3, a step at a time; √(49/4) = 7/2)
     if (locked || busy || EXP.ask) return;
-    var t = EXP[S][i]; if (!t || t.k !== "r") return;
+    var t = EXP[S][i];
+    if (t && t.k === "g" && t.ov) {   // a square root inside one fraction, (−5 ± √24)/3: simplified where it is (since 2026-12-16)
+      var j = t.items.findIndex(function (u) { return u.k === "r" && !u.rs && u.r.d === 1 && !radDone(u); }), u0 = t.items[j]; if (j < 0) return;
+      rfClick(u0, u0.f ? (k == null || isNaN(k) || !u0.f[k] ? Math.max(0, rfNext(u0.f)) : k) : 0, pick, function () { return document.querySelector('#exRow .exT[data-s="' + S + '"][data-i="' + i + '"] .exRad'); }, function (u, msg) { var N = eqClone(); if (u0.pm) u.pm = true; N[S][i].items[j] = u; eqSet(N, msg); }); return;
+    }
+    if (!t || t.k !== "r") return;
     if (t.rs) {   // √(14 + 4): add inside the root first (Calculate asks the sum)
       var sum = t.rs.reduce(function (a, q) { return add(a, q); }, mk(0)), lab = t.rs.map(function (q, j) { return (j ? (q.n < 0 ? " \u2212 " : " + ") : q.n < 0 ? "\u2212" : "") + exFr(mk(Math.abs(q.n), q.d)); }).join("");
       var go = function () { if (sum.n < 0) { EXP.negSq = true; eqEnd("none"); return; } var N = eqClone(), u = JSON.parse(JSON.stringify(t)); delete u.rs; if (!sum.n) u = { k: "c", n: mk(0) }; else u.r = sum; N[S][i] = u; eqSet(N, lab + " = " + exFr(sum) + "."); };
@@ -3492,9 +3497,11 @@
   }
   function eqPm() {   // click the ±: two equations, one with + and one with -
     if (locked || busy || EXP.ask || EXP.zp) return;
-    var S = ["L", "R"].filter(function (q) { return EXP[q].some(function (t) { return t.pm; }); })[0]; if (!S) return;
+    var gpm = function (t) { return t.k === "g" && t.ov && !t.pm && (t.items || []).some(function (u) { return u.pm; }); };   // (± inside one fraction, (−5 ± √24)/3)
+    var S = ["L", "R"].filter(function (q) { return EXP[q].some(function (t) { return t.pm || gpm(t); }); })[0]; if (!S) return;
     var cp = function (o) { return JSON.parse(JSON.stringify(o)); };
     var mkRow = function (sg) { var N = { L: cp(EXP.L), R: cp(EXP.R), rel: EXP.rel || "=" }; N[S] = N[S].reduce(function (o, t) {
+      if (gpm(t)) { var w = cp(t); w.items.forEach(function (it) { if (it.pm) { delete it.pm; it.n = mk(sg * it.n.n, it.n.d); } }); return o.concat([w]); }
       if (!t.pm) return o.concat([t]); var u = cp(t); delete u.pm;
       if (u.k === "g") return sg > 0 || u.items.length === 1 ? o.concat(exDist({ k: "g", m: mk(sg), items: u.items })) : o.concat([{ k: "g", m: mk(-1), items: u.items }]);   // one term inside: −x right away, no parentheses to undo   // +(2x − 3) is 2x − 3; −(2x − 3) keeps its parentheses, to be distributed
       u.n = mk(sg * u.n.n, u.n.d); return o.concat([u]); }, []); return N; };
@@ -3772,7 +3779,7 @@
   }
   function eqRenderRow(R, hot, idx, fin) {   // one equation in a row; idx is its place in a split (the zero product property), -1 when not split
     if (idx >= 0) R.dataset.zrow = idx; else R.removeAttribute("data-zrow");
-    var live = (mode === "sequence" || mode === "calculate" || mode === "demo") && !locked && !fin, dv = live || (mode === "demo" && !locked) ? eqDivReady() : null, wrap = function (S) { var h = eqSideHtml(S, hot, live, dv); return EXP.zpq ? "<span class=\"zpS zp" + S + "\">" + h + "</span>" : h; }, un = EXP.zpq && !!zpOf(EXP.L, EXP.R), gq = EXP.grq && !EXP.zpq && grSq(), rad = EXP.L.concat(EXP.R).some(function (t) { return t.k === "r" || t.pm || t.u || t.mf; });
+    var live = (mode === "sequence" || mode === "calculate" || mode === "demo") && !locked && !fin, dv = live || (mode === "demo" && !locked) ? eqDivReady() : null, wrap = function (S) { var h = eqSideHtml(S, hot, live, dv); return EXP.zpq ? "<span class=\"zpS zp" + S + "\">" + h + "</span>" : h; }, un = EXP.zpq && !!zpOf(EXP.L, EXP.R), gq = EXP.grq && !EXP.zpq && grSq(), rad = EXP.L.concat(EXP.R).some(function (t) { return t.k === "r" || t.pm || t.u || t.mf || (t.k === "g" && t.ov && (t.items || []).some(function (u) { return u.k === "r" || u.pm; })); });
     R.innerHTML = wrap("L") + "<span class=\"exEq" + (live && !un ? " grab" : "") + "\" data-drop=\"eq=\">" + relGlyph(EXP.rel) + "</span>" + wrap("R");
     grMark();
     if (ABS && ABS.side && R.id === "exRow") absorbNow(R, '.exT[data-s="' + ABS.side + '"][data-i="' + ABS.idx + '"]');
@@ -3828,7 +3835,7 @@
         }
         mEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; zdr(idx, e, mEl, function () { eqDistribute(S, i); }, function (t2) { var dd = t2.dataset.drop; if (dd === "exg:" + S + ":" + i) eqDistribute(S, i); else if (dd === "eq=") eqDivGroup(S, i); else if (dd.indexOf("exg:") === 0 || dd.indexOf("et:") === 0) { var p2 = dd.split(":"); if (p2[1] !== S) eqDivGroup(S, i); else eqFactor(S, i, p2[1], +p2[2]); } }, ["exg:", "et:", "eq="]); });
       }
-      el.addEventListener("pointerdown", function (e) { if (EXP.ask || (e.target.closest && e.target.closest(".exCo"))) return; zdr(idx, e, el, t.k === "g" ? function () { eqDistribute(S, i); } : null, function (t2, ev) { var dd0 = t2.dataset.drop || ""; if (dd0.indexOf("fm:") === 0) { fmPlace(dd0.slice(3), i); return; } if (dd0.indexOf("gb:") === 0) { if (S === "L") grPlace(+dd0.slice(3), i); return; } if (dd0.indexOf("cb:") === 0) { cbPlace(+dd0.slice(3), S, i); return; } if (fmAbove(S, i, ev) || grDown(S, i, ev)) return; dropOf(S, i)(t2, ev); }, ["et:", "eq=", "fm:", "gb:", "cb:"], function (dx, dy) { if (fmUp(S, i, dx, dy)) return; if (cbStart(S, i, dx, dy)) return; if (S === "L" && EXP.grq && !GRP && !FM && grAvail()) grShow(); }, function (t2, ev) { if (!t2 && !fmAbove(S, i, ev)) grDown(S, i, ev); if (GRP && !GRP.done && !GRP.cells.some(Boolean) && !(t2 && (t2.dataset.drop || "").indexOf("gb:") === 0)) grHide(); }); });   // (factoring: the box opens as a term starts to move, and a term dropped in a box goes into it)
+      el.addEventListener("pointerdown", function (e) { if (EXP.ask || (e.target.closest && e.target.closest(".exCo"))) return; zdr(idx, e, el, t.k === "g" && !(t.ov && e.target.closest && e.target.closest(".exRad, .exPm")) ? function () { eqDistribute(S, i); } : null, function (t2, ev) { var dd0 = t2.dataset.drop || ""; if (dd0.indexOf("fm:") === 0) { fmPlace(dd0.slice(3), i); return; } if (dd0.indexOf("gb:") === 0) { if (S === "L") grPlace(+dd0.slice(3), i); return; } if (dd0.indexOf("cb:") === 0) { cbPlace(+dd0.slice(3), S, i); return; } if (fmAbove(S, i, ev) || grDown(S, i, ev)) return; dropOf(S, i)(t2, ev); }, ["et:", "eq=", "fm:", "gb:", "cb:"], function (dx, dy) { if (fmUp(S, i, dx, dy)) return; if (cbStart(S, i, dx, dy)) return; if (S === "L" && EXP.grq && !GRP && !FM && grAvail()) grShow(); }, function (t2, ev) { if (!t2 && !fmAbove(S, i, ev)) grDown(S, i, ev); if (GRP && !GRP.done && !GRP.cells.some(Boolean) && !(t2 && (t2.dataset.drop || "").indexOf("gb:") === 0)) grHide(); }); });   // (factoring: the box opens as a term starts to move, and a term dropped in a box goes into it)
       var kEl = el.querySelector(":scope > .exK");
       if (kEl) kEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); if (EXP.ask) return; zdr(idx, e, kEl, null, function (t2) { var p = t2.dataset.drop.split(":"); if (p[0] === "et") eqFactor(S, i, p[1], +p[2]); else eqFactor(S, i, eqOther(S), -1); }, ["et:", "eq="]); });
       var co = el.querySelector(".exCo");
@@ -3970,7 +3977,7 @@
     }
     if (EXP[s.O].length > 1 || EXP[s.O][0].k !== "c") {   // several terms (or terms with x) on the other side: every one of them is divided
       var N3 = eqClone(), a3 = N3[s.S][0].n; N3[s.S][0].n = mk(1);
-      if (N3.rel === "=" && N3[s.O].some(function (u) { return u.k === "r"; }) && !N3[s.O].some(function (u) { return u.pm; }) && N3[s.O].every(function (u) { return u.k === "r" || u.k === "c"; }) && N3[s.O].some(function (u) { var q = mul(u.n, inv(a3)); return q.d !== 1; })) {   // (a square root on the other side, 3t = √5 + 1: one fraction over 3, (√5 + 1)/3; only 3t/3 simplifies)
+      if (N3.rel === "=" && N3[s.O].some(function (u) { return u.k === "r"; }) && N3[s.O].every(function (u) { return u.k === "r" || u.k === "c"; }) && N3[s.O].some(function (u) { var q = mul(u.n, inv(a3)); return q.d !== 1; })) {   // (a square root on the other side, 3t = √5 + 1: one fraction over 3, (√5 + 1)/3; only 3t/3 simplifies)
         N3[s.O] = [{ k: "g", m: inv(a3), ov: true, items: N3[s.O] }];
         var msg4 = "Divide both sides by " + sg(a3) + ": the other side is one fraction over " + sg(a3) + ".";
         eqSet(N3, msg4); return;
