@@ -820,11 +820,12 @@
     if (out.some(function (v) { return typeof v !== "number" || isNaN(v); })) return null;
     return /±/.test(t) ? out : [out[0]];
   }
+  var RAD_SVG = "<svg class=\"rsgS\" viewBox=\"0 0 10 20\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0.5 12.5 L3 11 L6 19.3 L9.6 0.4 L10 0.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/></svg>";   // a radical sign as tall as a fraction under it (√(7/4), 2026-12-16)
   function exPmRad(t) {   // a square root (k "r": the number in front t.n, under the root t.r) or a number with a ± in front of it
     var pm = t.pm ? "<span class=\"exPm\" title=\"Click \u00b1 to split it into two equations\">\u00b1</span>" : "";
     var mfH = t.mf ? "<span class=\"exMfG\">" + t.mf.map(function (q) { return exFr(q); }).join("<span class=\"exMf\" title=\"Click to multiply\"> \u00b7 </span>") + "</span>" : "";   // 3 · 10 (a product still to be worked out)
     if (t.k !== "r") return pm + (t.mf ? mfH : exFr(mk(Math.abs(t.n.n), t.n.d)));
-    var a = Math.abs(t.n.n), d = t.n.d, root = t.f ? t.f.map(function (f, k) { return "<span class=\"exRad\" data-rf=\"" + k + "\" title=\"Click to simplify this square root\"><span class=\"rsg\">\u221a</span><span class=\"rbar\">" + f + "</span></span>"; }).join("<span class=\"exRfDot\"> \u00b7 </span>") : "<span class=\"exRad\" title=\"" + (t.rs ? "Click to add the numbers inside the root" : "Click to simplify the square root") + "\"><span class=\"rsg\">\u221a</span><span class=\"rbar\">" + (t.rs ? "(" + t.rs.map(function (q, j) { return (j ? (q.n < 0 ? " \u2212 " : " + ") : q.n < 0 ? "\u2212" : "") + exFr(mk(Math.abs(q.n), q.d)); }).join("") + ")" : exFr(t.r)) + "</span></span>";   // (split: √100 · √2; a sum still to add: √(14 + 4))
+    var a = Math.abs(t.n.n), d = t.n.d, root = t.f ? t.f.map(function (f, k) { return "<span class=\"exRad\" data-rf=\"" + k + "\" title=\"Click to simplify this square root\"><span class=\"rsg\">\u221a</span><span class=\"rbar\">" + f + "</span></span>"; }).join("<span class=\"exRfDot\"> \u00b7 </span>") : "<span class=\"exRad\" title=\"" + (t.rs ? "Click to add the numbers inside the root" : "Click to simplify the square root") + "\"" + (t.r.d > 1 && !t.rs ? " data-fr=\"1\"" : "") + ">" + (t.r.d > 1 && !t.rs ? RAD_SVG : "<span class=\"rsg\">\u221a</span>") + "<span class=\"rbar\">" + (t.rs ? "(" + t.rs.map(function (q, j) { return (j ? (q.n < 0 ? " \u2212 " : " + ") : q.n < 0 ? "\u2212" : "") + exFr(mk(Math.abs(q.n), q.d)); }).join("") + ")" : exFr(t.r)) + "</span></span>";   // (split: √100 · √2; a sum still to add: √(14 + 4))
     var top = (t.mf ? mfH + "<span class=\"exRfDot\"> \u00b7 </span>" : a === 1 ? "" : a) + root; return pm + (d > 1 && !t.mf ? "<span class=\"fr\"><span>" + top + "</span><span>" + d + "</span></span>" : top);
   }
   function exTerm(t, inner) {   // the term without its sign
@@ -3410,10 +3411,30 @@
   function rfPair(n, sq) { var b = n / sq; return sq >= b ? [sq, b] : [b, sq]; }
   function rfBig(n) { var b = radSq(n).s; return b * b; }   // the biggest perfect square that divides n
   function rfNext(fs) { var k; for (k = 0; k < fs.length; k++) if (isSq(fs[k])) return k; for (k = 0; k < fs.length; k++) if (radSq(fs[k]).s > 1) return k; return -1; }   // the root to click next
-  function rfChoose(n, el, take) {   // a perfect square factor of n: take(square)
+  function rfChoose(n, el, take) {   // a perfect square factor of n: take(square, the pair chosen)
     if (SIM || (mode !== "sequence" && mode !== "calculate")) { take(rfBig(n)); return; }
-    if (mode === "sequence") { radWheel(n, el || $("exRow"), function (sq) { take(sq); }); return; }
-    eqAsk({ kind: "rsq", n: n, take: take }, "Perfect Square Factor of " + n + ":"); $("askIn").placeholder = "a perfect square";
+    if (mode === "sequence") { radWheel(n, el || $("exRow"), function (sq, pr) { take(sq, pr); }); return; }
+    radAsk(n, el || $("exRow"), function (sq, pr) { take(sq, pr); });   // (Calculate, since 2026-12-16: "What two numbers multiply to n?", not the perfect square factor)
+  }
+  function radAsk(n, el, done) {   // Calculate: pairs typed until one has a perfect square in it (the AC method's way); the pairs tried are listed
+    radWheelHide(); var w = document.createElement("div"); w.id = "radWheel"; w.className = "radAsk"; w.setAttribute("aria-label", "Factor pairs of " + n); var T = [];
+    w.innerHTML = "<div class=\"rwT\">\u221a" + n + " = \u221a( ? \u00b7 ? )</div><div class=\"rwQ\">What two numbers multiply to " + n + "?</div><div class=\"rwIn\"><input inputmode=\"numeric\" autocomplete=\"off\" aria-label=\"First number\"><span>\u00b7</span><input inputmode=\"numeric\" autocomplete=\"off\" aria-label=\"Second number\"></div><div class=\"rwTried\"></div><div class=\"rwM\"></div>";
+    document.body.appendChild(w); var place = function () { var r = el.getBoundingClientRect(); w.style.left = Math.max(8, Math.min(window.innerWidth - w.offsetWidth - 8, r.left + r.width / 2 - w.offsetWidth / 2)) + "px"; w.style.top = Math.max(8, r.top - w.offsetHeight - 14) + "px"; }; place();
+    var ins = w.querySelectorAll(".rwIn input"), m = w.querySelector(".rwM"), tm = null, num = function (v) { v = String(v).replace(/\s+/g, ""); return /^\d+$/.test(v) ? +v : null; };
+    var judge = function () {
+      clearTimeout(tm); var p = num(ins[0].value), q = num(ins[1].value); if (p == null || q == null || !$("radWheel")) return; var clr = function () { ins[0].value = ""; ins[1].value = ""; ins[0].focus(); };
+      if (p * q !== n) { EQW++; eqwTa(); taErr(); m.textContent = p + " \u00b7 " + q + " = " + p * q + ", not " + n + ". Try two numbers that multiply to " + n + "."; m.className = "rwM no"; clr(); return; }
+      var sq = radPairOK([p, q]); if (sq) { radWheelHide(); done(sq, [p, q]); return; }
+      var a0 = p <= q ? [p, q] : [q, p]; if (!T.some(function (t) { return t[0] === a0[0]; })) T.push(a0); T.sort(function (x, y) { return x[0] - y[0]; });
+      w.querySelector(".rwTried").innerHTML = "<div class=\"rwTh\">Factor pairs of " + n + "</div>" + T.map(function (t) { return "<div>" + t[0] + " \u00b7 " + t[1] + "</div>"; }).join("");
+      m.textContent = p + " \u00b7 " + q + " = " + n + ", but " + (p === 1 || q === 1 ? "1 is the only perfect square in it, and taking it out changes nothing" : "neither " + p + " nor " + q + " is a perfect square") + ". Try another pair."; m.className = "rwM"; clr(); place();
+    };
+    [].forEach.call(ins, function (e1) {
+      e1.addEventListener("input", function () { clearTimeout(tm); var p = num(ins[0].value), q = num(ins[1].value); if (p == null || q == null) return; if (p * q === n && radPairOK([p, q])) judge(); else tm = setTimeout(judge, 900); });
+      e1.addEventListener("keydown", function (e) { if (e.key === "Enter") judge(); else if (e.key === "Escape") radWheelHide(); if (e.key === "Tab" || e.key === "Enter") return; e.stopPropagation(); });
+    });
+    setTimeout(function () { if (ins[0].isConnected && !SIM) ins[0].focus(); }, 50);
+    setTimeout(function () { document.addEventListener("pointerdown", function off(e) { if (!$("radWheel")) { document.removeEventListener("pointerdown", off, true); return; } if (!w.contains(e.target)) { radWheelHide(); document.removeEventListener("pointerdown", off, true); } }, true); }, 0);
   }
   function rfAskOK(k) {   // Calculate: the perfect square factor typed (rsq), or the value of a perfect square root (rsv)
     if (!$("askIn").value.trim()) return;   // (Return in an empty box: nothing yet)
@@ -3441,7 +3462,7 @@
       go(); return;
     }
     if (radSq(f).s === 1) { note("√" + f + " is already simplified: no perfect square (other than 1) divides " + f + "." + (t.f && rfNext(t.f) >= 0 ? " Simplify the other square root." : "")); return; }
-    var take = function (sq) { var pr = rfPair(f, sq), nf2 = fs.slice(); nf2.splice.apply(nf2, [k, 1].concat(pr));
+    var take = function (sq, pr0) { var pr = pr0 && pr0[0] * pr0[1] === f && pr0[0] > 1 && pr0[1] > 1 ? pr0.slice() : rfPair(f, sq), nf2 = fs.slice(); nf2.splice.apply(nf2, [k, 1].concat(pr));
       apply(rfMk(t, t.n, nf2), "Product Property of Square Roots: √" + f + " = √(" + pr[0] + " · " + pr[1] + ") = √" + pr[0] + " · √" + pr[1] + ". Now take the square root of " + (isSq(pr[0]) && isSq(pr[1]) ? "each perfect square" : (isSq(pr[0]) ? pr[0] : pr[1])) + "."); };
     if (pick) { take(pick); return; }
     rfChoose(f, elOf(), take);
