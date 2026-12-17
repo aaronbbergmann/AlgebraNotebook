@@ -893,13 +893,23 @@
     var cap = document.createElement("textarea"); cap.className = "meCap"; cap.setAttribute("autocomplete", "off"); cap.setAttribute("autocapitalize", "off"); cap.setAttribute("spellcheck", "false"); cap.setAttribute("aria-label", box.getAttribute("aria-label"));
     var view = document.createElement("span"); view.className = "meView"; box.appendChild(view); box.appendChild(cap); inp.parentNode.insertBefore(box, inp.nextSibling);
     me.box = box; me.cap = cap; me.view = view;
-    box.addEventListener("mousedown", function (e) { if (e.target === cap) return; e.preventDefault(); me.clickAt(e); cap.focus(); });
+    box.addEventListener("mousedown", function (e) {
+      if (e.target === cap) return; e.preventDefault(); me.sel = null; me.clickAt(e); cap.focus();
+      var row = me.cur.row, a = me.cur.i, mv = function (ev) { var p = me.posAt(ev, row); if (!p) return; me.sel = { row: row, a: a }; me.cur = { row: row, i: p }; me.render(); };
+      var up = function () { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); if (!me.selRange()) me.sel = null; };
+      document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+    });
     cap.addEventListener("focus", function () { box.classList.add("focus"); }); cap.addEventListener("blur", function () { box.classList.remove("focus"); });
     cap.addEventListener("keydown", function (e) { me.key(e); });
     cap.addEventListener("input", function () { var v = cap.value; cap.value = ""; for (var k = 0; k < v.length; k++) me.type(v[k]); me.done(); });
   }
+  MathEd.prototype.selRange = function () { var s = this.sel; if (!s || s.row !== this.cur.row || s.a === this.cur.i) return null; return { row: s.row, lo: Math.min(s.a, this.cur.i), hi: Math.max(s.a, this.cur.i) }; };   // (a selection: part of one row, from the anchor to the cursor)
+  MathEd.prototype.take = function () { var r = this.selRange(); this.sel = null; if (!r) return null; var out = r.row.splice(r.lo, r.hi - r.lo); this.cur = { row: r.row, i: r.lo }; return out; };   // cut the selection out, the cursor where it was
+  MathEd.prototype.rowPos = function (row, tRow, ti) {   // a point in some row, as a position in row (its structure taken whole)
+    var r = tRow, i = ti; while (r && r !== row) { var p = this.find(r); if (!p) return null; i = p.idx; r = p.prow; if (r === row) return { i: i, inside: true }; } return r === row ? { i: i, inside: false } : null;
+  };
   MathEd.prototype.show = function (on) { if (this.on === on) return; this.on = on; this.box.hidden = !on; this.inp.classList.toggle("meHid", on); if (on) { this.clear(); } };
-  MathEd.prototype.clear = function () { this.root = []; this.cur = { row: this.root, i: 0 }; this.render(); };
+  MathEd.prototype.clear = function () { this.root = []; this.cur = { row: this.root, i: 0 }; this.sel = null; this.render(); };
   MathEd.prototype.sync = function () { if (this.on && !this.inp.value && this.root.length) this.clear(); };   // (the input emptied for a new problem: empty the editor too)
   MathEd.prototype.find = function (row) {   // where a row sits: { node, key, prow, idx }
     var hit = null, walk = function (r) { r.forEach(function (n, idx) { if (hit || n.t === "c") return; ["n", "d", "a"].forEach(function (k) { if (hit || !n[k]) return; if (n[k] === row) hit = { node: n, key: k, prow: r, idx: idx }; else walk(n[k]); }); }); };
@@ -914,6 +924,7 @@
     return j - st;
   };
   MathEd.prototype.type = function (ch) {
+    if (ch !== "/" && ch !== "^" && ch !== "²" && ch !== "√") this.take();
     var c = this.cur, r = c.row;
     if (ch === "/") { this.frac(true); return; }
     if (ch === "^") { var s = { t: "s", a: [] }; r.splice(c.i, 0, s); this.cur = { row: s.a, i: 0 }; return; }
@@ -925,12 +936,13 @@
     if (c.i >= 4 && r.slice(c.i - 4, c.i).map(function (n) { return n.t === "c" ? n.v : "#"; }).join("") === "sqrt") { r.splice(c.i - 4, 4); c.i -= 4; this.sqrt(); }   // (sqrt typed: a square root)
   };
   MathEd.prototype.frac = function (takeTop) {
+    var sl = this.take(); if (sl) { var fs = { t: "f", n: sl, d: [] }; if (sl.length > 2 && sl[0].t === "c" && sl[0].v === "(" && sl[sl.length - 1].t === "c" && sl[sl.length - 1].v === ")") fs.n = sl.slice(1, -1); this.cur.row.splice(this.cur.i, 0, fs); this.cur = { row: fs.d, i: 0 }; return; }   // (selected, then the fraction key or /: the selection goes on top)
     var c = this.cur, r = c.row, n = takeTop ? this.atom() : 0, top = r.splice(c.i - n, n), f = { t: "f", n: top, d: [] };
     if (n === 2 && top[0].v === "(" && false) top = top;
     if (top.length > 2 && top[0].t === "c" && top[0].v === "(" && top[top.length - 1].t === "c" && top[top.length - 1].v === ")") { f.n = top.slice(1, -1); }   // ((a + b) typed then /: the parentheses become the bar)
     r.splice(c.i - n, 0, f); this.cur = n ? { row: f.d, i: 0 } : { row: f.n, i: 0 };
   };
-  MathEd.prototype.sqrt = function () { var c = this.cur, s = { t: "r", a: [] }; c.row.splice(c.i, 0, s); this.cur = { row: s.a, i: 0 }; };
+  MathEd.prototype.sqrt = function () { var sl = this.take(), c = this.cur, s = { t: "r", a: sl || [] }; c.row.splice(c.i, 0, s); this.cur = sl ? { row: c.row, i: c.i + 1 } : { row: s.a, i: 0 }; };   // (a selection goes under the root)
   MathEd.prototype.out = function (after) {   // leave the structure the cursor is in, to just after (or before) it
     var p = this.find(this.cur.row); if (!p) return false; this.cur = { row: p.prow, i: p.idx + (after ? 1 : 0) }; return true;
   };
@@ -952,7 +964,12 @@
     var inner = this.first(nd).concat(nd.t === "f" ? nd.d : []); p.prow.splice.apply(p.prow, [p.idx, 1].concat(inner)); this.cur = { row: p.prow, i: p.idx };   // (backspace at the front of a root, a power or a fraction's top: its contents stay, the structure goes)
   };
   MathEd.prototype.key = function (e) {
-    var k = e.key, did = true;
+    var k = e.key, did = true, sr = this.selRange();
+    if ((e.ctrlKey || e.metaKey) && (k === "a" || k === "A")) { e.preventDefault(); this.sel = { row: this.root, a: 0 }; this.cur = { row: this.root, i: this.root.length }; this.render(); return; }
+    if (e.shiftKey && (k === "ArrowLeft" || k === "ArrowRight")) { e.preventDefault(); if (!this.sel || this.sel.row !== this.cur.row) this.sel = { row: this.cur.row, a: this.cur.i }; var c0 = this.cur; c0.i = Math.max(0, Math.min(c0.row.length, c0.i + (k === "ArrowLeft" ? -1 : 1))); this.render(); return; }
+    if (sr && (k === "ArrowLeft" || k === "ArrowRight")) { e.preventDefault(); this.sel = null; this.cur = { row: sr.row, i: k === "ArrowLeft" ? sr.lo : sr.hi }; this.render(); return; }
+    if (sr && (k === "Backspace" || k === "Delete")) { e.preventDefault(); this.take(); this.done(); return; }
+    if (k.length > 1 && !/^(Shift|Control|Meta|Alt|Enter)$/.test(k)) this.sel = null;   /* (a moving key ends the selection; a typed character replaces it) */
     if (k === "ArrowLeft") this.left(); else if (k === "ArrowRight") this.right();
     else if (k === "ArrowUp" || k === "ArrowDown") { var p = this.find(this.cur.row); while (p && p.node.t !== "f") p = this.find(p.prow); if (p) { var to = k === "ArrowUp" ? p.node.n : p.node.d; this.cur = { row: to, i: Math.min(this.cur.i, to.length) }; } }
     else if (k === "Backspace") this.back();
@@ -965,7 +982,7 @@
   MathEd.prototype.btn = function (kind) {   // the keys beside the box
     var c = this.cur;
     if (kind === "rt") this.sqrt(); else if (kind === "pm") this.type("±"); else if (kind === "cm") this.type(",");
-    else if (kind === "fr") this.frac(false); else if (kind === "p") { c.row.splice(c.i, 0, { t: "c", v: "(" }, { t: "c", v: ")" }); c.i++; }
+    else if (kind === "fr") this.frac(false); else if (kind === "p") { var sl = this.take(); c = this.cur; c.row.splice.apply(c.row, [c.i, 0, { t: "c", v: "(" }].concat(sl || [], [{ t: "c", v: ")" }])); c.i += sl ? sl.length + 2 : 1; }
     else if (kind === "p2") this.type("²");
     this.done(); this.cap.focus();
   };
@@ -980,21 +997,31 @@
   MathEd.prototype.done = function () { this.inp.value = this.ser(this.root); this.inp.dispatchEvent(new Event("input", { bubbles: true })); this.render(); };
   MathEd.prototype.render = function () {
     var me = this, rows = []; me.rows = rows;
-    var car = "<span class=\"meCar\"></span>";
+    var sr = me.selRange(), car = sr ? "" : "<span class=\"meCar\"></span>";
     var rr = function (row) {
-      var id = rows.length; rows.push(row); var here = me.cur.row === row, h = "";
+      var id = rows.length; rows.push(row); var here = me.cur.row === row, h = "", inSel = function (i) { return sr && sr.row === row && i >= sr.lo && i < sr.hi; };
       if (!row.length) return "<span class=\"meRow meEmpty\" data-r=\"" + id + "\" data-i=\"0\">" + (here ? car : "") + "</span>";
       row.forEach(function (n, i) {
         if (here && me.cur.i === i) h += car;
-        if (n.t === "c") { var v = n.v; h += "<span class=\"meC" + (/[a-zA-Z]/.test(v) ? " meL" : /[+−=±·]/.test(v) ? " meO" : "") + "\" data-r=\"" + id + "\" data-i=\"" + i + "\">" + (/[a-zA-Z]/.test(v) ? "<i>" + v + "</i>" : v === "," ? ",&nbsp;" : v) + "</span>"; return; }
-        if (n.t === "f") { h += "<span class=\"meF\">" + rr(n.n) + rr(n.d) + "</span>"; return; }
-        if (n.t === "r") { h += "<span class=\"meR\">" + RAD_SVG.replace("rsgS", "meRs") + "<span class=\"meBar\">" + rr(n.a) + "</span></span>"; return; }
-        h += "<span class=\"meS\">" + rr(n.a) + "</span>";
+        if (inSel(i) && i === sr.lo) h += "<span class=\"meSel\">";   /* (one highlight over the whole selection) */
+        h += (function () { var h = "";
+        if (n.t === "c") { var v = n.v; h += "<span class=\"meC" + (/[a-zA-Z]/.test(v) ? " meL" : /[+−=±·]/.test(v) ? " meO" : "") + "\" data-r=\"" + id + "\" data-i=\"" + i + "\">" + (/[a-zA-Z]/.test(v) ? "<i>" + v + "</i>" : v === "," ? ",&nbsp;" : v) + "</span>"; return h; }
+        if (n.t === "f") { h += "<span class=\"meF\">" + rr(n.n) + rr(n.d) + "</span>"; return h; }
+        if (n.t === "r") { h += "<span class=\"meR\">" + RAD_SVG.replace("rsgS", "meRs") + "<span class=\"meBar\">" + rr(n.a) + "</span></span>"; return h; }
+        h += "<span class=\"meS\">" + rr(n.a) + "</span>"; return h; })();
+        if (inSel(i) && i === sr.hi - 1) h += "</span>";
       });
       if (here && me.cur.i === row.length) h += car;
       return "<span class=\"meRow\" data-r=\"" + id + "\" data-end=\"" + row.length + "\">" + h + "</span>";
     };
     me.view.innerHTML = rr(me.root);
+  };
+  MathEd.prototype.posAt = function (e, row) {   // where the pointer is, as a position in row (for a drag that selects)
+    var el = document.elementFromPoint(e.clientX, e.clientY), t = el && el.closest ? el.closest(".meBox [data-r]") : null, rows = this.rows || [];
+    if (!t || !this.box.contains(t)) { var bb = this.view.getBoundingClientRect(); return e.clientX < bb.left ? 0 : e.clientX > bb.right ? row.length : null; }
+    var tr = rows[+t.dataset.r], ti = t.classList.contains("meC") ? +t.dataset.i + (e.clientX > t.getBoundingClientRect().left + t.getBoundingClientRect().width / 2 ? 1 : 0) : 0;
+    var p = this.rowPos(row, tr, ti); if (!p) return null; if (!p.inside) return p.i;
+    var a = this.cur.i; return p.i >= (this.sel ? this.sel.a : a) ? p.i + 1 : p.i;
   };
   MathEd.prototype.clickAt = function (e) {   // the cursor goes where the box was clicked: beside the nearest character, or into an empty part
     var t = e.target.closest ? e.target.closest("[data-r]") : null; if (!t || !this.rows) { this.cur = { row: this.root, i: this.root.length }; this.render(); return; }

@@ -1122,3 +1122,4 @@
 .meBox .meCar{display:inline-block;width:1.5px;height:1.05em;background:currentColor;margin:0 -.75px;animation:meBlink 1s steps(1) infinite;vertical-align:middle}
 .meBox:not(.focus) .meCar{visibility:hidden}
 @keyframes meBlink{50%{opacity:0}}
+.meBox .meSel{display:inline-flex;align-items:center;background:color-mix(in srgb,#3b6fd6 28%,transparent);border-radius:3px}
