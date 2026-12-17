@@ -885,10 +885,139 @@
     }
     $("show").hidden = !workAny();
   }
+  // ---- the math editor (2026-12-16): Write's answer box drawn as math (stacked fractions, stretching square roots, exponents) for the quadratic questions (3.4A, 3.3A).
+  // It sits in front of the text input it stands for and keeps that input's value as the plain text the checker reads ((a)/(b), √(…), ^(…)); keys are caught by a hidden textarea.
+  function MathEd(inp) {
+    var me = this; me.inp = inp; me.root = []; me.cur = { row: me.root, i: 0 }; me.on = false;
+    var box = document.createElement("span"); box.className = "meBox"; box.hidden = true; box.setAttribute("role", "textbox"); box.setAttribute("aria-label", inp.getAttribute("aria-label") || "Answer");
+    var cap = document.createElement("textarea"); cap.className = "meCap"; cap.setAttribute("autocomplete", "off"); cap.setAttribute("autocapitalize", "off"); cap.setAttribute("spellcheck", "false"); cap.setAttribute("aria-label", box.getAttribute("aria-label"));
+    var view = document.createElement("span"); view.className = "meView"; box.appendChild(view); box.appendChild(cap); inp.parentNode.insertBefore(box, inp.nextSibling);
+    me.box = box; me.cap = cap; me.view = view;
+    box.addEventListener("mousedown", function (e) { if (e.target === cap) return; e.preventDefault(); me.clickAt(e); cap.focus(); });
+    cap.addEventListener("focus", function () { box.classList.add("focus"); }); cap.addEventListener("blur", function () { box.classList.remove("focus"); });
+    cap.addEventListener("keydown", function (e) { me.key(e); });
+    cap.addEventListener("input", function () { var v = cap.value; cap.value = ""; for (var k = 0; k < v.length; k++) me.type(v[k]); me.done(); });
+  }
+  MathEd.prototype.show = function (on) { if (this.on === on) return; this.on = on; this.box.hidden = !on; this.inp.classList.toggle("meHid", on); if (on) { this.clear(); } };
+  MathEd.prototype.clear = function () { this.root = []; this.cur = { row: this.root, i: 0 }; this.render(); };
+  MathEd.prototype.sync = function () { if (this.on && !this.inp.value && this.root.length) this.clear(); };   // (the input emptied for a new problem: empty the editor too)
+  MathEd.prototype.find = function (row) {   // where a row sits: { node, key, prow, idx }
+    var hit = null, walk = function (r) { r.forEach(function (n, idx) { if (hit || n.t === "c") return; ["n", "d", "a"].forEach(function (k) { if (hit || !n[k]) return; if (n[k] === row) hit = { node: n, key: k, prow: r, idx: idx }; else walk(n[k]); }); }); };
+    walk(this.root); return hit;
+  };
+  MathEd.prototype.first = function (n) { return n.t === "f" ? n.n : n.a; };
+  MathEd.prototype.last = function (n) { return n.t === "f" ? n.d : n.a; };
+  MathEd.prototype.atom = function () {   // the last thing typed before the cursor, to go on top of a fraction: a run of digits and letters (with roots and powers), or a (…) group
+    var r = this.cur.row, j = this.cur.i, st = j;
+    if (j > 0 && r[j - 1].t === "c" && r[j - 1].v === ")") { var dep = 0; for (var k = j - 1; k >= 0; k--) { if (r[k].t !== "c") continue; if (r[k].v === ")") dep++; else if (r[k].v === "(" && !--dep) { st = k; break; } } return dep ? 0 : j - st; }
+    while (st > 0 && (r[st - 1].t !== "c" || /[0-9a-zA-Z.]/.test(r[st - 1].v))) st--;
+    return j - st;
+  };
+  MathEd.prototype.type = function (ch) {
+    var c = this.cur, r = c.row;
+    if (ch === "/") { this.frac(true); return; }
+    if (ch === "^") { var s = { t: "s", a: [] }; r.splice(c.i, 0, s); this.cur = { row: s.a, i: 0 }; return; }
+    if (ch === "²") { r.splice(c.i, 0, { t: "s", a: [{ t: "c", v: "2" }] }); c.i++; return; }
+    if (ch === "√") { this.sqrt(); return; }
+    if (ch === "-" || ch === "–") ch = "−"; if (ch === "*") ch = "·"; if (ch === "x" && svOn() && SV) ch = SV;   /* (x typed is the problem's letter, as the text box takes it) */
+    if (!/[0-9a-zA-Z+−=.,±()·\s]/.test(ch) || ch === "\n") return; if (/\s/.test(ch)) return;
+    r.splice(c.i, 0, { t: "c", v: ch }); c.i++;
+    if (c.i >= 4 && r.slice(c.i - 4, c.i).map(function (n) { return n.t === "c" ? n.v : "#"; }).join("") === "sqrt") { r.splice(c.i - 4, 4); c.i -= 4; this.sqrt(); }   // (sqrt typed: a square root)
+  };
+  MathEd.prototype.frac = function (takeTop) {
+    var c = this.cur, r = c.row, n = takeTop ? this.atom() : 0, top = r.splice(c.i - n, n), f = { t: "f", n: top, d: [] };
+    if (n === 2 && top[0].v === "(" && false) top = top;
+    if (top.length > 2 && top[0].t === "c" && top[0].v === "(" && top[top.length - 1].t === "c" && top[top.length - 1].v === ")") { f.n = top.slice(1, -1); }   // ((a + b) typed then /: the parentheses become the bar)
+    r.splice(c.i - n, 0, f); this.cur = n ? { row: f.d, i: 0 } : { row: f.n, i: 0 };
+  };
+  MathEd.prototype.sqrt = function () { var c = this.cur, s = { t: "r", a: [] }; c.row.splice(c.i, 0, s); this.cur = { row: s.a, i: 0 }; };
+  MathEd.prototype.out = function (after) {   // leave the structure the cursor is in, to just after (or before) it
+    var p = this.find(this.cur.row); if (!p) return false; this.cur = { row: p.prow, i: p.idx + (after ? 1 : 0) }; return true;
+  };
+  MathEd.prototype.left = function () {
+    var c = this.cur, r = c.row;
+    if (c.i > 0) { var n = r[c.i - 1]; if (n.t === "c") c.i--; else { var lr = this.last(n); this.cur = { row: lr, i: lr.length }; } return; }
+    var p = this.find(r); if (!p) return; if (p.node.t === "f" && p.key === "d") { this.cur = { row: p.node.n, i: p.node.n.length }; return; } this.cur = { row: p.prow, i: p.idx };
+  };
+  MathEd.prototype.right = function () {
+    var c = this.cur, r = c.row;
+    if (c.i < r.length) { var n = r[c.i]; if (n.t === "c") c.i++; else this.cur = { row: this.first(n), i: 0 }; return; }
+    var p = this.find(r); if (!p) return; if (p.node.t === "f" && p.key === "n") { this.cur = { row: p.node.d, i: 0 }; return; } this.cur = { row: p.prow, i: p.idx + 1 };
+  };
+  MathEd.prototype.back = function () {
+    var c = this.cur, r = c.row;
+    if (c.i > 0) { var n = r[c.i - 1]; if (n.t === "c" || !(this.first(n).length || this.last(n).length)) { r.splice(c.i - 1, 1); c.i--; } else { var lr = this.last(n); this.cur = { row: lr, i: lr.length }; } return; }
+    var p = this.find(r); if (!p) return; var nd = p.node;
+    if (nd.t === "f" && p.key === "d") { this.cur = { row: nd.n, i: nd.n.length }; if (!nd.d.length) { var keep = nd.n; p.prow.splice.apply(p.prow, [p.idx, 1].concat(keep)); this.cur = { row: p.prow, i: p.idx + keep.length }; } return; }
+    var inner = this.first(nd).concat(nd.t === "f" ? nd.d : []); p.prow.splice.apply(p.prow, [p.idx, 1].concat(inner)); this.cur = { row: p.prow, i: p.idx };   // (backspace at the front of a root, a power or a fraction's top: its contents stay, the structure goes)
+  };
+  MathEd.prototype.key = function (e) {
+    var k = e.key, did = true;
+    if (k === "ArrowLeft") this.left(); else if (k === "ArrowRight") this.right();
+    else if (k === "ArrowUp" || k === "ArrowDown") { var p = this.find(this.cur.row); while (p && p.node.t !== "f") p = this.find(p.prow); if (p) { var to = k === "ArrowUp" ? p.node.n : p.node.d; this.cur = { row: to, i: Math.min(this.cur.i, to.length) }; } }
+    else if (k === "Backspace") this.back();
+    else if (k === "Home") this.cur = { row: this.root, i: 0 }; else if (k === "End") this.cur = { row: this.root, i: this.root.length };
+    else if (k === "Tab") { if (this.cur.row === this.root) did = false; else { var q = this.find(this.cur.row); if (q.node.t === "f" && q.key === "n") this.cur = { row: q.node.d, i: 0 }; else this.out(true); } }
+    else if (k === "Enter") { e.preventDefault(); this.done(); this.inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return; }
+    else did = false;
+    if (did) { e.preventDefault(); this.done(); }
+  };
+  MathEd.prototype.btn = function (kind) {   // the keys beside the box
+    var c = this.cur;
+    if (kind === "rt") this.sqrt(); else if (kind === "pm") this.type("±"); else if (kind === "cm") this.type(",");
+    else if (kind === "fr") this.frac(false); else if (kind === "p") { c.row.splice(c.i, 0, { t: "c", v: "(" }, { t: "c", v: ")" }); c.i++; }
+    else if (kind === "p2") this.type("²");
+    this.done(); this.cap.focus();
+  };
+  MathEd.prototype.ser = function (row) {   // the plain text the checker reads
+    var me = this; return row.map(function (n) {
+      if (n.t === "c") return n.v === "−" ? "-" : n.v === "·" ? "*" : n.v;
+      if (n.t === "f") return "(" + me.ser(n.n) + ")/(" + me.ser(n.d) + ")";
+      if (n.t === "r") return "√(" + me.ser(n.a) + ")";
+      var a = me.ser(n.a); return a === "2" ? "²" : "^(" + a + ")";
+    }).join("");
+  };
+  MathEd.prototype.done = function () { this.inp.value = this.ser(this.root); this.inp.dispatchEvent(new Event("input", { bubbles: true })); this.render(); };
+  MathEd.prototype.render = function () {
+    var me = this, rows = []; me.rows = rows;
+    var car = "<span class=\"meCar\"></span>";
+    var rr = function (row) {
+      var id = rows.length; rows.push(row); var here = me.cur.row === row, h = "";
+      if (!row.length) return "<span class=\"meRow meEmpty\" data-r=\"" + id + "\" data-i=\"0\">" + (here ? car : "") + "</span>";
+      row.forEach(function (n, i) {
+        if (here && me.cur.i === i) h += car;
+        if (n.t === "c") { var v = n.v; h += "<span class=\"meC" + (/[a-zA-Z]/.test(v) ? " meL" : /[+−=±·]/.test(v) ? " meO" : "") + "\" data-r=\"" + id + "\" data-i=\"" + i + "\">" + (/[a-zA-Z]/.test(v) ? "<i>" + v + "</i>" : v === "," ? ",&nbsp;" : v) + "</span>"; return; }
+        if (n.t === "f") { h += "<span class=\"meF\">" + rr(n.n) + rr(n.d) + "</span>"; return; }
+        if (n.t === "r") { h += "<span class=\"meR\">" + RAD_SVG.replace("rsgS", "meRs") + "<span class=\"meBar\">" + rr(n.a) + "</span></span>"; return; }
+        h += "<span class=\"meS\">" + rr(n.a) + "</span>";
+      });
+      if (here && me.cur.i === row.length) h += car;
+      return "<span class=\"meRow\" data-r=\"" + id + "\" data-end=\"" + row.length + "\">" + h + "</span>";
+    };
+    me.view.innerHTML = rr(me.root);
+  };
+  MathEd.prototype.clickAt = function (e) {   // the cursor goes where the box was clicked: beside the nearest character, or into an empty part
+    var t = e.target.closest ? e.target.closest("[data-r]") : null; if (!t || !this.rows) { this.cur = { row: this.root, i: this.root.length }; this.render(); return; }
+    var row = this.rows[+t.dataset.r]; if (!row) return;
+    if (t.classList.contains("meC")) { var b = t.getBoundingClientRect(), i = +t.dataset.i + (e.clientX > b.left + b.width / 2 ? 1 : 0); this.cur = { row: row, i: i }; }
+    else if (t.classList.contains("meEmpty")) this.cur = { row: row, i: 0 };
+    else { var bb = t.getBoundingClientRect(); this.cur = { row: row, i: e.clientX < bb.left + bb.width / 2 ? 0 : row.length }; }
+    this.render();
+  };
+  var MEDS = null;
+  function meUse() {   // which Write boxes are drawn as math: the quadratic questions 3.4A (quadratic formula) and 3.3A (completing the square)
+    var m = qMethod(); return !!(EXP && EXP.eq && svWr() && (m === "qformula" || m === "square"));
+  }
+  function meUpd() {
+    if (!MEDS) { MEDS = [new MathEd($("exSoloIn")), new MathEd($("exSoloIn2"))];
+      [["exSoloRt", "rt"], ["exSoloPm", "pm"], ["exSoloCm", "cm"], ["exSoloFr", "fr"], ["exSoloP", "p"], ["exSoloP2", "p2"]].forEach(function (p) { $(p[0]).addEventListener("click", function (e) { var ed = MEDS.filter(function (d) { return d.on && d.box.classList.contains("focus"); })[0] || (MEDS[0].on ? MEDS[0] : null); if (!ed) return; e.stopImmediatePropagation(); ed.btn(p[1]); }, true); });
+    }
+    var on = meUse(); MEDS[0].show(on); MEDS[1].show(on && !$("exSolo2").hidden); MEDS.forEach(function (d) { d.sync(); });
+  }
   function exRender(hot) { exRender0(hot); if (BX && !BX.done && EXP && !EXP.eq) bxRow(); exWork(); exDnUpd(); }
   function exRender0(hot) {
     $("exBox").classList.toggle("solved", !!locked); if ($("exSoloRt")) $("exSoloRt").hidden = !(EXP && ((EXP.rad && !EXP.eq) || (EXP.eq && svWr() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {}))))); if ($("exSoloPm")) $("exSoloPm").hidden = $("exSoloCm").hidden = !(EXP && EXP.eq && svWr() && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {})));   /* (a quadratic equation's two answers: 5 ± 4√2, or 5 + 4√2, 5 − 4√2) */   /* (a √ key: square roots to simplify, and quadratic equations in Write, whose answers may have square roots) */ var bxk = !!(BUILT[act] && BUILT[act].solver && EXP && !EXP.rad && (svL() ? !EXP.eq : JSON.stringify(EXP).indexOf('"b":') >= 0 || /x\^2/.test(JSON.stringify(EXP)))); var vfW = !!(EXP && EXP.eq && svWr() && vfOn()); if (vfW) { $("exSoloRt").hidden = $("exSoloPm").hidden = $("exSoloCm").hidden = true; }   // (vertex form typed: ( ) and ² keys, no √, ± or comma)
-    $("exSoloP2").hidden = $("exSoloP").hidden = !((bxk && mode === "solo") || vfW); $("exSoloX2").hidden = $("exSoloX").hidden = true;   /* (Write: two keys, ( ) and ²; x and x² are typed) */ var qW = !!(EXP && EXP.eq && svWr() && !vfW && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {}))); $("exSoloFr").hidden = !qW; if (qW) $("exSoloP").hidden = false;   /* (a quadratic's answers: fraction and ( ) keys too, 2026-12-16) */ $("askX2").hidden = $("askX").hidden = !(bxk && mode === "calculate");   /* (x and x² keys) */   // (2.4A Box Method: an x² key wherever an answer is typed)   // (a square root to simplify: a √ key beside the Write box)
+    $("exSoloP2").hidden = $("exSoloP").hidden = !((bxk && mode === "solo") || vfW); $("exSoloX2").hidden = $("exSoloX").hidden = true;   /* (Write: two keys, ( ) and ²; x and x² are typed) */ var qW = !!(EXP && EXP.eq && svWr() && !vfW && /x\^2|"pw":true|"b":\[/.test(JSON.stringify(EXP.orig || {}))); $("exSoloFr").hidden = !qW; if (qW) $("exSoloP").hidden = false; meUpd();   /* (a quadratic's answers: fraction and ( ) keys too, 2026-12-16) */ $("askX2").hidden = $("askX").hidden = !(bxk && mode === "calculate");   /* (x and x² keys) */   // (2.4A Box Method: an x² key wherever an answer is typed)   // (a square root to simplify: a √ key beside the Write box)
     if (!EXP) return;
     if (EXP.eq) { eqRender(hot); return; }
     zpPaint();
@@ -7100,7 +7229,7 @@
     if (EXP && EXP.eq && (pm === "using the quadratic formula" || qMethod() === "qformula")) return "Solve using the quadratic formula";
     return !(EXP && !EXP.eq) ? "Solve for " + SV + (pm ? " " + pm : qMethod() ? " " + (Q_METHOD[qMethod()] || "by " + qMethod()) : "") : EXP.goal === "factor" || EXP.fac ? "Factor" : "Simplify"; }   // (an expression to factor says so)   // (an expression is simplified, an equation solved)
   (function () {
-    var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = "#sysCtx,.ctl-sel,#actList,.eqKeys,.crKeys,.qtKeepX,script,style,textarea";
+    var RX = /(?<![A-Za-z])x(?![A-Za-z])/g, skipSel = "#sysCtx,.ctl-sel,#actList,.eqKeys,.crKeys,.qtKeepX,.meBox,script,style,textarea";
     function fixText(n) {
       if (!svOn()) return; var t = n.nodeValue; if (!t || t.indexOf("x") < 0) return; var e = n.parentElement; if (e && e.closest(skipSel)) return;
       var u = t.replace(RX, SV); if (u !== t) n.nodeValue = u;

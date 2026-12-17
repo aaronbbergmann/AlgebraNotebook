@@ -1109,3 +1109,16 @@
 .exRad[data-fr]{align-items:stretch;vertical-align:middle}.exRad[data-fr] .rsgS{width:.55em;flex:none;align-self:stretch;overflow:visible}.exRad[data-fr] .rbar{border-top-width:2px;padding:.12em .12em 0;margin-left:0;display:inline-flex;align-items:center}
 #qtBox i{font-family:"Latin Modern Roman","STIX Two Text","Times New Roman",Times,serif;font-style:italic}
 .frKey{display:inline-flex;flex-direction:column;align-items:center;gap:2px;vertical-align:middle}.frKey>span{display:block;width:.75em;height:.55em;border:1.5px solid currentColor;border-radius:2px;opacity:.75}.frKey::after{content:"";order:1;display:block;width:1.05em;height:0;border-top:1.5px solid currentColor}.frKey>span:last-child{order:2}
+.exAsk input.meHid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;padding:0;border:0}
+.meBox{position:relative;display:inline-flex;align-items:center;min-width:9em;min-height:2.3em;padding:.3em .6em;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);cursor:text;font:1.3rem "Latin Modern Math","STIX Two Math","Cambria Math",serif;vertical-align:middle}
+.meBox.focus{outline:3px solid color-mix(in srgb,#3b6fd6 55%,transparent);outline-offset:1px}
+.meBox .meCap{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;overflow:hidden}
+.meBox .meRow{display:inline-flex;align-items:center;white-space:nowrap}
+.meBox .meC{padding:0 .02em}.meBox .meO{padding:0 .18em}.meBox i{font-family:"Latin Modern Roman","STIX Two Text","Times New Roman",serif;font-style:italic}
+.meBox .meEmpty{min-width:.65em;min-height:.85em;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,transparent);border-radius:3px;justify-content:center;margin:0 .05em}
+.meBox .meF{display:inline-flex;flex-direction:column;align-items:center;margin:0 .12em;font-size:.92em}.meBox .meF>.meRow{justify-content:center;padding:0 .15em}.meBox .meF>.meRow:first-child{border-bottom:1.5px solid currentColor;padding-bottom:.08em;align-self:stretch}.meBox .meF>.meRow:last-child{padding-top:.08em}
+.meBox .meR{display:inline-flex;align-items:stretch;margin:0 .04em}.meBox .meRs{width:.55em;flex:none;align-self:stretch;overflow:visible}.meBox .meBar{display:inline-flex;align-items:center;border-top:1.5px solid currentColor;padding:.1em .1em 0}
+.meBox .meS{display:inline-flex;align-self:flex-start;font-size:.65em;margin-top:-.2em}
+.meBox .meCar{display:inline-block;width:1.5px;height:1.05em;background:currentColor;margin:0 -.75px;animation:meBlink 1s steps(1) infinite;vertical-align:middle}
+.meBox:not(.focus) .meCar{visibility:hidden}
+@keyframes meBlink{50%{opacity:0}}
